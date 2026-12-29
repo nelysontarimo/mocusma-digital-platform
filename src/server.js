@@ -76,11 +76,16 @@ async function initCloudDatabase() {
                 ADD COLUMN IF NOT EXISTS avatar_url TEXT DEFAULT '',
                 ADD COLUMN IF NOT EXISTS verification_status VARCHAR(40) DEFAULT 'Verified';
 
+            ALTER TABLE IF EXISTS audit_logs ADD COLUMN IF NOT EXISTS security_acknowledged BOOLEAN DEFAULT FALSE;
+            INSERT INTO system_settings (setting_key, setting_value)
+            VALUES ('maintenance_mode', 'false')
+            ON CONFLICT (setting_key) DO NOTHING;
             CREATE TABLE IF NOT EXISTS audit_logs (
                 id SERIAL PRIMARY KEY,
                 user_id INTEGER,
                 actor_name VARCHAR(150),
                 action TEXT NOT NULL,
+                security_acknowledged BOOLEAN DEFAULT FALSE,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
             CREATE TABLE IF NOT EXISTS announcements (
