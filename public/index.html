@@ -2921,6 +2921,102 @@
         </div>
     </div>
 
+    
+    <script id="directAuthFallbackScript">
+      (function () {
+        const loginForm = document.getElementById('loginForm');
+        if (loginForm) {
+          loginForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const msg = document.getElementById('loginMsg');
+            const btn = loginForm.querySelector('button[type="submit"]');
+            if (msg) { msg.style.color = '#059669'; msg.textContent = 'Connecting to server...'; }
+            if (btn) btn.disabled = true;
+
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 15000);
+
+            try {
+              const res = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                signal: ctrl.signal,
+                body: JSON.stringify({
+                  email: document.getElementById('loginEmail').value.trim(),
+                  password: document.getElementById('loginPassword').value
+                })
+              });
+              clearTimeout(timer);
+              const data = await res.json();
+              if (!res.ok) {
+                if (msg) { msg.style.color = '#dc2626'; msg.textContent = data.error || 'Sign in failed.'; }
+                return;
+              }
+              localStorage.setItem('mocusma_token', data.token);
+              localStorage.setItem('mocusma_role', data.user?.role || data.role || 'Member');
+              localStorage.setItem('mocusma_name', data.user?.full_name || data.full_name || 'Member');
+              document.getElementById('loginModal').style.display = 'none';
+              if (typeof syncAuthShell === 'function') syncAuthShell();
+              window.location.reload();
+            } catch (err) {
+              if (msg) {
+                msg.style.color = '#dc2626';
+                msg.textContent = err.name === 'AbortError'
+                  ? 'Server waking up (cold start) or database not linked. Wait 10s and try again.'
+                  : 'Network error: ' + err.message;
+              }
+            } finally {
+              if (btn) btn.disabled = false;
+            }
+          });
+        }
+
+        const regForm = document.getElementById('registerForm');
+        if (regForm) {
+          regForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const msg = document.getElementById('regMsg');
+            const btn = regForm.querySelector('button[type="submit"]');
+            if (msg) { msg.style.color = '#059669'; msg.textContent = 'Creating account...'; }
+            if (btn) btn.disabled = true;
+
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 15000);
+
+            try {
+              const res = await fetch('/api/auth/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                signal: ctrl.signal,
+                body: JSON.stringify({
+                  full_name: document.getElementById('regName').value.trim(),
+                  email: document.getElementById('regEmail').value.trim(),
+                  password: document.getElementById('regPassword').value
+                })
+              });
+              clearTimeout(timer);
+              const data = await res.json();
+              if (!res.ok) {
+                if (msg) { msg.style.color = '#dc2626'; msg.textContent = data.error || 'Registration failed.'; }
+                return;
+              }
+              if (msg) { msg.style.color = '#059669'; msg.textContent = 'Account created! You can now sign in.'; }
+              regForm.reset();
+            } catch (err) {
+              if (msg) {
+                msg.style.color = '#dc2626';
+                msg.textContent = err.name === 'AbortError'
+                  ? 'Server timed out connecting to database. Check DATABASE_URL in Render.'
+                  : 'Network error: ' + err.message;
+              }
+            } finally {
+              if (btn) btn.disabled = false;
+            }
+          });
+        }
+      })();
+    </script>
+
     <script src="/js/app.js"></script>
 
     <footer class="mocusma-system-footer">
