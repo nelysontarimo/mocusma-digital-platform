@@ -18,7 +18,7 @@ async function logAudit(userId, actorName, action) {
 }
 
 // 1. Member Registration
-router.post('/register', async (req, res) => {
+router.post(['/register', '/auth/register'], async (req, res) => {
     try {
         const regSetting = await pool.query("SELECT setting_value FROM system_settings WHERE setting_key = 'allow_public_registration'");
         if (regSetting.rows.length > 0 && regSetting.rows[0].setting_value === 'false') {
@@ -70,7 +70,7 @@ router.post('/register-owner', async (req, res) => {
 });
 
 // 3. Login
-router.post('/login', async (req, res) => {
+router.post(['/login', '/auth/login'], async (req, res) => {
     try {
         const { email, password } = req.body;
         const result = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
