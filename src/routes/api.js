@@ -1,0 +1,2127 @@
+﻿const express = require('express');
+const argon2 = require('argon2');
+const jwt = require('jsonwebtoken');
+const pool = require('../config/db');
+const { authenticateToken, authorizeRoles } = require('../middleware/auth');
+
+const router = express.Router();
+
+async function logAudit(userId, actorName, action) {
+    try {
+        await pool.query(
+            'INSERT INTO audit_logs (user_id, actor_name, action) VALUES ($1, $2, $3)',
+            [userId || null, actorName || 'System', action]
+        );
+    } catch (e) {
+        console.error('Audit log error:', e.message);
+    }
+}
+
+// 1. Member Registration
+router.post('/register', async (req, res) => {
+    try {
+        const regSetting = await pool.query("SELECT setting_value FROM system_settings WHERE setting_key = 'allow_public_registration'");
+        if (regSetting.rows.length > 0 && regSetting.rows[0].setting_value === 'false') {
+            return res.status(403).json({ error: 'Public registration is currently disabled by System Admin.' });
+        }
+
+        const minLenRes = await pool.query("SELECT setting_value FROM system_settings WHERE setting_key = 'min_password_length'");
+        const minLen = minLenRes.rows.length > 0 ? parseInt(minLenRes.rows[0].setting_value) : 6;
+
+        const { full_name, email, program, year_of_study, password } = req.body;
+        if (!password || password.length < minLen) {
+            return res.status(400).json({ error: `Password must be at least ${minLen} characters long.` });
+        }
+
+        const hash = await argon2.hash(password, { type: argon2.argon2id });
+        const memNumber = 'MOC-' + Date.now().toString().slice(-6);
+
+        const result = await pool.query(
+            'INSERT INTO users (membership_number, full_name, email, program, year_of_study, password_hash, role, status) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, membership_number, full_name, role',
+            [memNumber, full_name, email, program, year_of_study, hash, 'Member', 'Active']
+        );
+        await logAudit(result.rows[0].id, full_name, `Registered as Member (${memNumber})`);
+        res.status(201).json({ message: 'Member registered successfully', user: result.rows[0] });
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
+});
+
+// 2. Authorized System Owner Registration
+router.post('/register-owner', async (req, res) => {
+    try {
+        const { full_name, email, password, auth_code } = req.body;
+        if (auth_code !== process.env.MASTER_ADMIN_CODE) {
+            return res.status(403).json({ error: 'Invalid Master Authorization Code!' });
+        }
+
+        const hash = await argon2.hash(password, { type: argon2.argon2id });
+        const memNumber = 'SYS-' + Date.now().toString().slice(-6);
+
+        const result = await pool.query(
+            'INSERT INTO users (membership_number, full_name, email, program, year_of_study, password_hash, role, status) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, membership_number, full_name, role',
+            [memNumber, full_name, email, 'System Administration', 0, hash, 'Super Admin', 'Active']
+        );
+        await logAudit(result.rows[0].id, full_name, `Registered as Authorized Technical System Admin (${memNumber})`);
+        res.status(201).json({ message: 'System Admin registered successfully!', user: result.rows[0] });
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
+});
+
+// 3. Login
+router.post('/login', async (req, res) => {
+    try {
+        const { email, password } = req.body;
+        const result = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
+        if (result.rows.length === 0) return res.status(401).json({ error: 'Invalid email or password' });
+
+        const user = result.rows[0];
+        if (user.status === 'Suspended') {
+            return res.status(403).json({ error: 'Account suspended. Contact System Admin.' });
+        }
+
+        const maintRes = await pool.query("SELECT setting_value FROM system_settings WHERE setting_key = 'maintenance_mode'");
+        if (maintRes.rows.length > 0 && maintRes.rows[0].setting_value === 'true' && user.role !== 'Super Admin') {
+            return res.status(503).json({ error: 'System is under maintenance. Only System Admin can log in.' });
+        }
+
+        const valid = await argon2.verify(user.password_hash, password);
+        if (!valid) return res.status(401).json({ error: 'Invalid email or password' });
+
+        const token = jwt.sign(
+            { id: user.id, role: user.role, name: user.full_name },
+            process.env.JWT_SECRET,
+            { expiresIn: '5m' }
+        );
+
+        await logAudit(user.id, user.full_name, `Logged into platform (${user.role})`);
+        res.json({ token, role: user.role, name: user.full_name, membership_number: user.membership_number });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// 4. Member Profile & Password
+router.get('/me', authenticateToken, async (req, res) => {
+    try {
+        const result = await pool.query(
+            'SELECT id, membership_number, full_name, email, program, year_of_study, role, status, created_at FROM users WHERE id = $1',
+            [req.user.id]
+        );
+        res.json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.put('/me/password', authenticateToken, async (req, res) => {
+    try {
+        const { current_password, new_password } = req.body;
+        const result = await pool.query('SELECT password_hash FROM users WHERE id = $1', [req.user.id]);
+        const valid = await argon2.verify(result.rows[0].password_hash, current_password);
+        if (!valid) return res.status(401).json({ error: 'Current password is incorrect' });
+
+        const newHash = await argon2.hash(new_password, { type: argon2.argon2id });
+        await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [newHash, req.user.id]);
+        await logAudit(req.user.id, req.user.name, 'Updated personal password');
+        res.json({ message: 'Password updated successfully!' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// 5. Executive Leadership Decisions (Announcements, Academics, Events)
+// STRICT SEPARATION: Super Admin cannot make executive decisions on behalf of MoCUSMA
+router.get('/announcements', async (req, res) => {
+    const result = await pool.query('SELECT * FROM announcements ORDER BY created_at DESC');
+    res.json(result.rows);
+});
+
+router.post('/announcements', authenticateToken, authorizeRoles('President', 'General Secretary'), async (req, res) => {
+    const { title, content, category, is_featured, media_url, media_type, gallery_urls } = req.body;
+    const mType = media_url ? (media_type || 'image') : 'none';
+    const result = await pool.query(
+        'INSERT INTO announcements (title, content, category, is_featured, media_url, media_type, gallery_urls, approved_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *',
+        [title, content, category || 'General', Boolean(is_featured), media_url || null, mType, gallery_urls || '', req.user.id]
+    );
+    await logAudit(req.user.id, req.user.name, `[Leadership Decision] Published ${category || 'General'} notice: "${title}"`);
+    res.status(201).json(result.rows[0]);
+});
+
+router.delete('/announcements/:id', authenticateToken, authorizeRoles('President', 'General Secretary'), async (req, res) => {
+    await pool.query('DELETE FROM announcements WHERE id = $1', [req.params.id]);
+    await logAudit(req.user.id, req.user.name, `[Leadership Decision] Deleted notice #${req.params.id}`);
+    res.json({ message: 'Deleted' });
+});
+
+router.get('/academics', async (req, res) => {
+    const result = await pool.query('SELECT * FROM academic_resources ORDER BY created_at DESC');
+    res.json(result.rows);
+});
+
+router.post('/academics', authenticateToken, authorizeRoles('President', 'Minister', 'General Secretary'), async (req, res) => {
+    const { title, course_code, resource_url } = req.body;
+    const result = await pool.query('INSERT INTO academic_resources (title, course_code, resource_url, uploaded_by) VALUES ($1, $2, $3, $4) RETURNING *', [title, course_code, resource_url, req.user.id]);
+    await logAudit(req.user.id, req.user.name, `Uploaded academic resource: [${course_code}] ${title}`);
+    res.status(201).json(result.rows[0]);
+});
+
+router.delete('/academics/:id', authenticateToken, authorizeRoles('President', 'Minister'), async (req, res) => {
+    await pool.query('DELETE FROM academic_resources WHERE id = $1', [req.params.id]);
+    await logAudit(req.user.id, req.user.name, `Deleted academic resource #${req.params.id}`);
+    res.json({ message: 'Deleted' });
+});
+
+router.get('/events', async (req, res) => {
+    try {
+        let currentUserId = null;
+        const authHeader = req.headers['authorization'];
+        if (authHeader && authHeader.startsWith('Bearer ')) {
+            try {
+                const decoded = jwt.verify(authHeader.split(' ')[1], process.env.JWT_SECRET);
+                currentUserId = decoded.id;
+            } catch (e) {}
+        }
+
+        const result = await pool.query(`
+            SELECT e.*,
+                   COUNT(r.id)::int AS rsvp_count,
+                   BOOL_OR(r.user_id = $1) AS user_rsvped
+            FROM events e
+            LEFT JOIN event_rsvps r ON e.id = r.event_id
+            GROUP BY e.id
+            ORDER BY e.created_at DESC
+        `, [currentUserId]);
+        res.json(result.rows);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.post('/events', authenticateToken, authorizeRoles('President', 'Minister', 'General Secretary'), async (req, res) => {
+    const { title, category, event_date, event_time, location, description, is_important, media_url, media_type, gallery_urls } = req.body;
+    const mType = media_url ? (media_type || 'image') : 'none';
+    const result = await pool.query(
+        'INSERT INTO events (title, category, event_date, event_time, location, description, is_important, media_url, media_type, gallery_urls, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *',
+        [title, category || 'Meetings', event_date, event_time || '10:00 AM', location, description, Boolean(is_important), media_url || null, mType, gallery_urls || '', req.user.id]
+    );
+    await logAudit(req.user.id, req.user.name, `Scheduled ${category || 'Meetings'} event: "${title}"`);
+    res.status(201).json(result.rows[0]);
+});
+
+router.delete('/events/:id', authenticateToken, authorizeRoles('President', 'Minister', 'General Secretary'), async (req, res) => {
+    await pool.query('DELETE FROM events WHERE id = $1', [req.params.id]);
+    await logAudit(req.user.id, req.user.name, `Deleted event #${req.params.id}`);
+    res.json({ message: 'Deleted' });
+});
+
+router.post('/events/:id/rsvp', authenticateToken, async (req, res) => {
+    try {
+        const eventId = req.params.id;
+        const existing = await pool.query('SELECT id FROM event_rsvps WHERE event_id = $1 AND user_id = $2', [eventId, req.user.id]);
+        if (existing.rows.length > 0) {
+            await pool.query('DELETE FROM event_rsvps WHERE event_id = $1 AND user_id = $2', [eventId, req.user.id]);
+            await logAudit(req.user.id, req.user.name, `Cancelled RSVP for Event #${eventId}`);
+            return res.json({ status: 'Cancelled' });
+        } else {
+            await pool.query('INSERT INTO event_rsvps (event_id, user_id) VALUES ($1, $2)', [eventId, req.user.id]);
+            await logAudit(req.user.id, req.user.name, `RSVPed to attend Event #${eventId}`);
+            return res.status(201).json({ status: 'Confirmed' });
+        }
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
+});
+
+router.get('/events/:id/attendees', authenticateToken, authorizeRoles('President', 'General Secretary', 'Minister'), async (req, res) => {
+    try {
+        const result = await pool.query(`
+            SELECT u.membership_number, u.full_name, u.program, u.email, r.created_at AS rsvp_time
+            FROM event_rsvps r
+            JOIN users u ON r.user_id = u.id
+            WHERE r.event_id = $1
+            ORDER BY r.created_at ASC
+        `, [req.params.id]);
+        res.json(result.rows);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// 6. Welfare Decisions (Strictly Elected Leaders: President & Minister)
+router.post('/welfare', authenticateToken, async (req, res) => {
+    try {
+        const { category, subject, description, supporting_info } = req.body;
+        if (!category || !subject || !description) {
+            return res.status(400).json({ error: 'Category, subject, and detailed description are required.' });
+        }
+        const year = new Date().getFullYear();
+        const seqRes = await pool.query('SELECT COALESCE(MAX(id), 0) + 125 AS next_seq FROM welfare_requests');
+        const padded = String(seqRes.rows[0].next_seq).padStart(6, '0');
+        const trackingCode = `MW-${year}-${padded}`;
+
+        const result = await pool.query(
+            `INSERT INTO welfare_requests (user_id, tracking_code, category, subject, description, supporting_info, status, progress_notes)
+             VALUES ($1, $2, $3, $4, $5, $6, 'Submitted', 'Request submitted securely. Awaiting review by authorized MoCUSMA Welfare Officers.')
+             RETURNING *`,
+            [req.user.id, trackingCode, category.trim(), subject.trim(), description.trim(), (supporting_info || '').trim()]
+        );
+        await logAudit(req.user.id, req.user.name, `Submitted confidential welfare request ${trackingCode} (${category})`);
+        res.status(201).json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.get('/welfare/my-requests', authenticateToken, async (req, res) => {
+    const result = await pool.query('SELECT * FROM welfare_requests WHERE user_id = $1 ORDER BY created_at DESC', [req.user.id]);
+    res.json(result.rows);
+});
+
+router.get('/admin/welfare', authenticateToken, authorizeRoles('President', 'Minister', 'General Secretary'), async (req, res) => {
+    try {
+        const result = await pool.query(`
+            SELECT w.*, u.full_name, u.membership_number, u.program, u.year_of_study
+            FROM welfare_requests w
+            JOIN users u ON w.user_id = u.id
+            ORDER BY w.created_at DESC
+        `);
+        res.json(result.rows);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.put('/admin/welfare/:id', authenticateToken, authorizeRoles('President', 'Minister', 'General Secretary'), async (req, res) => {
+    try {
+        const { status, progress_notes } = req.body;
+        const allowedStatuses = ['Submitted', 'Under Review', 'In Progress', 'Resolved', 'Closed'];
+        const nextStatus = allowedStatuses.includes(status) ? status : 'Under Review';
+        const defaultNotes = {
+            'Submitted': 'Request logged and queued for review.',
+            'Under Review': 'Authorized welfare leadership is currently reviewing your submission.',
+            'In Progress': 'Active intervention and support coordination is underway.',
+            'Resolved': 'Your welfare challenge has been addressed and resolved.',
+            'Closed': 'Case officially concluded and archived.'
+        };
+        const noteText = (progress_notes && progress_notes.trim()) ? progress_notes.trim() : defaultNotes[nextStatus];
+
+        const result = await pool.query(
+            'UPDATE welfare_requests SET status = $1, progress_notes = $2 WHERE id = $3 RETURNING *',
+            [nextStatus, noteText, req.params.id]
+        );
+        if (result.rows.length === 0) return res.status(404).json({ error: 'Welfare request not found.' });
+        await logAudit(req.user.id, req.user.name, `Updated welfare request ${result.rows[0].tracking_code} to ${nextStatus}`);
+        res.json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// 7. Financial Isolation (Strictly Treasurer for Write/Approval; Audit Committee & President for Read Oversight)
+// System Admin CANNOT view, record, or interfere with Treasurer financial decisions
+router.get('/finance', authenticateToken, authorizeRoles('Treasurer', 'President', 'Audit Committee'), async (req, res) => {
+    const recordsRes = await pool.query('SELECT * FROM financial_records ORDER BY created_at DESC');
+    let totalIncome = 0, totalExpense = 0;
+    recordsRes.rows.forEach(r => {
+        const amt = parseFloat(r.amount) || 0;
+        if (r.type === 'Income') totalIncome += amt;
+        else if (r.type === 'Expense') totalExpense += amt;
+    });
+    res.json({ summary: { totalIncome, totalExpense, netBalance: totalIncome - totalExpense }, records: recordsRes.rows });
+});
+
+router.post('/finance', authenticateToken, authorizeRoles('Treasurer'), async (req, res) => {
+    const { type, amount, description } = req.body;
+    const txCode = 'TXN-' + Date.now().toString().slice(-6);
+    const result = await pool.query('INSERT INTO financial_records (transaction_code, type, amount, description, status, initiated_by, approved_by) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *', [txCode, type, amount, description, 'Approved', req.user.id, req.user.id]);
+    await logAudit(req.user.id, req.user.name, `[Treasury Action] Recorded ${type} ${txCode}: TZS ${amount}`);
+    res.status(201).json(result.rows[0]);
+});
+
+// 8. System Admin Technical Governance & Separation of Duties Guardrails
+router.get('/admin/users', authenticateToken, authorizeRoles('Super Admin', 'President', 'General Secretary'), async (req, res) => {
+    const result = await pool.query('SELECT id, membership_number, full_name, email, program, role, status FROM users ORDER BY created_at DESC');
+    res.json(result.rows);
+});
+
+router.put('/admin/users/:id/role', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    const targetId = parseInt(req.params.id, 10);
+    const { role, status } = req.body;
+
+    // GUARDRAIL 1: System Admin cannot grant themselves Presidential or Executive authority
+    if (targetId === req.user.id && role !== 'Super Admin') {
+        await logAudit(req.user.id, req.user.name, `[BLOCKED SECURITY VIOLATION] System Admin attempted self-assignment to role: ${role}`);
+        return res.status(403).json({ error: 'Access Control Violation: System Admin cannot assign themselves Presidential or Executive roles.' });
+    }
+
+    const prevRes = await pool.query('SELECT full_name, role, status FROM users WHERE id = $1', [targetId]);
+    if (prevRes.rows.length === 0) return res.status(404).json({ error: 'User not found' });
+    const prev = prevRes.rows[0];
+
+    const result = await pool.query('UPDATE users SET role = $1, status = $2 WHERE id = $3 RETURNING id, full_name, role, status', [role, status || 'Active', targetId]);
+    await logAudit(req.user.id, req.user.name, `[Role Audit] ${prev.full_name}: Role (${prev.role} -> ${role}), Status (${prev.status} -> ${status || 'Active'})`);
+    res.json(result.rows[0]);
+});
+
+router.delete('/admin/users/:id', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    if (parseInt(req.params.id) === req.user.id) return res.status(400).json({ error: 'Cannot delete your own active Super Admin account.' });
+    await pool.query('DELETE FROM users WHERE id = $1', [req.params.id]);
+    await logAudit(req.user.id, req.user.name, `Deleted user ID #${req.params.id}`);
+    res.json({ message: 'User deleted' });
+});
+
+// Permissions & Post-Handover Authority Review
+router.get('/admin/permissions', authenticateToken, authorizeRoles('Super Admin', 'President', 'Audit Committee'), async (req, res) => {
+    const result = await pool.query('SELECT * FROM role_permissions ORDER BY id ASC');
+    res.json(result.rows);
+});
+
+router.put('/admin/permissions/:roleName', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    const roleName = req.params.roleName;
+    const { permissions } = req.body;
+
+    // GUARDRAIL 2: System Admin cannot grant financial or executive approval permissions to Super Admin
+    if (roleName === 'Super Admin' && (permissions.includes('RECORD_FINANCE') || permissions.includes('APPROVE_WELFARE'))) {
+        return res.status(403).json({ error: 'Access Control Violation: Super Admin permissions must remain strictly technical.' });
+    }
+
+    const prevRes = await pool.query('SELECT permissions FROM role_permissions WHERE role_name = $1', [roleName]);
+    const oldPerms = prevRes.rows.length ? prevRes.rows[0].permissions : '';
+
+    const result = await pool.query(
+        "UPDATE role_permissions SET permissions = $1, review_status = 'Verified', reviewed_by = $2, updated_at = CURRENT_TIMESTAMP WHERE role_name = $3 RETURNING *",
+        [permissions, req.user.name, roleName]
+    );
+    await logAudit(req.user.id, req.user.name, `[Permission Audit] Reviewed & updated ${roleName} permissions | Old: [${oldPerms}] -> New: [${permissions}]`);
+    res.json(result.rows[0]);
+});
+
+router.get('/admin/security', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    const result = await pool.query('SELECT * FROM system_settings ORDER BY setting_key ASC');
+    res.json(result.rows);
+});
+
+router.put('/admin/security', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    const { min_password_length, allow_public_registration, maintenance_mode } = req.body;
+    await pool.query("UPDATE system_settings SET setting_value = $1, updated_at = CURRENT_TIMESTAMP WHERE setting_key = 'min_password_length'", [String(min_password_length)]);
+    await pool.query("UPDATE system_settings SET setting_value = $1, updated_at = CURRENT_TIMESTAMP WHERE setting_key = 'allow_public_registration'", [String(allow_public_registration)]);
+    await pool.query("UPDATE system_settings SET setting_value = $1, updated_at = CURRENT_TIMESTAMP WHERE setting_key = 'maintenance_mode'", [String(maintenance_mode)]);
+    await logAudit(req.user.id, req.user.name, `[Security Policy] MinPass=${min_password_length}, PublicReg=${allow_public_registration}, Maintenance=${maintenance_mode}`);
+    res.json({ message: 'Security settings updated!' });
+});
+
+router.get('/admin/audit-logs', authenticateToken, authorizeRoles('Super Admin', 'President', 'Audit Committee'), async (req, res) => {
+    const result = await pool.query('SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 100');
+    res.json(result.rows);
+});
+
+router.get('/admin/backup', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    try {
+        const [users, announcements, welfare, finance, academics, events, rsvps, permissions, handovers, audit] = await Promise.all([
+            pool.query('SELECT id, membership_number, full_name, email, program, year_of_study, role, status, created_at FROM users'),
+            pool.query('SELECT * FROM announcements'),
+            pool.query('SELECT * FROM welfare_requests'),
+            pool.query('SELECT * FROM financial_records'),
+            pool.query('SELECT * FROM academic_resources'),
+            pool.query('SELECT * FROM events'),
+            pool.query('SELECT * FROM event_rsvps'),
+            pool.query('SELECT * FROM role_permissions'),
+            pool.query('SELECT * FROM leadership_handovers'),
+            pool.query('SELECT * FROM audit_logs')
+        ]);
+        await logAudit(req.user.id, req.user.name, 'Generated full database backup');
+        res.json({
+            generated_at: new Date().toISOString(),
+            generated_by: req.user.name,
+            database: 'mocusma_db',
+            tables: { users: users.rows, announcements: announcements.rows, welfare_requests: welfare.rows, financial_records: finance.rows, academic_resources: academics.rows, events: events.rows, event_rsvps: rsvps.rows, role_permissions: permissions.rows, leadership_handovers: handovers.rows, audit_logs: audit.rows }
+        });
+    } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+router.get('/admin/updates', async (req, res) => {
+    const result = await pool.query('SELECT * FROM system_updates ORDER BY created_at DESC');
+    res.json(result.rows);
+});
+
+router.post('/admin/updates', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    const { version, title, notes } = req.body;
+    const result = await pool.query('INSERT INTO system_updates (version, title, notes, deployed_by) VALUES ($1, $2, $3, $4) RETURNING *', [version, title, notes, req.user.name]);
+    await pool.query("UPDATE system_settings SET setting_value = $1, updated_at = CURRENT_TIMESTAMP WHERE setting_key = 'current_version'", [version]);
+    await logAudit(req.user.id, req.user.name, `Deployed System Update ${version}: ${title}`);
+    res.status(201).json(result.rows[0]);
+});
+
+router.post('/support', authenticateToken, async (req, res) => {
+    const { subject, description } = req.body;
+    const code = 'TKT-' + Math.floor(100000 + Math.random() * 900000);
+    const result = await pool.query('INSERT INTO support_tickets (ticket_code, user_id, subject, description) VALUES ($1, $2, $3, $4) RETURNING *', [code, req.user.id, subject, description]);
+    await logAudit(req.user.id, req.user.name, `Opened technical support ticket ${code}`);
+    res.status(201).json(result.rows[0]);
+});
+
+router.get('/admin/support', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    const result = await pool.query('SELECT s.*, u.full_name, u.membership_number FROM support_tickets s LEFT JOIN users u ON s.user_id = u.id ORDER BY s.created_at DESC');
+    res.json(result.rows);
+});
+
+router.put('/admin/support/:id', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    const { status, admin_response } = req.body;
+    const result = await pool.query('UPDATE support_tickets SET status = $1, admin_response = $2 WHERE id = $3 RETURNING *', [status, admin_response, req.params.id]);
+    await logAudit(req.user.id, req.user.name, `Resolved support ticket #${req.params.id}`);
+    res.json(result.rows[0]);
+});
+
+// 9. Leadership Handover & Mandatory Post-Transition Authority Review
+router.get('/admin/handover', authenticateToken, authorizeRoles('Super Admin', 'President', 'Audit Committee'), async (req, res) => {
+    try {
+        const result = await pool.query('SELECT * FROM leadership_handovers ORDER BY created_at DESC LIMIT 50');
+        res.json(result.rows);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.post('/admin/handover', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    const client = await pool.connect();
+    try {
+        const { academic_term, office_role, incoming_user_id } = req.body;
+
+        // GUARDRAIL 3: System Admin cannot hand over any leadership office to themselves
+        if (parseInt(incoming_user_id, 10) === req.user.id) {
+            await logAudit(req.user.id, req.user.name, `[BLOCKED SECURITY VIOLATION] System Admin attempted self-handover for ${office_role}`);
+            return res.status(403).json({ error: 'Access Control Violation: System Admin cannot assume an elected leadership role.' });
+        }
+
+        await client.query('BEGIN');
+
+        const currentHolders = await client.query('SELECT id, full_name, membership_number FROM users WHERE role = $1', [office_role]);
+        const outgoingNames = currentHolders.rows.length
+            ? currentHolders.rows.map(u => `${u.full_name} (${u.membership_number})`).join(', ')
+            : 'Vacant Office';
+
+        if (currentHolders.rows.length > 0) {
+            await client.query("UPDATE users SET role = 'Member' WHERE role = $1", [office_role]);
+        }
+
+        const incomingRes = await client.query(
+            "UPDATE users SET role = $1, status = 'Active' WHERE id = $2 RETURNING id, full_name, membership_number, role",
+            [office_role, incoming_user_id]
+        );
+        if (incomingRes.rows.length === 0 || incomingRes.rows[0].role === 'Super Admin') {
+            throw new Error('Invalid incoming member selected.');
+        }
+        const incomingName = `${incomingRes.rows[0].full_name} (${incomingRes.rows[0].membership_number})`;
+
+        const handoverRes = await client.query(
+            'INSERT INTO leadership_handovers (academic_term, office_role, outgoing_leader, incoming_leader, authorized_by) VALUES ($1, $2, $3, $4, $5) RETURNING *',
+            [academic_term, office_role, outgoingNames, incomingName, req.user.name]
+        );
+
+        // RULE 5: Flag the office role's permissions for mandatory post-handover authority review
+        await client.query(
+            "UPDATE role_permissions SET review_status = 'Review Required (New Leader)', updated_at = CURRENT_TIMESTAMP WHERE role_name = $1",
+            [office_role]
+        );
+
+        await client.query('COMMIT');
+        await logAudit(req.user.id, req.user.name, `[Term Handover] ${academic_term} ${office_role}: ${outgoingNames} -> ${incomingName} (Flagged for Authority Review)`);
+        res.status(201).json(handoverRes.rows[0]);
+    } catch (err) {
+        await client.query('ROLLBACK');
+        res.status(400).json({ error: err.message });
+    } finally {
+        client.release();
+    }
+});
+
+
+// Live System Admin KPI Metrics
+router.get('/admin/stats', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    try {
+        const [usersRes, rolesRes, alertsRes, backupRes] = await Promise.all([
+            pool.query(`
+                SELECT 
+                    COUNT(*)::int AS total_users,
+                    COUNT(*) FILTER (WHERE status = 'Active')::int AS active_users,
+                    COUNT(*) FILTER (WHERE status = 'Pending')::int AS pending_users
+                FROM users
+            `),
+            pool.query('SELECT COUNT(*)::int AS total_roles FROM role_permissions'),
+            pool.query("SELECT COUNT(*)::int AS alert_count FROM audit_logs WHERE (action ILIKE '%VIOLATION%' OR action ILIKE '%BLOCKED%' OR action ILIKE '%Suspended%') AND COALESCE(security_acknowledged, false) = false"),
+            pool.query("SELECT created_at FROM audit_logs WHERE action ILIKE '%backup%' ORDER BY created_at DESC LIMIT 1")
+        ]);
+
+        const lastBackup = backupRes.rows.length > 0
+            ? new Date(backupRes.rows[0].created_at).toLocaleDateString()
+            : 'Ready (No Backup Yet)';
+
+        res.json({
+            totalUsers: usersRes.rows[0].total_users,
+            activeUsers: usersRes.rows[0].active_users,
+            pendingAccounts: usersRes.rows[0].pending_users,
+            systemRoles: rolesRes.rows[0].total_roles,
+            securityAlerts: alertsRes.rows[0].alert_count,
+            backupStatus: lastBackup
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
+// Enterprise Analytics Charts Data
+router.get('/admin/analytics', authenticateToken, async (req, res) => {
+    try {
+        const [rolesRes, statusRes, financeRes] = await Promise.all([
+            pool.query('SELECT role, COUNT(*)::int AS count FROM users GROUP BY role ORDER BY count DESC'),
+            pool.query('SELECT status, COUNT(*)::int AS count FROM users GROUP BY status'),
+            pool.query("SELECT type, COALESCE(SUM(amount), 0)::numeric AS total FROM financial_records GROUP BY type")
+        ]);
+        res.json({
+            rolesDistribution: rolesRes.rows,
+            statusDistribution: statusRes.rows,
+            financeTotals: financeRes.rows
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
+// President Executive Overview KPIs
+router.get('/president/overview', authenticateToken, authorizeRoles('President'), async (req, res) => {
+    try {
+        const [membersRes, welfareRes, finRes, eventsRes] = await Promise.all([
+            pool.query("SELECT COUNT(*)::int AS active_members FROM users WHERE status = 'Active'"),
+            pool.query("SELECT COUNT(*)::int AS pending_welfare FROM welfare_requests WHERE status != 'Approved'"),
+            pool.query(`
+                SELECT 
+                    COALESCE(SUM(CASE WHEN type = 'Income' THEN amount ELSE 0 END), 0) -
+                    COALESCE(SUM(CASE WHEN type = 'Expense' THEN amount ELSE 0 END), 0) AS net_balance
+                FROM financial_records
+            `),
+            pool.query('SELECT COUNT(*)::int AS total_events FROM events')
+        ]);
+
+        res.json({
+            activeMembers: membersRes.rows[0].active_members,
+            pendingWelfare: welfareRes.rows[0].pending_welfare,
+            netBalance: Number(finRes.rows[0].net_balance),
+            totalEvents: eventsRes.rows[0].total_events
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
+// Unified Role-Based Statistics Matrix Endpoint
+router.get('/workspace/metrics', async (req, res) => {
+    try {
+        let user = null;
+        const authHeader = req.headers['authorization'];
+        if (authHeader && authHeader.startsWith('Bearer ')) {
+            try {
+                user = jwt.verify(authHeader.split(' ')[1], process.env.JWT_SECRET);
+            } catch (e) {}
+        }
+
+        const role = user ? user.role : 'Public';
+
+        if (role === 'Super Admin') {
+            const [uRes, rRes, aRes, bRes, tRes] = await Promise.all([
+                pool.query("SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status='Active')::int AS active, COUNT(*) FILTER (WHERE status='Pending')::int AS pending FROM users"),
+                pool.query('SELECT COUNT(*)::int AS roles FROM role_permissions'),
+                pool.query("SELECT COUNT(*)::int AS alerts FROM audit_logs WHERE (action ILIKE '%VIOLATION%' OR action ILIKE '%BLOCKED%' OR action ILIKE '%Suspended%') AND COALESCE(security_acknowledged, false) = false"),
+                pool.query("SELECT created_at FROM audit_logs WHERE action ILIKE '%backup%' ORDER BY created_at DESC LIMIT 1"),
+                pool.query("SELECT COUNT(*)::int AS open_tickets FROM support_tickets WHERE status != 'Resolved'")
+            ]);
+            return res.json({
+                role,
+                matrix: [
+                    { label: 'Total Users', value: uRes.rows[0].total, sub: 'All registered accounts', tone: 'default' },
+                    { label: 'Active Users', value: uRes.rows[0].active, sub: 'Active accounts', tone: 'emerald' },
+                    { label: 'Pending Accounts', value: uRes.rows[0].pending, sub: 'Pending approval', tone: 'amber' },
+                    { label: 'System Roles', value: rRes.rows[0].roles, sub: 'Configured system roles', tone: 'default' },
+                    { label: 'Security Alerts', value: aRes.rows[0].alerts, sub: 'Security alerts', tone: 'red' },
+                    { label: 'Open Tickets', value: tRes.rows[0].open_tickets, sub: 'Support desk', tone: 'amber' },
+                    { label: 'Backup Status', value: bRes.rows.length ? new Date(bRes.rows[0].created_at).toLocaleDateString() : 'Ready', sub: 'Database backup status', tone: 'emerald' }
+                ]
+            });
+        }
+
+        if (['President', 'Treasurer', 'Audit Committee'].includes(role)) {
+            const [mRes, wRes, fRes, eRes] = await Promise.all([
+                pool.query("SELECT COUNT(*)::int AS active FROM users WHERE status='Active'"),
+                pool.query("SELECT COUNT(*)::int AS pending FROM welfare_requests WHERE status != 'Approved'"),
+                pool.query("SELECT COALESCE(SUM(CASE WHEN type='Income' THEN amount ELSE 0 END),0) AS inc, COALESCE(SUM(CASE WHEN type='Expense' THEN amount ELSE 0 END),0) AS exp FROM financial_records"),
+                pool.query('SELECT COUNT(*)::int AS events FROM events')
+            ]);
+            const inc = Number(fRes.rows[0].inc);
+            const exp = Number(fRes.rows[0].exp);
+            return res.json({
+                role,
+                matrix: [
+                    { label: 'Net Balance', value: `TZS ${(inc - exp).toLocaleString()}`, sub: 'Current net balance', tone: 'emerald' },
+                    { label: 'Total Income', value: `TZS ${inc.toLocaleString()}`, sub: 'Total recorded income', tone: 'default' },
+                    { label: 'Total Expenses', value: `TZS ${exp.toLocaleString()}`, sub: 'Total recorded expenses', tone: 'amber' },
+                    { label: 'Active Members', value: mRes.rows[0].active, sub: 'Active club members', tone: 'default' },
+                    { label: 'Pending Welfare', value: wRes.rows[0].pending, sub: 'Awaiting approval', tone: 'amber' },
+                    { label: 'Club Events', value: eRes.rows[0].events, sub: 'Scheduled events', tone: 'default' }
+                ]
+            });
+        }
+
+        if (['General Secretary', 'Minister'].includes(role)) {
+            const [mRes, wRes, aRes, eRes, nRes] = await Promise.all([
+                pool.query("SELECT COUNT(*)::int AS active FROM users WHERE status='Active'"),
+                pool.query("SELECT COUNT(*)::int AS pending FROM welfare_requests WHERE status != 'Approved'"),
+                pool.query('SELECT COUNT(*)::int AS academics FROM academic_resources'),
+                pool.query('SELECT COUNT(*)::int AS events FROM events'),
+                pool.query('SELECT COUNT(*)::int AS notices FROM announcements')
+            ]);
+            return res.json({
+                role,
+                matrix: [
+                    { label: 'Active Members', value: mRes.rows[0].active, sub: 'Active club members', tone: 'emerald' },
+                    { label: 'Pending Welfare', value: wRes.rows[0].pending, sub: 'New requests', tone: 'amber' },
+                    { label: 'Academic Files', value: aRes.rows[0].academics, sub: 'Uploaded study files', tone: 'default' },
+                    { label: 'Scheduled Events', value: eRes.rows[0].events, sub: 'Scheduled events ya klabu', tone: 'default' },
+                    { label: 'Official Notices', value: nRes.rows[0].notices, sub: 'Published notices', tone: 'emerald' }
+                ]
+            });
+        }
+
+        if (role === 'Member') {
+            const [myWRes, myRsvpRes, acadRes, noticeRes] = await Promise.all([
+                pool.query('SELECT COUNT(*)::int AS count FROM welfare_requests WHERE user_id = $1', [user.id]),
+                pool.query('SELECT COUNT(*)::int AS count FROM event_rsvps WHERE user_id = $1', [user.id]),
+                pool.query('SELECT COUNT(*)::int AS count FROM academic_resources'),
+                pool.query('SELECT COUNT(*)::int AS count FROM announcements')
+            ]);
+            return res.json({
+                role,
+                matrix: [
+                    { label: 'My Welfare Requests', value: myWRes.rows[0].count, sub: 'Submitted requests', tone: 'emerald' },
+                    { label: 'My Event RSVPs', value: myRsvpRes.rows[0].count, sub: 'Scheduled events niliyojisajili', tone: 'default' },
+                    { label: 'Study Resources', value: acadRes.rows[0].count, sub: 'Uploaded study files', tone: 'default' },
+                    { label: 'Official Notices', value: noticeRes.rows[0].count, sub: 'Published notices mapya', tone: 'amber' }
+                ]
+            });
+        }
+
+        // Public Visitor Matrix
+        const [nRes, eRes, aRes] = await Promise.all([
+            pool.query('SELECT COUNT(*)::int AS count FROM announcements'),
+            pool.query('SELECT COUNT(*)::int AS count FROM events'),
+            pool.query('SELECT COUNT(*)::int AS count FROM academic_resources')
+        ]);
+        res.json({
+            role: 'Public',
+            matrix: [
+                { label: 'Official Notices', value: nRes.rows[0].count, sub: 'Public announcements', tone: 'emerald' },
+                { label: 'Upcoming Events', value: eRes.rows[0].count, sub: 'Club schedule', tone: 'default' },
+                { label: 'Open Academics', value: aRes.rows[0].count, sub: 'Open learning materials', tone: 'default' }
+            ]
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
+// Public & Visitors Live Showcase Endpoint
+router.get('/public/overview', async (req, res) => {
+    try {
+        const [mRes, aRes, eRes, noticesRes, eventsRes] = await Promise.all([
+            pool.query("SELECT COUNT(*)::int AS total FROM users WHERE status = 'Active'"),
+            pool.query('SELECT COUNT(*)::int AS total FROM academic_resources'),
+            pool.query('SELECT COUNT(*)::int AS total FROM events'),
+            pool.query('SELECT title, content, media_url, media_type, created_at FROM announcements ORDER BY created_at DESC LIMIT 3'),
+            pool.query('SELECT id, title, event_date, location, description, media_url, media_type FROM events ORDER BY created_at DESC LIMIT 3')
+        ]);
+
+        res.json({
+            stats: {
+                members: mRes.rows[0].total,
+                academics: aRes.rows[0].total,
+                events: eRes.rows[0].total
+            },
+            latestNotices: noticesRes.rows,
+            upcomingEvents: eventsRes.rows
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
+// Portal Dynamic Hero Gallery Endpoints
+router.get('/gallery', async (req, res) => {
+    try {
+        const result = await pool.query('SELECT * FROM portal_gallery ORDER BY created_at DESC LIMIT 10');
+        res.json(result.rows);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.post('/gallery', authenticateToken, authorizeRoles('Super Admin', 'President', 'General Secretary', 'Minister'), async (req, res) => {
+    try {
+        const { title, caption, image_url } = req.body;
+        const result = await pool.query(
+            'INSERT INTO portal_gallery (title, caption, image_url, uploaded_by) VALUES ($1, $2, $3, $4) RETURNING *',
+            [title, caption || '', image_url, req.user.name]
+        );
+        await logAudit(req.user.id, req.user.name, `Added Hero Showcase photo: "${title}"`);
+        res.status(201).json(result.rows[0]);
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
+});
+
+router.delete('/gallery/:id', authenticateToken, authorizeRoles('Super Admin', 'President', 'General Secretary'), async (req, res) => {
+    try {
+        await pool.query('DELETE FROM portal_gallery WHERE id = $1', [req.params.id]);
+        await logAudit(req.user.id, req.user.name, `Removed Hero Showcase photo #${req.params.id}`);
+        res.json({ message: 'Photo deleted' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
+// Increment & Return View Statistics (Approved View Tracking)
+router.post('/announcements/:id/view', async (req, res) => {
+    try {
+        const result = await pool.query(
+            'UPDATE announcements SET view_count = COALESCE(view_count, 0) + 1 WHERE id = $1 RETURNING id, view_count',
+            [req.params.id]
+        );
+        if (result.rows.length === 0) return res.status(404).json({ error: 'Not found' });
+        res.json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.post('/events/:id/view', async (req, res) => {
+    try {
+        const result = await pool.query(
+            'UPDATE events SET view_count = COALESCE(view_count, 0) + 1 WHERE id = $1 RETURNING id, view_count',
+            [req.params.id]
+        );
+        if (result.rows.length === 0) return res.status(404).json({ error: 'Not found' });
+        res.json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
+// Public Contact Form Submission & Admin Inbox
+router.post('/contact', async (req, res) => {
+    try {
+        const { full_name, email, phone, subject, message } = req.body;
+        if (!full_name || !email || !subject || !message) {
+            return res.status(400).json({ error: 'Please complete all required fields.' });
+        }
+        const result = await pool.query(
+            'INSERT INTO contact_messages (full_name, email, phone, subject, message) VALUES ($1, $2, $3, $4, $5) RETURNING id, created_at',
+            [full_name.trim(), email.trim(), (phone || '').trim(), subject.trim(), message.trim()]
+        );
+        await logAudit(null, full_name.trim(), `Submitted public contact inquiry: "${subject.trim()}"`);
+        res.status(201).json({ message: 'Thank you! Your message has been received by the MoCUSMA Secretariat.', id: result.rows[0].id });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.get('/admin/contacts', authenticateToken, authorizeRoles('Super Admin', 'President', 'General Secretary'), async (req, res) => {
+    try {
+        const result = await pool.query('SELECT * FROM contact_messages ORDER BY created_at DESC LIMIT 100');
+        res.json(result.rows);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
+// Transactional Database Restore (.JSON Import) - Super Admin Only
+router.post('/admin/restore', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    const { tables, mode } = req.body;
+    if (!tables || typeof tables !== 'object') {
+        return res.status(400).json({ error: 'Invalid backup file format. Missing "tables" payload.' });
+    }
+
+    const orderedTables = [
+        'role_permissions',
+        'system_settings',
+        'users',
+        'announcements',
+        'events',
+        'event_rsvps',
+        'academic_resources',
+        'welfare_requests',
+        'financial_records',
+        'support_tickets',
+        'contact_messages',
+        'portal_gallery',
+        'system_updates',
+        'leadership_handovers',
+        'audit_logs'
+    ];
+
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+
+        if (mode === 'replace') {
+            for (const tbl of [...orderedTables].reverse()) {
+                if (Array.isArray(tables[tbl])) {
+                    await client.query(`TRUNCATE TABLE ${tbl} RESTART IDENTITY CASCADE`);
+                }
+            }
+        }
+
+        const summary = {};
+        for (const tbl of orderedTables) {
+            const rows = tables[tbl];
+            if (!Array.isArray(rows) || rows.length === 0) continue;
+
+            // Verify table exists in current schema
+            const existsRes = await client.query(
+                "SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = $1) AS ok",
+                [tbl]
+            );
+            if (!existsRes.rows[0].ok) continue;
+
+            // Fetch valid columns for this table
+            const colsRes = await client.query(
+                "SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $1",
+                [tbl]
+            );
+            const validCols = new Set(colsRes.rows.map(r => r.column_name));
+
+            let insertedCount = 0;
+            for (const row of rows) {
+                const keys = Object.keys(row).filter(k => validCols.has(k));
+                if (keys.length === 0) continue;
+
+                const colList = keys.map(k => `"${k}"`).join(', ');
+                const placeholders = keys.map((_, i) => `$${i + 1}`).join(', ');
+                const values = keys.map(k => row[k]);
+
+                const insRes = await client.query(
+                    `INSERT INTO ${tbl} (${colList}) VALUES (${placeholders}) ON CONFLICT DO NOTHING`,
+                    values
+                );
+                insertedCount += insRes.rowCount || 0;
+            }
+
+            // Synchronize SERIAL sequence if table has an 'id' column
+            if (validCols.has('id')) {
+                await client.query(`
+                    SELECT setval(
+                        pg_get_serial_sequence('${tbl}', 'id'),
+                        COALESCE((SELECT MAX(id) FROM ${tbl}), 1),
+                        (SELECT COUNT(*) > 0 FROM ${tbl})
+                    )
+                `);
+            }
+
+            summary[tbl] = insertedCount;
+        }
+
+        await client.query('COMMIT');
+        await logAudit(req.user.id, req.user.name, `Restored database from .JSON backup (${mode === 'replace' ? 'Full Replace' : 'Merge Missing Records'})`);
+        res.json({ message: 'Database restore completed successfully!', summary });
+    } catch (err) {
+        await client.query('ROLLBACK');
+        res.status(500).json({ error: 'Restore failed and was safely rolled back: ' + err.message });
+    } finally {
+        client.release();
+    }
+});
+
+
+// Super Admin Security Alerts Inspection & Acknowledgement
+router.get('/admin/security-alerts', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    try {
+        const result = await pool.query(`
+            SELECT id, actor_name, action, created_at
+            FROM audit_logs
+            WHERE (action ILIKE '%VIOLATION%' OR action ILIKE '%BLOCKED%' OR action ILIKE '%Suspended%')
+              AND COALESCE(security_acknowledged, false) = false
+            ORDER BY created_at DESC
+            LIMIT 50
+        `);
+        res.json(result.rows);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.post('/admin/security-alerts/acknowledge', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    try {
+        const { alert_id } = req.body || {};
+        if (alert_id) {
+            await pool.query('UPDATE audit_logs SET security_acknowledged = true WHERE id = $1', [alert_id]);
+            await logAudit(req.user.id, req.user.name, `Acknowledged security alert #${alert_id}`);
+        } else {
+            await pool.query(`
+                UPDATE audit_logs
+                SET security_acknowledged = true
+                WHERE (action ILIKE '%VIOLATION%' OR action ILIKE '%BLOCKED%' OR action ILIKE '%Suspended%')
+                  AND COALESCE(security_acknowledged, false) = false
+            `);
+            await logAudit(req.user.id, req.user.name, 'Acknowledged and cleared all active security alerts');
+        }
+        res.json({ message: 'Security alerts updated.' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
+// =========================================================================
+// GENERAL SECRETARY PANEL API (RBAC: General Secretary + Read Oversight)
+// =========================================================================
+router.get('/secretary/summary', authenticateToken, authorizeRoles('General Secretary', 'President', 'Audit Committee'), async (req, res) => {
+    try {
+        const result = await pool.query(`
+            SELECT
+                COUNT(*) FILTER (WHERE module_type = 'record')::int AS records,
+                COUNT(*) FILTER (WHERE module_type = 'agenda')::int AS agendas,
+                COUNT(*) FILTER (WHERE module_type = 'minutes')::int AS minutes,
+                COUNT(*) FILTER (WHERE module_type = 'resolution')::int AS resolutions,
+                COUNT(*) FILTER (WHERE module_type = 'document')::int AS documents
+            FROM secretariat_records
+        `);
+        res.json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.get('/secretary/items', authenticateToken, authorizeRoles('General Secretary', 'President', 'Audit Committee'), async (req, res) => {
+    try {
+        const { type } = req.query;
+        if (type) {
+            const result = await pool.query(
+                'SELECT * FROM secretariat_records WHERE module_type = $1 ORDER BY created_at DESC',
+                [type]
+            );
+            return res.json(result.rows);
+        }
+        const result = await pool.query('SELECT * FROM secretariat_records ORDER BY created_at DESC');
+        res.json(result.rows);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.post('/secretary/items', authenticateToken, authorizeRoles('General Secretary'), async (req, res) => {
+    try {
+        const { module_type, title, category, record_date, related_meeting, doc_format, resource_url, body_content, outcomes_text } = req.body;
+        const allowed = ['record', 'agenda', 'minutes', 'resolution', 'document'];
+        if (!allowed.includes(module_type) || !title || !body_content) {
+            return res.status(400).json({ error: 'Module type, title, and content are required.' });
+        }
+
+        const prefixes = { record: 'REC', agenda: 'AGD', minutes: 'MIN', resolution: 'RES', document: 'DOC' };
+        const year = new Date().getFullYear();
+        const seqRes = await pool.query('SELECT COALESCE(MAX(id), 0) + 101 AS next_seq FROM secretariat_records');
+        const refNumber = `${prefixes[module_type]}-${year}-${String(seqRes.rows[0].next_seq).padStart(4, '0')}`;
+
+        const result = await pool.query(
+            `INSERT INTO secretariat_records
+             (module_type, ref_number, title, category, record_date, related_meeting, doc_format, resource_url, body_content, outcomes_text, created_by, author_name)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+             RETURNING *`,
+            [
+                module_type,
+                refNumber,
+                title.trim(),
+                (category || 'General').trim(),
+                (record_date || new Date().toISOString().slice(0, 10)).trim(),
+                (related_meeting || '').trim(),
+                (doc_format || 'Digital Record').trim(),
+                (resource_url || '').trim(),
+                body_content.trim(),
+                (outcomes_text || '').trim(),
+                req.user.id,
+                req.user.name
+            ]
+        );
+
+        await logAudit(req.user.id, req.user.name, `[Secretariat] Created ${module_type.toUpperCase()} ${refNumber}: "${title.trim()}"`);
+        res.status(201).json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.put('/secretary/items/:id', authenticateToken, authorizeRoles('General Secretary'), async (req, res) => {
+    try {
+        const { title, category, record_date, related_meeting, doc_format, resource_url, body_content, outcomes_text } = req.body;
+        const result = await pool.query(
+            `UPDATE secretariat_records
+             SET title = $1, category = $2, record_date = $3, related_meeting = $4,
+                 doc_format = $5, resource_url = $6, body_content = $7, outcomes_text = $8,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE id = $9
+             RETURNING *`,
+            [title, category, record_date, related_meeting || '', doc_format || 'Digital Record', resource_url || '', body_content, outcomes_text || '', req.params.id]
+        );
+        if (result.rows.length === 0) return res.status(404).json({ error: 'Secretariat record not found.' });
+        await logAudit(req.user.id, req.user.name, `[Secretariat] Updated ${result.rows[0].ref_number}: "${title}"`);
+        res.json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
+// =========================================================================
+// FULL GENERAL SECRETARY GOVERNANCE & ARCHIVE ENDPOINTS (STRICT RBAC)
+// =========================================================================
+router.get('/secretary/full-dashboard', authenticateToken, authorizeRoles('General Secretary', 'President', 'Audit Committee'), async (req, res) => {
+    try {
+        const [mtgRes, minRes, resRes, actRes, docRes, corrRes, activeUsersRes] = await Promise.all([
+            pool.query("SELECT * FROM secretariat_meetings ORDER BY meeting_date ASC, created_at DESC"),
+            pool.query("SELECT COUNT(*)::int AS cnt FROM secretariat_records WHERE module_type = 'minutes' AND approval_status != 'Approved'"),
+            pool.query("SELECT * FROM secretariat_records WHERE module_type = 'resolution' ORDER BY created_at DESC"),
+            pool.query("SELECT * FROM secretariat_actions ORDER BY created_at DESC"),
+            pool.query("SELECT * FROM secretariat_records ORDER BY updated_at DESC"),
+            pool.query("SELECT * FROM secretariat_correspondence ORDER BY created_at DESC"),
+            pool.query("SELECT COUNT(*)::int AS total_active FROM users WHERE status = 'Active'")
+        ]);
+
+        const upcomingMeetings = mtgRes.rows.filter(m => m.status === 'Upcoming');
+        const outstandingActions = actRes.rows.filter(a => a.status !== 'Completed');
+        const pendingDocs = docRes.rows.filter(d => d.approval_status !== 'Approved');
+
+        const notifications = [];
+        upcomingMeetings.slice(0, 3).forEach(m => {
+            notifications.push({ type: 'Meeting Reminder', text: `Upcoming ${m.meeting_type}: "${m.title}" on ${m.meeting_date} at ${m.meeting_time} (${m.venue}).` });
+        });
+        if (minRes.rows[0].cnt > 0) {
+            notifications.push({ type: 'Minutes Review', text: `${minRes.rows[0].cnt} meeting minutes record(s) awaiting completion or formal approval.` });
+        }
+        if (pendingDocs.length > 0) {
+            notifications.push({ type: 'Document Approval', text: `${pendingDocs.length} draft/pending document(s) in archive awaiting review.` });
+        }
+        outstandingActions.slice(0, 3).forEach(a => {
+            notifications.push({ type: 'Action Deadline', text: `Action ${a.action_ref} (${a.action_title}) assigned to ${a.responsible_person} — Due: ${a.due_date} [${a.status}].` });
+        });
+        if (corrRes.rows.length > 0) {
+            notifications.push({ type: 'Correspondence', text: `Latest ${corrRes.rows[0].direction} correspondence (${corrRes.rows[0].corr_ref}): "${corrRes.rows[0].subject}".` });
+        }
+
+        res.json({
+            cards: {
+                upcomingMeetings: upcomingMeetings.length,
+                pendingMinutes: minRes.rows[0].cnt,
+                totalResolutions: resRes.rows.length,
+                outstandingActions: outstandingActions.length,
+                pendingDocuments: pendingDocs.length,
+                recentCorrespondence: corrRes.rows.length
+            },
+            activeMemberCount: activeUsersRes.rows[0].total_active,
+            meetings: mtgRes.rows,
+            records: docRes.rows,
+            resolutions: resRes.rows,
+            actions: actRes.rows,
+            correspondence: corrRes.rows,
+            notifications
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.post('/secretary/meetings', authenticateToken, authorizeRoles('General Secretary'), async (req, res) => {
+    try {
+        const { title, meeting_type, meeting_date, meeting_time, venue, invitations, agenda_summary, attachment_url, status } = req.body;
+        if (!title || !meeting_date || !meeting_time || !venue) {
+            return res.status(400).json({ error: 'Title, date, time, and venue are required.' });
+        }
+        const year = new Date().getFullYear();
+        const seq = await pool.query('SELECT COALESCE(MAX(id), 0) + 101 AS next_seq FROM secretariat_meetings');
+        const meetingRef = `MTG-${year}-${String(seq.rows[0].next_seq).padStart(4, '0')}`;
+
+        const result = await pool.query(
+            `INSERT INTO secretariat_meetings (meeting_ref, title, meeting_type, meeting_date, meeting_time, venue, invitations, agenda_summary, attachment_url, status, created_by)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *`,
+            [meetingRef, title.trim(), meeting_type || 'Executive Committee', meeting_date, meeting_time, venue.trim(), invitations || '', agenda_summary || '', attachment_url || '', status || 'Upcoming', req.user.id]
+        );
+        await logAudit(req.user.id, req.user.name, `[Secretariat] Scheduled meeting ${meetingRef}: "${title.trim()}" on ${meeting_date}`);
+        res.status(201).json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.get('/secretary/attendance/:meetingId', authenticateToken, authorizeRoles('General Secretary', 'President', 'Audit Committee'), async (req, res) => {
+    try {
+        const [attRes, activeRes] = await Promise.all([
+            pool.query('SELECT * FROM secretariat_attendance WHERE meeting_id = $1 ORDER BY recorded_at ASC', [req.params.meetingId]),
+            pool.query("SELECT COUNT(*)::int AS total FROM users WHERE status = 'Active'")
+        ]);
+        const present = attRes.rows.filter(r => r.attendance_status === 'Present').length;
+        const absent = attRes.rows.filter(r => r.attendance_status === 'Absent').length;
+        const apologies = attRes.rows.filter(r => r.attendance_status === 'Apology').length;
+        const totalActive = Math.max(activeRes.rows[0].total, 1);
+        const quorumRequired = Math.ceil(totalActive * 0.5);
+        res.json({
+            records: attRes.rows,
+            summary: { present, absent, apologies, totalActive, quorumRequired, quorumMet: present >= quorumRequired }
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.post('/secretary/attendance', authenticateToken, authorizeRoles('General Secretary'), async (req, res) => {
+    try {
+        const { meeting_id, member_name, membership_number, attendance_status, remarks } = req.body;
+        if (!meeting_id || !member_name || !attendance_status) {
+            return res.status(400).json({ error: 'Meeting, member name, and status are required.' });
+        }
+        const result = await pool.query(
+            'INSERT INTO secretariat_attendance (meeting_id, member_name, membership_number, attendance_status, remarks) VALUES ($1, $2, $3, $4, $5) RETURNING *',
+            [meeting_id, member_name.trim(), (membership_number || '').trim(), attendance_status, (remarks || '').trim()]
+        );
+        await logAudit(req.user.id, req.user.name, `[Secretariat] Recorded attendance (${attendance_status}) for ${member_name.trim()} on Meeting #${meeting_id}`);
+        res.status(201).json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.post('/secretary/actions', authenticateToken, authorizeRoles('General Secretary'), async (req, res) => {
+    try {
+        const { resolution_ref, action_title, responsible_person, due_date, status, remarks } = req.body;
+        if (!resolution_ref || !action_title || !responsible_person || !due_date) {
+            return res.status(400).json({ error: 'Resolution, action title, responsible person, and due date are required.' });
+        }
+        const year = new Date().getFullYear();
+        const seq = await pool.query('SELECT COALESCE(MAX(id), 0) + 101 AS next_seq FROM secretariat_actions');
+        const actionRef = `ACT-${year}-${String(seq.rows[0].next_seq).padStart(4, '0')}`;
+
+        const result = await pool.query(
+            `INSERT INTO secretariat_actions (action_ref, resolution_ref, action_title, responsible_person, due_date, status, remarks)
+             VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+            [actionRef, resolution_ref.trim(), action_title.trim(), responsible_person.trim(), due_date, status || 'Pending', (remarks || '').trim()]
+        );
+        await logAudit(req.user.id, req.user.name, `[Secretariat] Logged follow-up action ${actionRef} for ${resolution_ref}`);
+        res.status(201).json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.put('/secretary/actions/:id', authenticateToken, authorizeRoles('General Secretary'), async (req, res) => {
+    try {
+        const { status, remarks } = req.body;
+        const result = await pool.query(
+            'UPDATE secretariat_actions SET status = $1, remarks = $2 WHERE id = $3 RETURNING *',
+            [status, remarks || '', req.params.id]
+        );
+        if (result.rows.length === 0) return res.status(404).json({ error: 'Action item not found.' });
+        await logAudit(req.user.id, req.user.name, `[Secretariat] Updated action ${result.rows[0].action_ref} to ${status}`);
+        res.json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.post('/secretary/correspondence', authenticateToken, authorizeRoles('General Secretary'), async (req, res) => {
+    try {
+        const { direction, subject, sender, recipient, corr_date, attachment_url, notes } = req.body;
+        if (!direction || !subject || !sender || !recipient || !corr_date) {
+            return res.status(400).json({ error: 'Direction, subject, sender, recipient, and date are required.' });
+        }
+        const year = new Date().getFullYear();
+        const seq = await pool.query('SELECT COALESCE(MAX(id), 0) + 101 AS next_seq FROM secretariat_correspondence');
+        const prefix = direction === 'Outgoing' ? 'OUT' : 'IN';
+        const corrRef = `COR-${prefix}-${year}-${String(seq.rows[0].next_seq).padStart(4, '0')}`;
+
+        const result = await pool.query(
+            `INSERT INTO secretariat_correspondence (corr_ref, direction, subject, sender, recipient, corr_date, attachment_url, notes)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+            [corrRef, direction, subject.trim(), sender.trim(), recipient.trim(), corr_date, (attachment_url || '').trim(), (notes || '').trim()]
+        );
+        await logAudit(req.user.id, req.user.name, `[Secretariat] Registered ${direction} correspondence ${corrRef}: "${subject.trim()}"`);
+        res.status(201).json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.put('/secretary/items/:id/approve', authenticateToken, authorizeRoles('General Secretary', 'President'), async (req, res) => {
+    try {
+        const { approval_status } = req.body;
+        const nextStatus = ['Draft', 'Awaiting Review', 'Approved'].includes(approval_status) ? approval_status : 'Approved';
+        const result = await pool.query(
+            `UPDATE secretariat_records
+             SET approval_status = $1, approved_by = $2, version_num = COALESCE(version_num, 1) + 1, updated_at = CURRENT_TIMESTAMP
+             WHERE id = $3 RETURNING *`,
+            [nextStatus, req.user.name, req.params.id]
+        );
+        if (result.rows.length === 0) return res.status(404).json({ error: 'Document not found.' });
+        await logAudit(req.user.id, req.user.name, `[Secretariat Governance] Set ${result.rows[0].ref_number} status to ${nextStatus} (v${result.rows[0].version_num})`);
+        res.json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
+// =========================================================================
+// TREASURER PANEL & FINANCIAL SEPARATION OF DUTIES API
+// =========================================================================
+router.get('/treasurer/dashboard', authenticateToken, authorizeRoles('Treasurer', 'President', 'Audit Committee', 'Minister'), async (req, res) => {
+    try {
+        const [txRes, bdgRes, docRes] = await Promise.all([
+            pool.query('SELECT * FROM financial_records ORDER BY created_at DESC'),
+            pool.query('SELECT * FROM budget_requests ORDER BY created_at DESC'),
+            pool.query('SELECT * FROM financial_documents ORDER BY created_at DESC')
+        ]);
+
+        const transactions = txRes.rows;
+        const budgets = bdgRes.rows;
+        const documents = docRes.rows;
+
+        const totalIncome = transactions
+            .filter(t => t.type === 'Income' && t.status !== 'Rejected')
+            .reduce((sum, t) => sum + parseFloat(t.amount || 0), 0);
+
+        const totalExpenditure = transactions
+            .filter(t => t.type === 'Expense' && (t.status === 'Approved' || t.status === 'Paid'))
+            .reduce((sum, t) => sum + parseFloat(t.amount || 0), 0);
+
+        const availableBalance = totalIncome - totalExpenditure;
+        const pendingBudgets = budgets.filter(b => b.status === 'Pending Review').length;
+        const pendingTransactions = transactions.filter(t => t.status === 'Pending').length;
+        const approvedBudgetsTotal = budgets
+            .filter(b => b.status === 'Approved')
+            .reduce((sum, b) => sum + parseFloat(b.approved_amount || b.requested_amount || 0), 0);
+
+        const monthlyMap = {};
+        transactions.forEach(t => {
+            if (t.status === 'Rejected') return;
+            const monthKey = (t.tx_date || '2026-01').slice(0, 7);
+            if (!monthlyMap[monthKey]) monthlyMap[monthKey] = { month: monthKey, income: 0, expense: 0 };
+            if (t.type === 'Income') monthlyMap[monthKey].income += parseFloat(t.amount || 0);
+            else if (t.status === 'Approved' || t.status === 'Paid') monthlyMap[monthKey].expense += parseFloat(t.amount || 0);
+        });
+
+        res.json({
+            cards: {
+                totalIncome,
+                totalExpenditure,
+                availableBalance,
+                pendingBudgets,
+                pendingTransactions,
+                approvedBudgetsTotal
+            },
+            monthlySeries: Object.values(monthlyMap).sort((a, b) => a.month.localeCompare(b.month)).slice(-6),
+            transactions,
+            budgets,
+            documents
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.post('/treasurer/transactions', authenticateToken, authorizeRoles('Treasurer'), async (req, res) => {
+    try {
+        const { type, tx_date, category, department_activity, source_or_payee, amount, description, supporting_doc_url, initiated_by } = req.body;
+        if (!type || !amount || !description) {
+            return res.status(400).json({ error: 'Transaction type, amount, and description are required.' });
+        }
+
+        const year = new Date().getFullYear();
+        const seq = await pool.query('SELECT COALESCE(MAX(id), 0) + 101 AS next_seq FROM financial_records');
+        const txRef = `TX-${year}-${String(seq.rows[0].next_seq).padStart(4, '0')}`;
+        const initialStatus = type === 'Income' ? 'Approved' : 'Pending';
+
+        const result = await pool.query(
+            `INSERT INTO financial_records
+             (tx_ref, tx_date, type, category, department_activity, source_or_payee, amount, description, supporting_doc_url, initiated_by, recorded_by, recorded_by_name, status)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+             RETURNING *`,
+            [
+                txRef,
+                tx_date || new Date().toISOString().slice(0, 10),
+                type,
+                category || 'General',
+                department_activity || 'General Operations',
+                source_or_payee || '',
+                parseFloat(amount),
+                description.trim(),
+                supporting_doc_url || '',
+                initiated_by || req.user.name,
+                req.user.id,
+                req.user.name,
+                initialStatus
+            ]
+        );
+
+        await logAudit(req.user.id, req.user.name, `[Treasury] Recorded ${type} ${txRef} (TZS ${amount}) — Status: ${initialStatus}`);
+        res.status(201).json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.put('/treasurer/transactions/:id/status', authenticateToken, authorizeRoles('President', 'Treasurer'), async (req, res) => {
+    try {
+        const { status, payment_channel, payment_evidence_url } = req.body;
+        const role = req.user.role;
+
+        const existingRes = await pool.query('SELECT * FROM financial_records WHERE id = $1', [req.params.id]);
+        if (existingRes.rows.length === 0) return res.status(404).json({ error: 'Transaction not found.' });
+        const tx = existingRes.rows[0];
+
+        if (status === 'Approved' || status === 'Rejected') {
+            if (role !== 'President') {
+                await logAudit(req.user.id, req.user.name, `[RBAC VIOLATION] ${role} attempted expenditure approval on ${tx.tx_ref}`);
+                return res.status(403).json({ error: 'Separation of Duties: Only the President or Authorised Committee can approve or reject expenditure.' });
+            }
+            if ((tx.initiated_by || '').toLowerCase() === (req.user.name || '').toLowerCase()) {
+                await logAudit(req.user.id, req.user.name, `[ACCOUNTABILITY BLOCK] Prevented self-approval on ${tx.tx_ref}`);
+                return res.status(403).json({ error: 'Accountability Rule: The person who initiated a transaction cannot be its sole approver.' });
+            }
+        }
+
+        if (status === 'Paid') {
+            if (role !== 'Treasurer') {
+                return res.status(403).json({ error: 'Only the Treasurer can record completed payment disbursement.' });
+            }
+            if (tx.status !== 'Approved') {
+                return res.status(400).json({ error: 'Payment cannot be recorded before Presidential approval.' });
+            }
+        }
+
+        let result;
+        if (status === 'Approved' || status === 'Rejected') {
+            result = await pool.query(
+                'UPDATE financial_records SET status = $1, approved_by = $2 WHERE id = $3 RETURNING *',
+                [status, req.user.name, req.params.id]
+            );
+        } else if (status === 'Paid') {
+            result = await pool.query(
+                `UPDATE financial_records
+                 SET status = $1, payment_channel = $2, payment_evidence_url = COALESCE(NULLIF($3, ''), supporting_doc_url), recorded_by_name = $4
+                 WHERE id = $5 RETURNING *`,
+                [status, payment_channel || 'Official Club Bank Account', payment_evidence_url || '', req.user.name, req.params.id]
+            );
+        } else {
+            result = await pool.query('UPDATE financial_records SET status = $1 WHERE id = $2 RETURNING *', [status, req.params.id]);
+        }
+
+        await logAudit(req.user.id, req.user.name, `[Financial Workflow] ${tx.tx_ref} transitioned to ${status}`);
+        res.json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.post('/treasurer/budgets', authenticateToken, authorizeRoles('Minister', 'General Secretary', 'President', 'Treasurer'), async (req, res) => {
+    try {
+        const { department, purpose, description, requested_amount, supporting_doc_url } = req.body;
+        if (!department || !purpose || !requested_amount) {
+            return res.status(400).json({ error: 'Department, purpose, and requested amount are required.' });
+        }
+        const year = new Date().getFullYear();
+        const seq = await pool.query('SELECT COALESCE(MAX(id), 0) + 101 AS next_seq FROM budget_requests');
+        const budgetRef = `BDG-${year}-${String(seq.rows[0].next_seq).padStart(4, '0')}`;
+
+        const result = await pool.query(
+            `INSERT INTO budget_requests (budget_ref, department, purpose, description, requested_amount, supporting_doc_url, requested_by, status)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, 'Pending Review') RETURNING *`,
+            [budgetRef, department.trim(), purpose.trim(), description || '', parseFloat(requested_amount), supporting_doc_url || '', req.user.name]
+        );
+        await logAudit(req.user.id, req.user.name, `[Budget] Submitted budget request ${budgetRef} for ${department} (TZS ${requested_amount})`);
+        res.status(201).json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.put('/treasurer/budgets/:id/review', authenticateToken, authorizeRoles('Treasurer'), async (req, res) => {
+    try {
+        const { decision, treasurer_comments } = req.body;
+        const allowed = ['Forwarded for Approval', 'Returned for Clarification'];
+        if (!allowed.includes(decision)) {
+            return res.status(400).json({ error: 'Treasurer may only Forward for Approval or Return for Clarification.' });
+        }
+
+        const result = await pool.query(
+            `UPDATE budget_requests
+             SET status = $1, treasurer_comments = $2, reviewed_by = $3, updated_at = CURRENT_TIMESTAMP
+             WHERE id = $4 RETURNING *`,
+            [decision, (treasurer_comments || '').trim(), req.user.name, req.params.id]
+        );
+        if (result.rows.length === 0) return res.status(404).json({ error: 'Budget request not found.' });
+        await logAudit(req.user.id, req.user.name, `[Treasury Review] ${decision} on ${result.rows[0].budget_ref}`);
+        res.json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.put('/treasurer/budgets/:id/approve', authenticateToken, authorizeRoles('President'), async (req, res) => {
+    try {
+        const { decision, approved_amount } = req.body;
+        const status = decision === 'Rejected' ? 'Rejected' : 'Approved';
+        const result = await pool.query(
+            `UPDATE budget_requests
+             SET status = $1, approved_amount = COALESCE($2, requested_amount), approved_by = $3, updated_at = CURRENT_TIMESTAMP
+             WHERE id = $4 RETURNING *`,
+            [status, approved_amount ? parseFloat(approved_amount) : null, req.user.name, req.params.id]
+        );
+        if (result.rows.length === 0) return res.status(404).json({ error: 'Budget request not found.' });
+        await logAudit(req.user.id, req.user.name, `[Presidential Approval] ${status} budget ${result.rows[0].budget_ref}`);
+        res.json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.post('/treasurer/documents', authenticateToken, authorizeRoles('Treasurer'), async (req, res) => {
+    try {
+        const { doc_type, title, related_tx_ref, doc_date, file_url, notes } = req.body;
+        if (!doc_type || !title) {
+            return res.status(400).json({ error: 'Document type and title are required.' });
+        }
+        const year = new Date().getFullYear();
+        const seq = await pool.query('SELECT COALESCE(MAX(id), 0) + 101 AS next_seq FROM financial_documents');
+        const docRef = `FIN-DOC-${year}-${String(seq.rows[0].next_seq).padStart(4, '0')}`;
+
+        const result = await pool.query(
+            `INSERT INTO financial_documents (doc_ref, doc_type, title, related_tx_ref, doc_date, file_url, notes, uploaded_by)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+            [docRef, doc_type, title.trim(), related_tx_ref || '', doc_date || new Date().toISOString().slice(0, 10), file_url || '', notes || '', req.user.name]
+        );
+        await logAudit(req.user.id, req.user.name, `[Treasury Archive] Archived ${doc_type} ${docRef}: "${title.trim()}"`);
+        res.status(201).json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.put('/audit/verify-transaction/:id', authenticateToken, authorizeRoles('Audit Committee'), async (req, res) => {
+    try {
+        const { audit_status, audit_notes } = req.body;
+        const txRes = await pool.query('SELECT * FROM financial_records WHERE id = $1', [req.params.id]);
+        if (txRes.rows.length === 0) return res.status(404).json({ error: 'Transaction not found.' });
+        const tx = txRes.rows[0];
+
+        if ((tx.initiated_by || '').toLowerCase() === (req.user.name || '').toLowerCase() ||
+            (tx.recorded_by_name || '').toLowerCase() === (req.user.name || '').toLowerCase()) {
+            return res.status(403).json({ error: 'Audit Independence Rule: You cannot audit a transaction you initiated or recorded.' });
+        }
+
+        const nextAudit = ['Verified', 'Flagged for Query'].includes(audit_status) ? audit_status : 'Verified';
+        const result = await pool.query(
+            'UPDATE financial_records SET audit_status = $1, audited_by = $2, audit_notes = $3 WHERE id = $4 RETURNING *',
+            [nextAudit, req.user.name, (audit_notes || '').trim(), req.params.id]
+        );
+        await logAudit(req.user.id, req.user.name, `[Audit Committee] Marked ${tx.tx_ref} as ${nextAudit}`);
+        res.json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.get('/member/financial-summary', authenticateToken, async (req, res) => {
+    try {
+        const [txRes, bdgRes] = await Promise.all([
+            pool.query("SELECT type, category, amount, status FROM financial_records WHERE status != 'Rejected'"),
+            pool.query("SELECT department, purpose, approved_amount, status FROM budget_requests WHERE status = 'Approved'")
+        ]);
+
+        const totalIncome = txRes.rows
+            .filter(t => t.type === 'Income')
+            .reduce((s, t) => s + parseFloat(t.amount || 0), 0);
+
+        const totalExpenditure = txRes.rows
+            .filter(t => t.type === 'Expense' && (t.status === 'Approved' || t.status === 'Paid'))
+            .reduce((s, t) => s + parseFloat(t.amount || 0), 0);
+
+        res.json({
+            period: '2026 Academic Year',
+            totalIncome,
+            totalExpenditure,
+            availableBalance: totalIncome - totalExpenditure,
+            approvedAllocations: bdgRes.rows.map(b => ({
+                department: b.department,
+                purpose: b.purpose,
+                approved_amount: b.approved_amount
+            }))
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
+// =========================================================================
+// MINISTER PANEL API (STRICT DEPARTMENT ISOLATION & WORKFLOW ENFORCEMENT)
+// =========================================================================
+async function resolveMinisterDepartment(userId) {
+    const uRes = await pool.query('SELECT department, full_name FROM users WHERE id = $1', [userId]);
+    if (uRes.rows.length === 0) return { department: 'Ministry of Academic Affairs', name: 'Minister' };
+    return {
+        department: uRes.rows[0].department || 'Ministry of Academic Affairs',
+        name: uRes.rows[0].full_name
+    };
+}
+
+router.get('/minister/dashboard', authenticateToken, authorizeRoles('Minister', 'President', 'Audit Committee'), async (req, res) => {
+    try {
+        const info = await resolveMinisterDepartment(req.user.id);
+        const dept = req.query.department && req.user.role !== 'Minister' ? req.query.department : info.department;
+
+        const [actRes, bdgRes, repRes, expRes] = await Promise.all([
+            pool.query('SELECT * FROM department_activities WHERE department = $1 ORDER BY created_at DESC', [dept]),
+            pool.query('SELECT * FROM budget_requests WHERE department = $1 ORDER BY created_at DESC', [dept]),
+            pool.query('SELECT * FROM activity_reports WHERE department = $1 ORDER BY created_at DESC', [dept]),
+            pool.query("SELECT COALESCE(SUM(amount), 0)::numeric AS spent FROM financial_records WHERE type = 'Expense' AND department_activity ILIKE $1 AND status IN ('Approved', 'Paid')", [`%${dept}%`])
+        ]);
+
+        const activities = actRes.rows;
+        const budgets = bdgRes.rows;
+        const reports = repRes.rows;
+
+        const plannedCount = activities.filter(a => a.status === 'Planned').length;
+        const ongoingCount = activities.filter(a => a.status === 'Ongoing').length;
+        const completedCount = activities.filter(a => a.status === 'Completed').length;
+        const pendingActCount = activities.filter(a => ['Planned', 'Approved', 'Postponed'].includes(a.status)).length;
+        const delayedCount = activities.filter(a => a.status === 'Postponed').length;
+        const pendingReportsCount = reports.filter(r => r.status === 'Draft').length + Math.max(completedCount - reports.filter(r => r.status !== 'Draft').length, 0);
+
+        const requestedBudgetTotal = budgets
+            .filter(b => b.status !== 'Draft' && b.status !== 'Rejected')
+            .reduce((s, b) => s + parseFloat(b.requested_amount || 0), 0);
+
+        const approvedBudgetTotal = budgets
+            .filter(b => b.status === 'Approved')
+            .reduce((s, b) => s + parseFloat(b.approved_amount || b.requested_amount || 0), 0);
+
+        const recordedExpenditure = parseFloat(expRes.rows[0].spent || 0);
+        const remainingBudget = Math.max(approvedBudgetTotal - recordedExpenditure, 0);
+
+        res.json({
+            department: dept,
+            ministerName: info.name,
+            cards: {
+                plannedActivities: activities.length,
+                ongoingActivities: ongoingCount,
+                completedActivities: completedCount,
+                pendingActivities: pendingActCount,
+                budgetRequests: budgets.length,
+                pendingReports: pendingReportsCount
+            },
+            progressStats: {
+                planned: plannedCount,
+                ongoing: ongoingCount,
+                completed: completedCount,
+                delayed: delayedCount
+            },
+            budgetOverview: {
+                requested: requestedBudgetTotal,
+                approved: approvedBudgetTotal,
+                expenditure: recordedExpenditure,
+                remaining: remainingBudget
+            },
+            activities,
+            budgets,
+            reports
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.put('/minister/department', authenticateToken, authorizeRoles('Minister'), async (req, res) => {
+    try {
+        const { department } = req.body;
+        if (!department) return res.status(400).json({ error: 'Department name is required.' });
+        await pool.query('UPDATE users SET department = $1 WHERE id = $2', [department.trim(), req.user.id]);
+        await logAudit(req.user.id, req.user.name, `[Minister] Set assigned department to "${department.trim()}"`);
+        res.json({ message: 'Department updated.', department: department.trim() });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.post('/minister/activities', authenticateToken, authorizeRoles('Minister'), async (req, res) => {
+    try {
+        const info = await resolveMinisterDepartment(req.user.id);
+        const { title, description, objectives, expected_outcomes, planned_date, required_resources, estimated_budget, supporting_docs, status } = req.body;
+        if (!title || !description || !planned_date) {
+            return res.status(400).json({ error: 'Activity title, description, and planned date are required.' });
+        }
+
+        const year = new Date().getFullYear();
+        const seq = await pool.query('SELECT COALESCE(MAX(id), 0) + 101 AS next_seq FROM department_activities');
+        const activityRef = `ACT-DEPT-${year}-${String(seq.rows[0].next_seq).padStart(4, '0')}`;
+
+        const result = await pool.query(
+            `INSERT INTO department_activities
+             (activity_ref, department, title, description, objectives, expected_outcomes, planned_date, required_resources, estimated_budget, supporting_docs, status, created_by, minister_name)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING *`,
+            [
+                activityRef, info.department, title.trim(), description.trim(),
+                objectives || '', expected_outcomes || '', planned_date,
+                required_resources || '', parseFloat(estimated_budget || 0),
+                supporting_docs || '', status || 'Planned', req.user.id, info.name
+            ]
+        );
+        await logAudit(req.user.id, req.user.name, `[${info.department}] Created activity plan ${activityRef}: "${title.trim()}"`);
+        res.status(201).json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.put('/minister/activities/:id/progress', authenticateToken, authorizeRoles('Minister'), async (req, res) => {
+    try {
+        const info = await resolveMinisterDepartment(req.user.id);
+        const { status, progress_notes, evidence_url } = req.body;
+        const allowed = ['Planned', 'Approved', 'Ongoing', 'Completed', 'Postponed', 'Cancelled'];
+        if (!allowed.includes(status)) return res.status(400).json({ error: 'Invalid activity status.' });
+
+        const result = await pool.query(
+            `UPDATE department_activities
+             SET status = $1, progress_notes = $2, evidence_url = $3, updated_at = CURRENT_TIMESTAMP
+             WHERE id = $4 AND department = $5 RETURNING *`,
+            [status, progress_notes || '', evidence_url || '', req.params.id, info.department]
+        );
+        if (result.rows.length === 0) return res.status(404).json({ error: 'Activity not found in your department.' });
+        await logAudit(req.user.id, req.user.name, `[${info.department}] Updated ${result.rows[0].activity_ref} status to ${status}`);
+        res.json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.post('/minister/budgets', authenticateToken, authorizeRoles('Minister'), async (req, res) => {
+    try {
+        const info = await resolveMinisterDepartment(req.user.id);
+        const { activity_ref, purpose, requested_amount, budget_breakdown, supporting_doc_url, submit_mode } = req.body;
+        if (!purpose || !requested_amount) {
+            return res.status(400).json({ error: 'Purpose and requested amount are required.' });
+        }
+
+        const year = new Date().getFullYear();
+        const seq = await pool.query('SELECT COALESCE(MAX(id), 0) + 101 AS next_seq FROM budget_requests');
+        const budgetRef = `BDG-${year}-${String(seq.rows[0].next_seq).padStart(4, '0')}`;
+        const status = submit_mode === 'Draft' ? 'Draft' : 'Pending Review';
+
+        const result = await pool.query(
+            `INSERT INTO budget_requests
+             (budget_ref, department, activity_ref, purpose, description, requested_amount, budget_breakdown, supporting_doc_url, requested_by, status)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
+            [budgetRef, info.department, activity_ref || '', purpose.trim(), budget_breakdown || '', parseFloat(requested_amount), budget_breakdown || '', supporting_doc_url || '', info.name, status]
+        );
+        await logAudit(req.user.id, req.user.name, `[${info.department}] ${status === 'Draft' ? 'Saved draft' : 'Submitted'} budget request ${budgetRef} (TZS ${requested_amount})`);
+        res.status(201).json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.post('/minister/reports', authenticateToken, authorizeRoles('Minister'), async (req, res) => {
+    try {
+        const info = await resolveMinisterDepartment(req.user.id);
+        const { activity_ref, activity_title, implementation_date, activities_conducted, achievements, challenges, actual_expenditure, supporting_evidence, recommendations, status } = req.body;
+        if (!activity_title || !implementation_date || !activities_conducted) {
+            return res.status(400).json({ error: 'Activity, implementation date, and activities conducted are required.' });
+        }
+
+        const year = new Date().getFullYear();
+        const seq = await pool.query('SELECT COALESCE(MAX(id), 0) + 101 AS next_seq FROM activity_reports');
+        const reportRef = `REP-${year}-${String(seq.rows[0].next_seq).padStart(4, '0')}`;
+        const repStatus = status === 'Draft' ? 'Draft' : 'Submitted';
+
+        const result = await pool.query(
+            `INSERT INTO activity_reports
+             (report_ref, department, activity_ref, activity_title, implementation_date, activities_conducted, achievements, challenges, actual_expenditure, supporting_evidence, recommendations, status, submitted_by)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING *`,
+            [
+                reportRef, info.department, activity_ref || '', activity_title.trim(),
+                implementation_date, activities_conducted.trim(), achievements || '',
+                challenges || '', parseFloat(actual_expenditure || 0),
+                supporting_evidence || '', recommendations || '', repStatus, info.name
+            ]
+        );
+        await logAudit(req.user.id, req.user.name, `[${info.department}] ${repStatus} implementation report ${reportRef} for "${activity_title.trim()}"`);
+        res.status(201).json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
+// =========================================================================
+// AUDIT & COMPLIANCE DESK API (INDEPENDENT OVERSIGHT ? NO LEDGER MUTATION)
+// =========================================================================
+router.get('/audit/desk-dashboard', authenticateToken, authorizeRoles('Audit Committee'), async (req, res) => {
+    try {
+        const [txRes, fndRes, recRes, docRes, logsRes] = await Promise.all([
+            pool.query('SELECT * FROM financial_records ORDER BY created_at DESC'),
+            pool.query('SELECT * FROM audit_findings ORDER BY created_at DESC'),
+            pool.query('SELECT * FROM audit_recommendations ORDER BY created_at DESC'),
+            pool.query('SELECT * FROM financial_documents ORDER BY created_at DESC'),
+            pool.query("SELECT id, actor_name, action, created_at FROM audit_logs WHERE action NOT ILIKE '%Welfare%' ORDER BY created_at DESC LIMIT 60")
+        ]);
+
+        const transactions = txRes.rows;
+        const findings = fndRes.rows;
+        const recommendations = recRes.rows;
+        const documents = docRes.rows;
+
+        const reviewedCount = transactions.filter(t => t.audit_status === 'Verified').length;
+        const flaggedCount = transactions.filter(t => t.audit_status === 'Flagged for Query').length;
+        const pendingReviewCount = transactions.filter(t => !t.audit_status || t.audit_status === 'Unreviewed').length;
+        const missingDocsCount = transactions.filter(t => !t.supporting_doc_url && !t.payment_evidence_url).length;
+        const pendingRecsCount = recommendations.filter(r => r.status !== 'Completed').length;
+
+        const totalIncome = transactions
+            .filter(t => t.type === 'Income' && t.status !== 'Rejected')
+            .reduce((s, t) => s + parseFloat(t.amount || 0), 0);
+
+        const totalExpenditure = transactions
+            .filter(t => t.type === 'Expense' && (t.status === 'Approved' || t.status === 'Paid'))
+            .reduce((s, t) => s + parseFloat(t.amount || 0), 0);
+
+        const complianceChecks = transactions.map(t => {
+            const init = (t.initiated_by || '').trim().toLowerCase();
+            const appr = (t.approved_by || '').trim().toLowerCase();
+            const rec = (t.recorded_by_name || '').trim().toLowerCase();
+            const aud = (t.audited_by || '').trim().toLowerCase();
+
+            const issues = [];
+            if (t.type === 'Expense' && (t.status === 'Approved' || t.status === 'Paid') && !appr) {
+                issues.push('Missing recorded Presidential approval');
+            }
+            if (t.type === 'Expense' && t.status === 'Paid' && !t.payment_evidence_url && !t.supporting_doc_url) {
+                issues.push('Missing payment evidence');
+            }
+            if (init && appr && init === appr) {
+                issues.push('Conflict: Initiator and Approver are identical');
+            }
+            if (aud && (aud === init || aud === rec)) {
+                issues.push('Conflict: Auditor initiated or recorded transaction');
+            }
+
+            return {
+                id: t.id,
+                tx_ref: t.tx_ref || ('TX-' + t.id),
+                type: t.type,
+                amount: t.amount,
+                status: t.status,
+                initiated_by: t.initiated_by || '?',
+                approved_by: t.approved_by || '?',
+                recorded_by: t.recorded_by_name || '?',
+                audited_by: t.audited_by || 'Unreviewed',
+                compliant: issues.length === 0,
+                issues
+            };
+        });
+
+        res.json({
+            cards: {
+                totalTransactions: transactions.length,
+                transactionsReviewed: reviewedCount,
+                pendingReviews: pendingReviewCount,
+                flaggedTransactions: flaggedCount,
+                missingDocuments: missingDocsCount,
+                auditFindings: findings.length,
+                pendingRecommendations: pendingRecsCount,
+                completedReviews: reviewedCount + flaggedCount
+            },
+            financialOverview: { totalIncome, totalExpenditure },
+            findingsOverview: {
+                open: findings.filter(f => f.status === 'Open').length,
+                underReview: findings.filter(f => f.status === 'Under Review').length,
+                resolved: findings.filter(f => f.status === 'Resolved').length,
+                outstandingRecs: pendingRecsCount
+            },
+            transactions,
+            findings,
+            recommendations,
+            documents,
+            complianceChecks,
+            auditLogs: logsRes.rows
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.put('/audit/verify-document/:txId', authenticateToken, authorizeRoles('Audit Committee'), async (req, res) => {
+    try {
+        const { doc_verify_status, doc_verify_notes } = req.body;
+        const allowed = ['Verified', 'Pending Verification', 'Missing', 'Incomplete', 'Requires Clarification'];
+        if (!allowed.includes(doc_verify_status)) {
+            return res.status(400).json({ error: 'Invalid document verification status.' });
+        }
+        const result = await pool.query(
+            'UPDATE financial_records SET doc_verify_status = $1, doc_verify_notes = $2 WHERE id = $3 RETURNING *',
+            [doc_verify_status, (doc_verify_notes || '').trim(), req.params.txId]
+        );
+        if (result.rows.length === 0) return res.status(404).json({ error: 'Transaction not found.' });
+        await logAudit(req.user.id, req.user.name, '[Audit Doc Verification] Marked ' + result.rows[0].tx_ref + ' documents as "' + doc_verify_status + '"');
+        res.json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.post('/audit/findings', authenticateToken, authorizeRoles('Audit Committee'), async (req, res) => {
+    try {
+        const { title, related_tx_ref, category, description, evidence_ref, risk_level, recommendation_text } = req.body;
+        if (!title || !category || !description) {
+            return res.status(400).json({ error: 'Finding title, category, and description are required.' });
+        }
+        const year = new Date().getFullYear();
+        const seq = await pool.query('SELECT COALESCE(MAX(id), 0) + 101 AS next_seq FROM audit_findings');
+        const findingRef = 'FND-' + year + '-' + String(seq.rows[0].next_seq).padStart(4, '0');
+        const today = new Date().toISOString().slice(0, 10);
+
+        const result = await pool.query(
+            `INSERT INTO audit_findings
+             (finding_ref, title, related_tx_ref, category, description, evidence_ref, risk_level, date_identified, recorded_by, recommendation_text, status)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'Open') RETURNING *`,
+            [findingRef, title.trim(), (related_tx_ref || '').trim(), category, description.trim(), (evidence_ref || '').trim(), risk_level || 'Medium', today, req.user.name, (recommendation_text || '').trim()]
+        );
+        await logAudit(req.user.id, req.user.name, '[Audit Finding] Recorded ' + findingRef + ' (' + (risk_level || 'Medium') + ' Risk)');
+        res.status(201).json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.put('/audit/findings/:id/status', authenticateToken, authorizeRoles('Audit Committee'), async (req, res) => {
+    try {
+        const { status } = req.body;
+        const result = await pool.query('UPDATE audit_findings SET status = $1 WHERE id = $2 RETURNING *', [status, req.params.id]);
+        if (result.rows.length === 0) return res.status(404).json({ error: 'Finding not found.' });
+        await logAudit(req.user.id, req.user.name, '[Audit Finding] Updated ' + result.rows[0].finding_ref + ' status to ' + status);
+        res.json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.post('/audit/recommendations', authenticateToken, authorizeRoles('Audit Committee'), async (req, res) => {
+    try {
+        const { related_finding_ref, recommendation, responsible_office } = req.body;
+        if (!recommendation || !responsible_office) {
+            return res.status(400).json({ error: 'Recommendation text and responsible office are required.' });
+        }
+        const year = new Date().getFullYear();
+        const seq = await pool.query('SELECT COALESCE(MAX(id), 0) + 101 AS next_seq FROM audit_recommendations');
+        const recRef = 'REC-AUD-' + year + '-' + String(seq.rows[0].next_seq).padStart(4, '0');
+
+        const result = await pool.query(
+            `INSERT INTO audit_recommendations (rec_ref, related_finding_ref, recommendation, responsible_office, status, recorded_by)
+             VALUES ($1, $2, $3, $4, 'Pending', $5) RETURNING *`,
+            [recRef, (related_finding_ref || '').trim(), recommendation.trim(), responsible_office.trim(), req.user.name]
+        );
+        await logAudit(req.user.id, req.user.name, '[Audit Recommendation] Issued ' + recRef + ' to ' + responsible_office.trim());
+        res.status(201).json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.put('/audit/recommendations/:id/status', authenticateToken, authorizeRoles('Audit Committee'), async (req, res) => {
+    try {
+        const { status, outcome_notes } = req.body;
+        const result = await pool.query(
+            "UPDATE audit_recommendations SET status = $1, outcome_notes = COALESCE(NULLIF($2, ''), outcome_notes) WHERE id = $3 RETURNING *",
+            [status, outcome_notes || '', req.params.id]
+        );
+        if (result.rows.length === 0) return res.status(404).json({ error: 'Recommendation not found.' });
+        await logAudit(req.user.id, req.user.name, '[Audit Recommendation] Updated ' + result.rows[0].rec_ref + ' status to ' + status);
+        res.json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
+// Member Request Correction of Protected Membership/Academic Fields
+router.post('/member/correction-request', authenticateToken, async (req, res) => {
+    try {
+        const { field_name, requested_value, reason } = req.body;
+        if (!field_name || !requested_value || !reason) {
+            return res.status(400).json({ error: 'Field name, requested value, and reason are required.' });
+        }
+        const year = new Date().getFullYear();
+        const seq = await pool.query('SELECT COALESCE(MAX(id), 0) + 101 AS next_seq FROM profile_correction_requests');
+        const requestRef = 'COR-' + year + '-' + String(seq.rows[0].next_seq).padStart(4, '0');
+
+        const result = await pool.query(
+            'INSERT INTO profile_correction_requests (request_ref, user_id, member_name, field_name, requested_value, reason) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *',
+            [requestRef, req.user.id, req.user.name, field_name.trim(), requested_value.trim(), reason.trim()]
+        );
+        await logAudit(req.user.id, req.user.name, '[Member Record Correction] Submitted ' + requestRef + ' for field "' + field_name + '"');
+        res.status(201).json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Mark Member Notification as Read
+router.put('/member/notifications/:id/read', authenticateToken, async (req, res) => {
+    try {
+        await pool.query('UPDATE notifications SET is_read = TRUE WHERE id = $1 AND (user_id = $2 OR user_id IS NULL)', [req.params.id, req.user.id]);
+        res.json({ message: 'Notification marked as read.' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
+// =========================================================================
+// MEMBER DASHBOARD API (SELF-SERVICE, PRIVACY ISOLATION & TRANSPARENCY)
+// =========================================================================
+router.get('/member/dashboard', authenticateToken, async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const [uRes, annRes, evtRes, resRes, wfRes, notifRes, finTxRes, finBdgRes] = await Promise.all([
+            pool.query('SELECT id, full_name, email, role, status, department, membership_number, programme, year_of_study, academic_institution, phone_number, registration_number, gender, academic_unit, avatar_url, verification_status, created_at FROM users WHERE id = $1', [userId]),
+            pool.query('SELECT * FROM announcements ORDER BY created_at DESC LIMIT 20'),
+            pool.query('SELECT * FROM events ORDER BY event_date ASC LIMIT 20'),
+            pool.query('SELECT * FROM academic_resources ORDER BY created_at DESC LIMIT 25'),
+            pool.query('SELECT id, case_ref, category, subject, description, status, resolution_notes, created_at FROM welfare_cases WHERE user_id = $1 ORDER BY created_at DESC', [userId]),
+            pool.query('SELECT * FROM notifications WHERE user_id = $1 OR user_id IS NULL ORDER BY created_at DESC LIMIT 20', [userId]),
+            pool.query("SELECT type, amount, status FROM financial_records WHERE status != 'Rejected'"),
+            pool.query("SELECT department, purpose, approved_amount FROM budget_requests WHERE status = 'Approved'")
+        ]);
+
+        const profile = uRes.rows[0] || {};
+        const announcements = annRes.rows;
+        const events = evtRes.rows;
+        const resources = resRes.rows;
+        const welfareRequests = wfRes.rows;
+        const notifications = notifRes.rows;
+        const unreadNotifs = notifications.filter(n => !n.is_read).length;
+
+        const totalIncome = finTxRes.rows.filter(t => t.type === 'Income').reduce((s, t) => s + parseFloat(t.amount || 0), 0);
+        const totalExpenditure = finTxRes.rows.filter(t => t.type === 'Expense' && (t.status === 'Approved' || t.status === 'Paid')).reduce((s, t) => s + parseFloat(t.amount || 0), 0);
+
+        res.json({
+            profile,
+            cards: {
+                membershipStatus: profile.status || 'Active',
+                newAnnouncements: announcements.length,
+                upcomingEvents: events.length,
+                welfareRequests: welfareRequests.length,
+                academicResources: resources.length,
+                notifications: unreadNotifs || notifications.length
+            },
+            announcements,
+            events,
+            resources,
+            welfareRequests,
+            notifications,
+            publicFinance: {
+                period: '2026 Academic Year',
+                totalIncome,
+                totalExpenditure,
+                availableBalance: totalIncome - totalExpenditure,
+                approvedAllocations: finBdgRes.rows
+            }
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.put('/member/profile', authenticateToken, async (req, res) => {
+    try {
+        const { full_name, phone_number, programme, year_of_study, registration_number, avatar_url } = req.body;
+        const result = await pool.query(
+            `UPDATE users
+             SET full_name = COALESCE(NULLIF($1, ''), full_name),
+                 phone_number = $2,
+                 programme = COALESCE(NULLIF($3, ''), programme),
+                 year_of_study = COALESCE(NULLIF($4, ''), year_of_study),
+                 registration_number = $5,
+                 avatar_url = $6
+             WHERE id = $7
+             RETURNING id, full_name, email, role, status, membership_number, programme, year_of_study, academic_institution, phone_number, registration_number, gender, academic_unit, avatar_url, verification_status`,
+            [(full_name || '').trim(), (phone_number || '').trim(), (programme || '').trim(), (year_of_study || '').trim(), (registration_number || '').trim(), (avatar_url || '').trim(), req.user.id]
+        );
+        await logAudit(req.user.id, req.user.name, '[Member Self-Service] Updated permitted personal profile details');
+        res.json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.post('/member/correction-request', authenticateToken, async (req, res) => {
+    try {
+        const { field_name, requested_value, reason } = req.body;
+        if (!field_name || !requested_value || !reason) return res.status(400).json({ error: 'All fields are required.' });
+        const year = new Date().getFullYear();
+        const seq = await pool.query('SELECT COALESCE(MAX(id), 0) + 101 AS next_seq FROM profile_correction_requests');
+        const requestRef = 'COR-' + year + '-' + String(seq.rows[0].next_seq).padStart(4, '0');
+        const result = await pool.query(
+            'INSERT INTO profile_correction_requests (request_ref, user_id, member_name, field_name, requested_value, reason) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *',
+            [requestRef, req.user.id, req.user.name, field_name.trim(), requested_value.trim(), reason.trim()]
+        );
+        await logAudit(req.user.id, req.user.name, '[Member Record Correction] Submitted ' + requestRef);
+        res.status(201).json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.post('/member/feedback', authenticateToken, async (req, res) => {
+    try {
+        const { category, subject, message, attachment_url } = req.body;
+        if (!category || !subject || !message) return res.status(400).json({ error: 'Category, subject, and message are required.' });
+        const year = new Date().getFullYear();
+        const seq = await pool.query('SELECT COALESCE(MAX(id), 0) + 101 AS next_seq FROM member_feedback');
+        const feedbackRef = 'FDB-' + year + '-' + String(seq.rows[0].next_seq).padStart(4, '0');
+        const result = await pool.query(
+            'INSERT INTO member_feedback (feedback_ref, user_id, member_name, category, subject, message, attachment_url) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *',
+            [feedbackRef, req.user.id, req.user.name, category, subject.trim(), message.trim(), (attachment_url || '').trim()]
+        );
+        await logAudit(req.user.id, req.user.name, '[Member Feedback] Submitted ' + feedbackRef);
+        res.status(201).json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.put('/member/notifications/:id/read', authenticateToken, async (req, res) => {
+    try {
+        await pool.query('UPDATE notifications SET is_read = TRUE WHERE id = $1 AND (user_id = $2 OR user_id IS NULL)', [req.params.id, req.user.id]);
+        res.json({ message: 'Notification marked as read.' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+module.exports = router;
+
+
+
+
+
