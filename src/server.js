@@ -1,4 +1,5 @@
-﻿const express = require('express');
+const express = require('express');
+const fs = require('fs');
 const path = require('path');
 const compression = require('compression');
 const helmet = require('helmet');
@@ -11,9 +12,10 @@ const apiRoutes = require('./routes/api');
 
 const app = express();
 
-// 1. Compress all HTTP responses (reduces payload size by ~75% on slow networks)
-app.use(compression({ level: 6, threshold: 512 }));
+// Trust Railway reverse proxy so rateLimit & IPs never throw ValidationError
+app.set('trust proxy', 1);
 
+app.use(compression({ level: 6, threshold: 512 }));
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors());
 app.use((req, res, next) => {
@@ -24,13 +26,273 @@ app.use((req, res, next) => {
 });
 app.use(express.json({ limit: '1mb' }));
 
-// 2. Cache static assets (CSS, JS, Images) in browser for fast repeat loads
-app.use(express.static(path.join(__dirname, '../public'), {
-    maxAge: '1d',
-    etag: true
-}));
+// Auto-initialize all MoCUSMA PostgreSQL tables on cloud startup
+async function initCloudDatabase() {
+    try {
+        const schemaPath = path.join(__dirname, '../database/schema.sql');
+        if (fs.existsSync(schemaPath)) {
+            const sql = fs.readFileSync(schemaPath, 'utf8');
+            await pool.query(sql);
+        }
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS system_settings (
+                setting_key VARCHAR(100) PRIMARY KEY,
+                setting_value TEXT NOT NULL
+            );
+            INSERT INTO system_settings (setting_key, setting_value)
+            VALUES ('allow_public_registration', 'true'), ('min_password_length', '6')
+            ON CONFLICT (setting_key) DO NOTHING;
 
-const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 200 });
+            CREATE TABLE IF NOT EXISTS users (
+                id SERIAL PRIMARY KEY,
+                membership_number VARCHAR(50),
+                full_name VARCHAR(150) NOT NULL,
+                email VARCHAR(150) UNIQUE NOT NULL,
+                program VARCHAR(150) DEFAULT 'Health Records and Information Technology',
+                programme VARCHAR(150) DEFAULT 'Health Records and Information Technology',
+                year_of_study VARCHAR(40) DEFAULT 'Year 1',
+                password_hash TEXT NOT NULL,
+                role VARCHAR(60) DEFAULT 'Member',
+                status VARCHAR(40) DEFAULT 'Active',
+                department VARCHAR(120) DEFAULT 'General',
+                academic_institution VARCHAR(120) DEFAULT 'MoCU',
+                phone_number VARCHAR(50) DEFAULT '',
+                registration_number VARCHAR(80) DEFAULT '',
+                gender VARCHAR(30) DEFAULT '',
+                academic_unit VARCHAR(120) DEFAULT 'Department of Health Systems Management',
+                avatar_url TEXT DEFAULT '',
+                verification_status VARCHAR(40) DEFAULT 'Verified',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            ALTER TABLE users
+                ADD COLUMN IF NOT EXISTS program VARCHAR(150) DEFAULT 'Health Records and Information Technology',
+                ADD COLUMN IF NOT EXISTS programme VARCHAR(150) DEFAULT 'Health Records and Information Technology',
+                ADD COLUMN IF NOT EXISTS department VARCHAR(120) DEFAULT 'General',
+                ADD COLUMN IF NOT EXISTS academic_institution VARCHAR(120) DEFAULT 'MoCU',
+                ADD COLUMN IF NOT EXISTS phone_number VARCHAR(50) DEFAULT '',
+                ADD COLUMN IF NOT EXISTS registration_number VARCHAR(80) DEFAULT '',
+                ADD COLUMN IF NOT EXISTS gender VARCHAR(30) DEFAULT '',
+                ADD COLUMN IF NOT EXISTS academic_unit VARCHAR(120) DEFAULT 'Department of Health Systems Management',
+                ADD COLUMN IF NOT EXISTS avatar_url TEXT DEFAULT '',
+                ADD COLUMN IF NOT EXISTS verification_status VARCHAR(40) DEFAULT 'Verified';
+
+            CREATE TABLE IF NOT EXISTS audit_logs (
+                id SERIAL PRIMARY KEY,
+                user_id INTEGER,
+                actor_name VARCHAR(150),
+                action TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS announcements (
+                id SERIAL PRIMARY KEY,
+                title VARCHAR(220) NOT NULL,
+                category VARCHAR(80) DEFAULT 'General',
+                content TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS events (
+                id SERIAL PRIMARY KEY,
+                title VARCHAR(220) NOT NULL,
+                event_date VARCHAR(60),
+                venue VARCHAR(150),
+                description TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS academic_resources (
+                id SERIAL PRIMARY KEY,
+                title VARCHAR(220) NOT NULL,
+                category VARCHAR(80) DEFAULT 'Learning Resources',
+                description TEXT,
+                file_url TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS notifications (
+                id SERIAL PRIMARY KEY,
+                user_id INTEGER,
+                message TEXT NOT NULL,
+                is_read BOOLEAN DEFAULT FALSE,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS welfare_cases (
+                id SERIAL PRIMARY KEY,
+                case_ref VARCHAR(60) UNIQUE NOT NULL,
+                user_id INTEGER,
+                student_name VARCHAR(150),
+                category VARCHAR(80),
+                subject VARCHAR(220),
+                description TEXT,
+                supporting_doc_url TEXT DEFAULT '',
+                status VARCHAR(50) DEFAULT 'Submitted',
+                resolution_notes TEXT DEFAULT '',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS financial_records (
+                id SERIAL PRIMARY KEY,
+                tx_ref VARCHAR(60),
+                tx_date VARCHAR(40),
+                type VARCHAR(30) NOT NULL,
+                category VARCHAR(80),
+                department_activity VARCHAR(120),
+                description TEXT NOT NULL,
+                amount NUMERIC(14,2) NOT NULL,
+                source_or_payee VARCHAR(150),
+                payment_channel VARCHAR(80),
+                initiated_by VARCHAR(150),
+                approved_by VARCHAR(150),
+                recorded_by_name VARCHAR(150),
+                supporting_doc_url TEXT DEFAULT '',
+                payment_evidence_url TEXT DEFAULT '',
+                status VARCHAR(50) DEFAULT 'Pending',
+                audit_status VARCHAR(50) DEFAULT 'Unreviewed',
+                audit_notes TEXT DEFAULT '',
+                audited_by VARCHAR(150) DEFAULT '',
+                doc_verify_status VARCHAR(50) DEFAULT 'Pending Verification',
+                doc_verify_notes TEXT DEFAULT '',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS financial_documents (
+                id SERIAL PRIMARY KEY,
+                doc_ref VARCHAR(60),
+                title VARCHAR(220),
+                doc_url TEXT,
+                uploaded_by VARCHAR(150),
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS budget_requests (
+                id SERIAL PRIMARY KEY,
+                budget_ref VARCHAR(60) UNIQUE NOT NULL,
+                department VARCHAR(120),
+                purpose TEXT NOT NULL,
+                requested_amount NUMERIC(14,2) NOT NULL,
+                approved_amount NUMERIC(14,2),
+                requested_by VARCHAR(150),
+                approved_by VARCHAR(150),
+                treasurer_comments TEXT DEFAULT '',
+                supporting_doc_url TEXT DEFAULT '',
+                status VARCHAR(50) DEFAULT 'Pending Review',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS department_activities (
+                id SERIAL PRIMARY KEY,
+                activity_ref VARCHAR(60) UNIQUE NOT NULL,
+                department VARCHAR(120),
+                title VARCHAR(220) NOT NULL,
+                description TEXT,
+                planned_date VARCHAR(40),
+                estimated_budget NUMERIC(14,2) DEFAULT 0,
+                status VARCHAR(50) DEFAULT 'Planned',
+                president_decision VARCHAR(50) DEFAULT 'Pending Review',
+                president_comments TEXT DEFAULT '',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS activity_reports (
+                id SERIAL PRIMARY KEY,
+                report_ref VARCHAR(60) UNIQUE NOT NULL,
+                department VARCHAR(120),
+                activity_title VARCHAR(220),
+                implementation_date VARCHAR(40),
+                activities_conducted TEXT,
+                achievements TEXT,
+                leadership_comments TEXT DEFAULT '',
+                reviewed_by_president VARCHAR(150) DEFAULT '',
+                status VARCHAR(50) DEFAULT 'Submitted',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS secretariat_meetings (
+                id SERIAL PRIMARY KEY,
+                meeting_ref VARCHAR(60) UNIQUE NOT NULL,
+                title VARCHAR(220),
+                meeting_date VARCHAR(40),
+                meeting_time VARCHAR(40),
+                venue VARCHAR(150),
+                status VARCHAR(40) DEFAULT 'Upcoming',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS secretariat_records (
+                id SERIAL PRIMARY KEY,
+                ref_number VARCHAR(60) UNIQUE NOT NULL,
+                module_type VARCHAR(50),
+                title VARCHAR(220),
+                record_date VARCHAR(40),
+                body_content TEXT,
+                outcomes_text TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS audit_findings (
+                id SERIAL PRIMARY KEY,
+                finding_ref VARCHAR(60) UNIQUE NOT NULL,
+                title VARCHAR(220) NOT NULL,
+                related_tx_ref VARCHAR(60) DEFAULT '',
+                category VARCHAR(80),
+                description TEXT NOT NULL,
+                evidence_ref VARCHAR(150) DEFAULT '',
+                risk_level VARCHAR(40) DEFAULT 'Medium',
+                date_identified VARCHAR(40),
+                recorded_by VARCHAR(150),
+                recommendation_text TEXT DEFAULT '',
+                status VARCHAR(40) DEFAULT 'Open',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS audit_recommendations (
+                id SERIAL PRIMARY KEY,
+                rec_ref VARCHAR(60) UNIQUE NOT NULL,
+                related_finding_ref VARCHAR(60) DEFAULT '',
+                recommendation TEXT NOT NULL,
+                responsible_office VARCHAR(120),
+                status VARCHAR(40) DEFAULT 'Pending',
+                outcome_notes TEXT DEFAULT '',
+                recorded_by VARCHAR(150),
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS presidential_decisions (
+                id SERIAL PRIMARY KEY,
+                decision_ref VARCHAR(60) UNIQUE NOT NULL,
+                related_ref VARCHAR(60) DEFAULT '',
+                request_title VARCHAR(220) NOT NULL,
+                department VARCHAR(120) DEFAULT 'Executive',
+                decision VARCHAR(50) NOT NULL,
+                comments TEXT DEFAULT '',
+                decided_by VARCHAR(150) NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS member_feedback (
+                id SERIAL PRIMARY KEY,
+                feedback_ref VARCHAR(60) UNIQUE NOT NULL,
+                user_id INTEGER,
+                member_name VARCHAR(150) NOT NULL,
+                category VARCHAR(60) NOT NULL,
+                subject VARCHAR(220) NOT NULL,
+                message TEXT NOT NULL,
+                attachment_url TEXT DEFAULT '',
+                status VARCHAR(40) DEFAULT 'Received',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS profile_correction_requests (
+                id SERIAL PRIMARY KEY,
+                request_ref VARCHAR(60) UNIQUE NOT NULL,
+                user_id INTEGER,
+                member_name VARCHAR(150) NOT NULL,
+                field_name VARCHAR(80) NOT NULL,
+                requested_value TEXT NOT NULL,
+                reason TEXT NOT NULL,
+                status VARCHAR(40) DEFAULT 'Pending Review',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        `);
+        console.log('[DB READY] All MoCUSMA cloud tables initialized!');
+    } catch (err) {
+        console.error('[DB INIT ERROR]', err.message);
+    }
+}
+
+const limiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 300,
+    standardHeaders: true,
+    legacyHeaders: false
+});
 app.use('/api/', limiter);
 
 app.get('/api/health', async (req, res) => {
@@ -44,21 +306,27 @@ app.get('/api/health', async (req, res) => {
 
 app.use('/api', apiRoutes);
 
-const PORT = parseInt(process.env.PORT, 10) || 5000;
-
-app.use(express.static(path.join(__dirname, '../public')));
-app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, '../public/index.html'));
-});
-
 app.use('/api', (req, res) => {
-  res.status(404).json({ error: 'API endpoint not found: ' + req.originalUrl });
+    res.status(404).json({ error: 'API endpoint not found: ' + req.originalUrl });
 });
 
-app.listen(PORT, () => {
-    console.log(`High-Speed MoCUSMA Server running at http://localhost:${PORT}`);
+app.use((err, req, res, next) => {
+    console.error('[SERVER ERROR]', err.message);
+    res.status(err.status || 500).json({ error: err.message || 'Internal Server Error' });
 });
 
+app.use(express.static(path.join(__dirname, '../public'), {
+    maxAge: '1d',
+    etag: true
+}));
 
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, '../public/index.html'));
+});
 
-
+const PORT = parseInt(process.env.PORT, 10) || 5000;
+initCloudDatabase().finally(() => {
+    app.listen(PORT, '0.0.0.0', () => {
+        console.log(`High-Speed MoCUSMA Server running on 0.0.0.0:${PORT}`);
+    });
+});
