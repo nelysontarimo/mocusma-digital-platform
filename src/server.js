@@ -103,6 +103,17 @@ async function initCloudDatabase() {
                 description TEXT,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
+            
+            ALTER TABLE events
+                ADD COLUMN IF NOT EXISTS event_time VARCHAR(40) DEFAULT '',
+                ADD COLUMN IF NOT EXISTS category VARCHAR(80) DEFAULT 'General',
+                ADD COLUMN IF NOT EXISTS media_url TEXT DEFAULT '',
+                ADD COLUMN IF NOT EXISTS media_type VARCHAR(40) DEFAULT 'none';
+            ALTER TABLE announcements
+                ADD COLUMN IF NOT EXISTS media_url TEXT DEFAULT '',
+                ADD COLUMN IF NOT EXISTS media_type VARCHAR(40) DEFAULT 'none',
+                ADD COLUMN IF NOT EXISTS is_featured BOOLEAN DEFAULT FALSE;
+
             CREATE TABLE IF NOT EXISTS academic_resources (
                 id SERIAL PRIMARY KEY,
                 title VARCHAR(220) NOT NULL,
