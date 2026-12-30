@@ -1782,6 +1782,22 @@
                 <div class="form-group">
                     <label for="confirmNewPassword">Confirm New Password *</label>
                     <input type="password" id="confirmNewPassword" placeholder="Re-enter new password to confirm" autocomplete="new-password" required>
+        </div>
+
+                <!-- Pre-Update Confirmation Step -->
+                <div id="passConfirmBox" style="display:none; background:rgba(15,61,46,0.35); border:1px solid var(--emerald); border-radius:12px; padding:12px; margin-bottom:12px;">
+                    <strong style="color:var(--emerald-bright); font-size:0.85rem; display:block; margin-bottom:4px;">Confirm Password Update</strong>
+                    <p style="font-size:0.8rem; color:var(--text-main); margin-bottom:10px;">Are you sure you want to update your account password? You will use this new password on your next sign-in.</p>
+                    <div style="display:flex; gap:8px;">
+                        <button type="submit" id="btnConfirmPassUpdate" class="btn" style="flex:1;">Confirm & Update Password</button>
+                        <button type="button" id="btnCancelPassUpdate" class="btn-outline">Cancel</button>
+                    </div>
+                </div>
+
+                <button type="button" id="btnReviewPassUpdate" class="btn" style="width:100%;">Update Password →</button>
+                <div id="passChangeMsg" class="alert-msg"></div>
+            </form>
+
                 
             <div id="mcAccountSettingsBox" style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-color, #dce2e6);">
                 <span class="clean-kicker">ACCOUNT SETTINGS</span>
@@ -1798,21 +1814,6 @@
                     <div id="mcAccountUsernameMsg" class="alert-msg"></div>
                 </form>
             </div>
-        </div>
-
-                <!-- Pre-Update Confirmation Step -->
-                <div id="passConfirmBox" style="display:none; background:rgba(15,61,46,0.35); border:1px solid var(--emerald); border-radius:12px; padding:12px; margin-bottom:12px;">
-                    <strong style="color:var(--emerald-bright); font-size:0.85rem; display:block; margin-bottom:4px;">Confirm Password Update</strong>
-                    <p style="font-size:0.8rem; color:var(--text-main); margin-bottom:10px;">Are you sure you want to update your account password? You will use this new password on your next sign-in.</p>
-                    <div style="display:flex; gap:8px;">
-                        <button type="submit" id="btnConfirmPassUpdate" class="btn" style="flex:1;">Confirm & Update Password</button>
-                        <button type="button" id="btnCancelPassUpdate" class="btn-outline">Cancel</button>
-                    </div>
-                </div>
-
-                <button type="button" id="btnReviewPassUpdate" class="btn" style="width:100%;">Update Password →</button>
-                <div id="passChangeMsg" class="alert-msg"></div>
-            </form>
         </div>
     </div>
 
