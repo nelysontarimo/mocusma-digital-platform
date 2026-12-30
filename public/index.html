@@ -158,6 +158,26 @@
         }
     </style>
 
+
+    <script id="mcInstantAuthRouteGuard">
+      (function () {
+        if (localStorage.getItem('mocusma_token')) {
+          document.documentElement.classList.add('mc-is-authenticated');
+        }
+      })();
+    </script>
+    <style id="mcInstantAuthRouteStyle">
+        html.mc-is-authenticated #publicLandingSection,
+        html.mc-is-authenticated .public-landing,
+        body.logged-in-mode #publicLandingSection {
+            display: none !important;
+        }
+        html.mc-is-authenticated #dashboardSection,
+        body.logged-in-mode #dashboardSection {
+            display: block !important;
+        }
+    </style>
+
 </head>
 <body class="is-public-mode">
 
@@ -3708,6 +3728,60 @@
             }
           }
         });
+      })();
+    </script>
+
+
+    <script id="mcDashboardRedirectLock">
+      (function () {
+        function enforceAuthenticatedDashboard() {
+          const token = localStorage.getItem('mocusma_token');
+          if (!token) return;
+
+          document.documentElement.classList.add('mc-is-authenticated');
+          document.body.classList.add('logged-in-mode');
+
+          const pub = document.getElementById('publicLandingSection');
+          const dash = document.getElementById('dashboardSection');
+          const loginModal = document.getElementById('loginModal');
+          const regModal = document.getElementById('registerModal');
+
+          if (pub) pub.style.display = 'none';
+          if (dash) dash.style.display = 'block';
+          if (loginModal) loginModal.style.display = 'none';
+          if (regModal) regModal.style.display = 'none';
+
+          // Strip any public hash anchors (#home, #about, #contact) so browser stays in dashboard
+          if (window.location.hash && window.location.hash !== '#dashboard') {
+            history.replaceState(null, '', window.location.pathname);
+          }
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+
+        // Run immediately on load, hashchange, and right after login token is stored
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', enforceAuthenticatedDashboard);
+        } else {
+          enforceAuthenticatedDashboard();
+        }
+        window.addEventListener('hashchange', enforceAuthenticatedDashboard);
+
+        const origSetItem = localStorage.setItem.bind(localStorage);
+        localStorage.setItem = function (key, value) {
+          origSetItem(key, value);
+          if (key === 'mocusma_token' && value) {
+            setTimeout(enforceAuthenticatedDashboard, 30);
+          }
+        };
+
+        const origRemoveItem = localStorage.removeItem.bind(localStorage);
+        localStorage.removeItem = function (key) {
+          origRemoveItem(key);
+          if (key === 'mocusma_token') {
+            document.documentElement.classList.remove('mc-is-authenticated');
+            document.body.classList.remove('logged-in-mode');
+          }
+        };
       })();
     </script>
 
