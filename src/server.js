@@ -114,6 +114,44 @@ async function initCloudDatabase() {
                 ADD COLUMN IF NOT EXISTS media_type VARCHAR(40) DEFAULT 'none',
                 ADD COLUMN IF NOT EXISTS is_featured BOOLEAN DEFAULT FALSE;
 
+            
+            CREATE TABLE IF NOT EXISTS event_rsvps (
+                id SERIAL PRIMARY KEY,
+                event_id INTEGER,
+                user_id INTEGER,
+                member_name VARCHAR(150),
+                member_email VARCHAR(150),
+                status VARCHAR(40) DEFAULT 'Confirmed',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS support_tickets (
+                id SERIAL PRIMARY KEY,
+                ticket_ref VARCHAR(60),
+                user_id INTEGER,
+                member_name VARCHAR(150),
+                subject VARCHAR(220),
+                details TEXT,
+                status VARCHAR(40) DEFAULT 'Open',
+                admin_reply TEXT DEFAULT '',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS system_updates (
+                id SERIAL PRIMARY KEY,
+                version VARCHAR(40),
+                title VARCHAR(220),
+                notes TEXT,
+                published_by VARCHAR(150),
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS leadership_handovers (
+                id SERIAL PRIMARY KEY,
+                academic_term VARCHAR(80),
+                office VARCHAR(100),
+                incoming_member VARCHAR(150),
+                executed_by VARCHAR(150),
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+
             CREATE TABLE IF NOT EXISTS academic_resources (
                 id SERIAL PRIMARY KEY,
                 title VARCHAR(220) NOT NULL,
