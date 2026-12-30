@@ -28,7 +28,7 @@ router.post(['/register', '/auth/register'], async (req, res) => {
         const minLenRes = await pool.query("SELECT setting_value FROM system_settings WHERE setting_key = 'min_password_length'");
         const minLen = minLenRes.rows.length > 0 ? parseInt(minLenRes.rows[0].setting_value) : 6;
 
-        const { full_name, email, program, year_of_study, password } = req.body;
+        const { full_name, email, gender, phone_number, program, year_of_study, password } = req.body;
         if (!password || password.length < minLen) {
             return res.status(400).json({ error: `Password must be at least ${minLen} characters long.` });
         }
@@ -37,8 +37,8 @@ router.post(['/register', '/auth/register'], async (req, res) => {
         const memNumber = 'MOC-' + Date.now().toString().slice(-6);
 
         const result = await pool.query(
-            'INSERT INTO users (membership_number, full_name, email, program, year_of_study, password_hash, role, status) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, membership_number, full_name, role',
-            [memNumber, full_name, email, program, year_of_study, hash, 'Member', 'Active']
+            'INSERT INTO users (membership_number, full_name, email, gender, phone_number, program, year_of_study, password_hash, role, status) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id, membership_number, full_name, role',
+            [memNumber, full_name, email, (gender || '').trim(), (phone_number || '').trim(), program || 'Health Records and Information Technology', year_of_study || 'Year 1', hash, 'Member', 'Active']
         );
         await logAudit(result.rows[0].id, full_name, `Registered as Member (${memNumber})`);
         res.status(201).json({ message: 'Member registered successfully', user: result.rows[0] });
