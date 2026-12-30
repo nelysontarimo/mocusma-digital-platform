@@ -321,7 +321,7 @@ app.use((err, req, res, next) => {
 });
 
 app.use(express.static(path.join(__dirname, '../public'), {
-    maxAge: '1d',
+    maxAge: '0',
     etag: true
 }));
 
