@@ -216,6 +216,82 @@ async function initCloudDatabase() {
                 perm_welfare = EXCLUDED.perm_welfare,
                 perm_audit = EXCLUDED.perm_audit;
 
+            
+            CREATE TABLE IF NOT EXISTS role_action_permissions (
+                id SERIAL PRIMARY KEY,
+                role_name VARCHAR(80) NOT NULL,
+                module_name VARCHAR(80) NOT NULL,
+                scope VARCHAR(50) DEFAULT 'none',
+                can_view BOOLEAN DEFAULT FALSE,
+                can_create BOOLEAN DEFAULT FALSE,
+                can_edit BOOLEAN DEFAULT FALSE,
+                can_delete BOOLEAN DEFAULT FALSE,
+                can_approve BOOLEAN DEFAULT FALSE,
+                can_reject BOOLEAN DEFAULT FALSE,
+                can_export BOOLEAN DEFAULT FALSE,
+                can_manage BOOLEAN DEFAULT FALSE,
+                updated_by VARCHAR(150) DEFAULT 'System',
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE (role_name, module_name)
+            );
+
+            INSERT INTO role_action_permissions (role_name, module_name, scope, can_view, can_create, can_edit, can_delete, can_approve, can_reject, can_export, can_manage)
+            VALUES
+                -- President: Authorised oversight across modules
+                ('President', 'Dashboard', 'all_records', TRUE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, FALSE),
+                ('President', 'Membership', 'all_records', TRUE, FALSE, FALSE, FALSE, TRUE, TRUE, TRUE, FALSE),
+                ('President', 'Financial Management', 'all_records', TRUE, FALSE, FALSE, FALSE, TRUE, TRUE, TRUE, FALSE),
+                ('President', 'Department Management', 'all_records', TRUE, TRUE, TRUE, FALSE, TRUE, TRUE, TRUE, TRUE),
+                ('President', 'Welfare', 'all_records', TRUE, FALSE, FALSE, FALSE, TRUE, TRUE, FALSE, FALSE),
+                ('President', 'Audit', 'all_records', TRUE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, FALSE),
+                -- Vice President: Delegated scope only
+                ('Vice President', 'Dashboard', 'delegated_scope', TRUE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE),
+                ('Vice President', 'Department Management', 'delegated_scope', TRUE, TRUE, TRUE, FALSE, FALSE, FALSE, TRUE, FALSE),
+                ('Vice President', 'Welfare', 'delegated_scope', TRUE, FALSE, TRUE, FALSE, FALSE, FALSE, FALSE, FALSE),
+                -- General Secretary: Secretariat & registry
+                ('General Secretary', 'Dashboard', 'all_records', TRUE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, FALSE),
+                ('General Secretary', 'Membership', 'all_records', TRUE, TRUE, TRUE, FALSE, TRUE, TRUE, TRUE, TRUE),
+                ('General Secretary', 'Department Management', 'all_records', TRUE, TRUE, TRUE, TRUE, FALSE, FALSE, TRUE, TRUE),
+                -- Treasurer: Assigned finance functions
+                ('Treasurer', 'Dashboard', 'all_records', TRUE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, FALSE),
+                ('Treasurer', 'Financial Management', 'all_records', TRUE, TRUE, TRUE, FALSE, FALSE, FALSE, TRUE, TRUE),
+                -- Minister: Own department scope only
+                ('Minister', 'Dashboard', 'own_department', TRUE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE),
+                ('Minister', 'Financial Management', 'own_department', TRUE, TRUE, TRUE, FALSE, FALSE, FALSE, FALSE, FALSE),
+                ('Minister', 'Department Management', 'own_department', TRUE, TRUE, TRUE, TRUE, FALSE, FALSE, TRUE, TRUE),
+                -- Welfare: Welfare cases
+                ('Welfare', 'Dashboard', 'all_records', TRUE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE),
+                ('Welfare', 'Welfare', 'all_records', TRUE, TRUE, TRUE, FALSE, TRUE, TRUE, TRUE, TRUE),
+                -- Audit Committee: Independent audit & verification
+                ('Audit Committee', 'Dashboard', 'all_records', TRUE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, FALSE),
+                ('Audit Committee', 'Financial Management', 'all_records', TRUE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, FALSE),
+                ('Audit Committee', 'Audit', 'all_records', TRUE, TRUE, TRUE, FALSE, TRUE, TRUE, TRUE, TRUE),
+                -- Member: Own profile & own requests only
+                ('Member', 'Dashboard', 'own_record', TRUE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE),
+                ('Member', 'Membership', 'own_record', TRUE, FALSE, TRUE, FALSE, FALSE, FALSE, FALSE, FALSE),
+                ('Member', 'Financial Management', 'all_records', TRUE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE),
+                ('Member', 'Welfare', 'own_record', TRUE, TRUE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE)
+            ON CONFLICT (role_name, module_name) DO NOTHING;
+
+            CREATE TABLE IF NOT EXISTS leadership_appointments (
+                id SERIAL PRIMARY KEY,
+                appointment_ref VARCHAR(60) UNIQUE NOT NULL,
+                office_role VARCHAR(80) NOT NULL,
+                department VARCHAR(120) DEFAULT 'Executive',
+                user_id INTEGER NOT NULL,
+                leader_name VARCHAR(150) NOT NULL,
+                leader_email VARCHAR(150) NOT NULL,
+                previous_leader_name VARCHAR(150) DEFAULT '',
+                approval_reference VARCHAR(120) NOT NULL,
+                start_date DATE NOT NULL,
+                end_date DATE,
+                status VARCHAR(40) DEFAULT 'Active',
+                notes TEXT DEFAULT '',
+                executed_by VARCHAR(150) NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+
             CREATE TABLE IF NOT EXISTS system_backups (
                 id SERIAL PRIMARY KEY,
                 backup_ref VARCHAR(60) UNIQUE NOT NULL,

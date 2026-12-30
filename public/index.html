@@ -4377,7 +4377,7 @@
                 '</table>';
             };
             window.renderSaUserDirectory();
-          } else if (tab === 'roles' || tab === 'leadership') {
+          } else if (tab === 'roles') {
             subTitle.textContent = tab === 'roles' ? 'Role Management ? Constitutional Roles & Terms' : 'Leadership Management ? Term Assignments & Handovers';
             subDesc.textContent = 'Manage all 9 approved MoCUSMA roles, leadership validity periods, role status, and authorised role assignments/revocations.';
             subBody.innerHTML = '<p style="color:var(--text-muted);">Loading constitutional roles and assignments...</p>';
@@ -4463,75 +4463,133 @@
                   '</div>';
               });
           } else if (tab === 'permissions') {
-            subTitle.textContent = 'Permission Management ? Role-Based Access Control (RBAC)';
-            subDesc.textContent = 'Configure module-level permissions per constitutional role (approved governance baseline).';
-            subBody.innerHTML = '<p style="color:var(--text-muted);">Loading RBAC permission matrix...</p>';
+            subTitle.textContent = 'Permission Management ? Granular Actions & Scope RBAC';
+            subDesc.textContent = 'Configure backend-enforced permissions (view, create, edit, delete, approve, reject, export, manage) and data scope per role.';
+            subBody.innerHTML = '<p style="color:var(--text-muted);">Loading action &amp; scope RBAC matrix...</p>';
 
-            fetch('/api/admin/system-roles', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('mocusma_token') } })
+            fetch('/api/admin/action-permissions', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('mocusma_token') } })
               .then(function (r) { return r.json(); })
-              .then(function (roleData) {
-                const roles = roleData.roles || [];
-                const perms = roleData.permissions || [];
-                const accessChoices = [
-                  'No',
-                  'Yes',
-                  'Own profile',
-                  'Own requests',
-                  'Own department',
-                  'Own department requests',
-                  'Approved information',
-                  'Delegated scope',
-                  'Manage registry',
-                  'Manage assigned functions',
-                  'Audit & verification',
-                  'Manage audit oversight',
-                  'Authorised oversight',
-                  'Technical account administration',
-                  'System monitoring only',
-                  'Technical configuration',
-                  'Technical privacy protection',
-                  'Audit log review'
+              .then(function (rules) {
+                const scopes = [
+                  ['none', 'None (Blocked)'],
+                  ['own_record', 'Own Record Only'],
+                  ['own_department', 'Own Department Only'],
+                  ['delegated_scope', 'Delegated Scope Only'],
+                  ['all_records', 'All Records (Oversight)']
                 ];
-
-                const buildSelect = function (field, currentVal) {
-                  const list = accessChoices.includes(currentVal) ? accessChoices : [currentVal].concat(accessChoices);
-                  return '<select data-rbac-field="' + field + '" style="min-height:32px; padding:3px 6px; font-size:0.78rem;">' +
-                    list.map(function (opt) {
-                      return '<option value="' + opt + '"' + (opt === currentVal ? ' selected' : '') + '>' + opt + '</option>';
-                    }).join('') +
-                  '</select>';
-                };
+                const actions = ['can_view', 'can_create', 'can_edit', 'can_delete', 'can_approve', 'can_reject', 'can_export', 'can_manage'];
 
                 subBody.innerHTML =
-                  '<div style="background:rgba(37,99,235,0.08); border-left:4px solid #2563eb; padding:10px 14px; border-radius:8px; margin-bottom:14px; font-size:0.84rem;">' +
-                    '<strong>RBAC Governance Notice:</strong> Every permission modification is logged in the immutable Audit Trail and must reflect approved MoCUSMA constitutional authority.' +
+                  '<div style="background:rgba(16,185,129,0.08); border-left:4px solid #10b981; padding:10px 14px; border-radius:8px; margin-bottom:14px; font-size:0.84rem;">' +
+                    '<strong>Backend API Security Enforcement:</strong> Permissions and scopes saved below are verified directly by the Express API middleware on every request?not merely by hiding buttons.' +
                   '</div>' +
                   '<div style="overflow-x:auto;">' +
                     '<table class="wf-mgmt-table">' +
                       '<thead><tr>' +
                         '<th>Role</th>' +
-                        '<th>Dashboard</th>' +
-                        '<th>Membership</th>' +
-                        '<th>Financial Management</th>' +
-                        '<th>Department Management</th>' +
-                        '<th>Welfare</th>' +
-                        '<th>Audit</th>' +
+                        '<th>Module</th>' +
+                        '<th>Data Scope</th>' +
+                        '<th>view</th>' +
+                        '<th>create</th>' +
+                        '<th>edit</th>' +
+                        '<th>delete</th>' +
+                        '<th>approve</th>' +
+                        '<th>reject</th>' +
+                        '<th>export</th>' +
+                        '<th>manage</th>' +
                         '<th>Save</th>' +
                       '</tr></thead>' +
                       '<tbody>' +
-                      roles.map(function (r) {
-                        const p = perms.find(function (x) { return x.role_name === r.role_key; }) || {};
-                        return '<tr data-rbac-role="' + r.role_key + '">' +
-                          '<td><strong>' + r.display_name + '</strong></td>' +
-                          '<td>' + buildSelect('perm_dashboard', p.perm_dashboard || 'Yes') + '</td>' +
-                          '<td>' + buildSelect('perm_membership', p.perm_membership || 'No') + '</td>' +
-                          '<td>' + buildSelect('perm_finance', p.perm_finance || 'No') + '</td>' +
-                          '<td>' + buildSelect('perm_department', p.perm_department || 'No') + '</td>' +
-                          '<td>' + buildSelect('perm_welfare', p.perm_welfare || 'No') + '</td>' +
-                          '<td>' + buildSelect('perm_audit', p.perm_audit || 'No') + '</td>' +
-                          '<td><button type="button" class="btn sa-save-rbac-btn" data-role="' + r.role_key + '" style="padding:4px 10px; min-height:32px; font-size:0.78rem;">Save RBAC</button></td>' +
+                      (Array.isArray(rules) ? rules : []).map(function (rule) {
+                        const scopeOpts = scopes.map(function (s) {
+                          return '<option value="' + s[0] + '"' + (rule.scope === s[0] ? ' selected' : '') + '>' + s[1] + '</option>';
+                        }).join('');
+                        const actionCells = actions.map(function (k) {
+                          return '<td style="text-align:center;"><input type="checkbox" data-act="' + k + '"' + (rule[k] ? ' checked' : '') + ' style="width:auto;"></td>';
+                        }).join('');
+
+                        return '<tr data-act-perm-id="' + rule.id + '">' +
+                          '<td><strong>' + rule.role_name + '</strong></td>' +
+                          '<td>' + rule.module_name + '</td>' +
+                          '<td><select class="sa-act-scope" style="min-height:32px; padding:3px 6px; font-size:0.78rem;">' + scopeOpts + '</select></td>' +
+                          actionCells +
+                          '<td><button type="button" class="btn sa-save-actperm-btn" data-id="' + rule.id + '" style="padding:4px 10px; min-height:32px; font-size:0.78rem;">Save</button></td>' +
                         '</tr>';
                       }).join('') +
+                      '</tbody>' +
+                    '</table>' +
+                  '</div>';
+              });
+          } else if (tab === 'leadership') {
+            subTitle.textContent = 'Leadership Management ? Authorised Transitions & Term Records';
+            subDesc.textContent = 'Execute authorised leadership transitions, record start/end dates, revoke expired terms, and preserve historical leadership records.';
+            subBody.innerHTML = '<p style="color:var(--text-muted);">Loading leadership appointments and history...</p>';
+
+            fetch('/api/admin/leadership-appointments', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('mocusma_token') } })
+              .then(function (r) { return r.json(); })
+              .then(function (ldData) {
+                const appts = ldData.appointments || [];
+                const users = ldData.users || [];
+                const userOpts = users.map(function (u) {
+                  return '<option value="' + u.id + '">' + u.full_name + ' (' + u.email + ' - ' + u.role + ')</option>';
+                }).join('');
+
+                subBody.innerHTML =
+                  '<div style="background:rgba(234,179,8,0.1); border-left:4px solid #eab308; padding:10px 14px; border-radius:8px; margin-bottom:14px; font-size:0.84rem;">' +
+                    '<strong>Constitutional Neutrality Rule:</strong> The Super Admin does not independently decide who becomes President or holds office. Every leadership assignment requires an authorised MoCUSMA election or appointment confirmation reference.' +
+                  '</div>' +
+                  '<form id="saLeadershipTransitionForm" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px; margin-bottom:18px; padding:14px; border:1px solid var(--border-color, #dce2e6); border-radius:12px;">' +
+                    '<div class="form-group"><label>Incoming Officer Account *</label><select id="saLdrUserId" required><option value="">-- Select User --</option>' + userOpts + '</select></div>' +
+                    '<div class="form-group"><label>Approved Leadership Office *</label><select id="saLdrOffice" required>' +
+                      '<option value="President">President</option>' +
+                      '<option value="Vice President">Vice President</option>' +
+                      '<option value="General Secretary">General Secretary</option>' +
+                      '<option value="Treasurer">Treasurer</option>' +
+                      '<option value="Minister">Minister / Department Head</option>' +
+                      '<option value="Welfare">Welfare Officer</option>' +
+                      '<option value="Audit Committee">Supervisory / Audit Committee</option>' +
+                    '</select></div>' +
+                    '<div class="form-group"><label>Ministry / Department Scope</label><input type="text" id="saLdrDept" placeholder="e.g. Executive / Academic"></div>' +
+                    '<div class="form-group"><label>Authorised Approval Reference *</label><input type="text" id="saLdrRef" placeholder="e.g. ELECT-2026-PRES-01" required></div>' +
+                    '<div class="form-group"><label>Leadership Start Date *</label><input type="date" id="saLdrStart" required></div>' +
+                    '<div class="form-group"><label>Leadership End Date</label><input type="date" id="saLdrEnd"></div>' +
+                    '<div class="form-group" style="grid-column:1 / -1;"><label style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" id="saLdrRevokePrev" checked style="width:auto;"> <span>Automatically revoke previous officeholder permissions and mark their term completed upon handover</span></label></div>' +
+                    '<div style="grid-column:1 / -1;"><button type="submit" class="btn">Execute Authorised Leadership Transition</button></div>' +
+                  '</form>' +
+                  '<h4 style="margin-bottom:10px;">Preserved Leadership Term &amp; Handover Registry</h4>' +
+                  '<div style="overflow-x:auto;">' +
+                    '<table class="wf-mgmt-table">' +
+                      '<thead><tr>' +
+                        '<th>Record Ref</th>' +
+                        '<th>Office / Role</th>' +
+                        '<th>Officer</th>' +
+                        '<th>Previous Holder</th>' +
+                        '<th>Approval Ref</th>' +
+                        '<th>Start Date</th>' +
+                        '<th>End Date</th>' +
+                        '<th>Status</th>' +
+                        '<th>Action</th>' +
+                      '</tr></thead>' +
+                      '<tbody>' +
+                      (appts.length
+                        ? appts.map(function (a) {
+                            return '<tr>' +
+                              '<td><strong>' + a.appointment_ref + '</strong></td>' +
+                              '<td><span class="feat-cat-pill">' + a.office_role + '</span><br><small>' + (a.department || '') + '</small></td>' +
+                              '<td><strong>' + a.leader_name + '</strong><br><small>' + a.leader_email + '</small></td>' +
+                              '<td>' + (a.previous_leader_name || '?') + '</td>' +
+                              '<td>' + a.approval_reference + '</td>' +
+                              '<td>' + String(a.start_date).slice(0, 10) + '</td>' +
+                              '<td>' + (a.end_date ? String(a.end_date).slice(0, 10) : 'Active Term') + '</td>' +
+                              '<td><span class="wf-status-pill">' + a.status + '</span></td>' +
+                              '<td>' +
+                                (a.status === 'Active'
+                                  ? '<button type="button" class="btn-outline sa-revoke-appt-btn" data-id="' + a.id + '" data-name="' + a.leader_name + '" data-office="' + a.office_role + '" style="padding:4px 8px; min-height:30px; font-size:0.75rem;">Revoke Expired Term</button>'
+                                  : '<span style="font-size:0.78rem; color:var(--text-muted);">Preserved</span>') +
+                              '</td>' +
+                            '</tr>';
+                          }).join('')
+                        : '<tr><td colspan="9" style="color:var(--text-muted);">No formal leadership transition records logged yet.</td></tr>') +
                       '</tbody>' +
                     '</table>' +
                   '</div>';

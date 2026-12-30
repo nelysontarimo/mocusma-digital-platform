@@ -6,6 +6,49 @@ const { authenticateToken, authorizeRoles } = require('../middleware/auth');
 
 const router = express.Router();
 
+// Backend-Enforced Action & Scope RBAC Middleware (view, create, edit, delete, approve, reject, export, manage)
+function requirePermission(moduleName, actionKey) {
+    const colMap = {
+        view: 'can_view',
+        create: 'can_create',
+        edit: 'can_edit',
+        delete: 'can_delete',
+        approve: 'can_approve',
+        reject: 'can_reject',
+        export: 'can_export',
+        manage: 'can_manage'
+    };
+    return async (req, res, next) => {
+        try {
+            if (!req.user || !req.user.role) {
+                return res.status(401).json({ error: 'Authentication required.' });
+            }
+            if (req.user.role === 'Super Admin' || req.user.role === 'System Owner') {
+                req.rbacScope = 'all_records';
+                return next();
+            }
+            const col = colMap[actionKey];
+            if (!col) return res.status(500).json({ error: 'Invalid permission action check.' });
+
+            const permRes = await pool.query(
+                'SELECT scope, ' + col + ' AS allowed FROM role_action_permissions WHERE role_name = $1 AND module_name = $2',
+                [req.user.role, moduleName]
+            );
+            if (permRes.rows.length === 0 || !permRes.rows[0].allowed || permRes.rows[0].scope === 'none') {
+                await logAudit(req.user.id, req.user.full_name, `RBAC Access Denied: ${req.user.role} attempted [${actionKey}] on ${moduleName}`);
+                return res.status(403).json({
+                    error: `Access Denied: Role "${req.user.role}" does not have "${actionKey}" permission on ${moduleName}.`
+                });
+            }
+            req.rbacScope = permRes.rows[0].scope;
+            next();
+        } catch (err) {
+            res.status(500).json({ error: err.message });
+        }
+    };
+}
+
+
 async function logAudit(userId, actorName, action) {
     try {
         await pool.query(
@@ -2764,6 +2807,181 @@ router.put('/admin/rbac-matrix/:roleName', authenticateToken, authorizeRoles('Su
         );
         await logAudit(req.user.id, req.user.full_name, `Updated permission matrix for system role: ${req.params.roleName}`);
         res.json({ message: `RBAC permissions saved for ${req.params.roleName}.`, permission: updated.rows[0] });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
+// =========================================================================
+// GRANULAR ACTION & SCOPE RBAC + LEADERSHIP TRANSITION ENDPOINTS
+// =========================================================================
+router.get('/admin/action-permissions', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    try {
+        const result = await pool.query('SELECT * FROM role_action_permissions ORDER BY role_name ASC, module_name ASC');
+        res.json(result.rows);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.put('/admin/action-permissions/:id', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    try {
+        const { scope, can_view, can_create, can_edit, can_delete, can_approve, can_reject, can_export, can_manage } = req.body;
+        const allowedScopes = ['none', 'own_record', 'own_department', 'delegated_scope', 'all_records'];
+        const safeScope = allowedScopes.includes(scope) ? scope : 'none';
+
+        const updated = await pool.query(
+            `UPDATE role_action_permissions
+             SET scope = $1, can_view = $2, can_create = $3, can_edit = $4, can_delete = $5,
+                 can_approve = $6, can_reject = $7, can_export = $8, can_manage = $9,
+                 updated_by = $10, updated_at = CURRENT_TIMESTAMP
+             WHERE id = $11 RETURNING *`,
+            [
+                safeScope,
+                Boolean(can_view), Boolean(can_create), Boolean(can_edit), Boolean(can_delete),
+                Boolean(can_approve), Boolean(can_reject), Boolean(can_export), Boolean(can_manage),
+                req.user.full_name || 'Super Admin',
+                req.params.id
+            ]
+        );
+        if (updated.rows.length === 0) return res.status(404).json({ error: 'Permission rule not found.' });
+        const rule = updated.rows[0];
+        await logAudit(req.user.id, req.user.full_name, `Updated RBAC action/scope permissions for ${rule.role_name} on ${rule.module_name} [scope: ${safeScope}]`);
+        res.json({ message: `Saved action & scope permissions for ${rule.role_name} -> ${rule.module_name}.`, rule });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// List all Leadership Appointments & Historical Term Records
+router.get('/admin/leadership-appointments', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    try {
+        const [apptsRes, usersRes] = await Promise.all([
+            pool.query('SELECT * FROM leadership_appointments ORDER BY created_at DESC'),
+            pool.query('SELECT id, membership_number, full_name, email, role, status, department FROM users ORDER BY full_name ASC')
+        ]);
+        res.json({ appointments: apptsRes.rows, users: usersRes.rows });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Execute Authorised Leadership Transition (Revokes outgoing holder, activates incoming holder, records dates & audit log)
+router.post('/admin/leadership-appointments', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    try {
+        const { user_id, office_role, department, approval_reference, start_date, end_date, revoke_previous, notes } = req.body;
+        const leadershipRoles = ['President', 'Vice President', 'General Secretary', 'Treasurer', 'Minister', 'Welfare', 'Audit Committee'];
+
+        if (!user_id || !leadershipRoles.includes(office_role)) {
+            return res.status(400).json({ error: 'Select a valid user and approved leadership office.' });
+        }
+        if (!(approval_reference || '').trim()) {
+            return res.status(400).json({
+                error: 'Constitutional Requirement: Super Admin cannot independently decide leadership. Enter the authorised MoCUSMA election/appointment confirmation reference.'
+            });
+        }
+        if (!start_date) {
+            return res.status(400).json({ error: 'Effective leadership start date is required.' });
+        }
+
+        const incomingRes = await pool.query('SELECT id, full_name, email, role FROM users WHERE id = $1', [user_id]);
+        if (incomingRes.rows.length === 0) return res.status(404).json({ error: 'Selected user account not found.' });
+        const incoming = incomingRes.rows[0];
+
+        let previousLeaderNames = [];
+        const singleSeatOffices = ['President', 'Vice President', 'General Secretary', 'Treasurer', 'Welfare'];
+        const shouldRevoke = revoke_previous !== false && (singleSeatOffices.includes(office_role) || Boolean(revoke_previous));
+
+        if (shouldRevoke) {
+            const outgoingRes = await pool.query(
+                'SELECT id, full_name, email FROM users WHERE role = $1 AND id <> $2',
+                [office_role, incoming.id]
+            );
+            for (const prev of outgoingRes.rows) {
+                previousLeaderNames.push(prev.full_name);
+                await pool.query("UPDATE users SET role = 'Member' WHERE id = $1", [prev.id]);
+                await pool.query(
+                    "UPDATE leadership_appointments SET status = 'Completed (Term Ended)', end_date = COALESCE(end_date, $1::date), updated_at = CURRENT_TIMESTAMP WHERE user_id = $2 AND office_role = $3 AND status = 'Active'",
+                    [start_date, prev.id, office_role]
+                );
+                await logAudit(
+                    req.user.id,
+                    req.user.full_name,
+                    `Leadership Handover: Revoked ${office_role} operational permissions from outgoing officer ${prev.full_name} (${prev.email}) effective ${start_date} [Ref: ${approval_reference.trim()}]`
+                );
+            }
+        }
+
+        const deptVal = (department || 'Executive').trim();
+        await pool.query(
+            "UPDATE users SET role = $1, status = 'Active', department = $2, approval_reference = $3 WHERE id = $4",
+            [office_role, deptVal, approval_reference.trim(), incoming.id]
+        );
+
+        const apptRef = 'LDR-2026-' + Date.now().toString().slice(-5);
+        const inserted = await pool.query(
+            `INSERT INTO leadership_appointments
+            (appointment_ref, office_role, department, user_id, leader_name, leader_email, previous_leader_name, approval_reference, start_date, end_date, status, notes, executed_by)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'Active', $11, $12) RETURNING *`,
+            [
+                apptRef,
+                office_role,
+                deptVal,
+                incoming.id,
+                incoming.full_name,
+                incoming.email,
+                previousLeaderNames.join(', '),
+                approval_reference.trim(),
+                start_date,
+                end_date || null,
+                (notes || '').trim(),
+                req.user.full_name || 'Super Admin'
+            ]
+        );
+
+        await pool.query(
+            'INSERT INTO leadership_handovers (academic_term, office, incoming_member, executed_by) VALUES ($1, $2, $3, $4)',
+            [`${start_date} to ${end_date || 'End of Term'}`, office_role, incoming.full_name, req.user.full_name || 'Super Admin']
+        );
+
+        await logAudit(
+            req.user.id,
+            req.user.full_name,
+            `Assigned authorised leadership role ${office_role} to ${incoming.full_name} (${incoming.email}) effective ${start_date} [Ref: ${approval_reference.trim()}]`
+        );
+
+        res.status(201).json({
+            message: `Leadership transition completed (${apptRef}): ${incoming.full_name} is now active as ${office_role}.`,
+            appointment: inserted.rows[0]
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Revoke an active leadership appointment (e.g. term expired or early step-down) while preserving historical record
+router.put('/admin/leadership-appointments/:id/revoke', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    try {
+        const { end_date, reason } = req.body;
+        const existing = await pool.query('SELECT * FROM leadership_appointments WHERE id = $1', [req.params.id]);
+        if (existing.rows.length === 0) return res.status(404).json({ error: 'Leadership record not found.' });
+        const appt = existing.rows[0];
+
+        const effectiveEnd = end_date || new Date().toISOString().slice(0, 10);
+        await pool.query("UPDATE users SET role = 'Member' WHERE id = $1 AND role = $2", [appt.user_id, appt.office_role]);
+        const updated = await pool.query(
+            "UPDATE leadership_appointments SET status = 'Revoked / Term Expired', end_date = $1, notes = CONCAT(notes, ' | Revoked: ', $2), updated_at = CURRENT_TIMESTAMP WHERE id = $3 RETURNING *",
+            [effectiveEnd, (reason || 'Leadership term ended').trim(), appt.id]
+        );
+
+        await logAudit(
+            req.user.id,
+            req.user.full_name,
+            `Revoked expired leadership permissions for ${appt.leader_name} (${appt.office_role}) effective ${effectiveEnd} [Record ${appt.appointment_ref} preserved]`
+        );
+
+        res.json({ message: `Revoked ${appt.office_role} permissions for ${appt.leader_name}. Historical record preserved.`, appointment: updated.rows[0] });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
