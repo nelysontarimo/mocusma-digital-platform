@@ -3621,6 +3621,79 @@
       })();
     </script>
 
+
+    <script id="mcUniversalAccountSettingsScript">
+      (function () {
+        async function loadUniversalAccountSettings() {
+          const token = localStorage.getItem('mocusma_token');
+          if (!token) return;
+          try {
+            const res = await fetch('/api/account/settings', {
+              headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (!res.ok) return;
+            const u = await res.json();
+            const inp = document.getElementById('mcAccountUsernameInput');
+            if (inp) inp.value = u.username || '';
+            const details = document.getElementById('profileDetailsBox');
+            if (details) {
+              details.innerHTML =
+                '<div style="display:grid; gap:6px; font-size:0.88rem;">' +
+                '<div><strong>Full Name:</strong> ' + (u.full_name || '-') + '</div>' +
+                '<div><strong>Role:</strong> <span class="feat-cat-pill">' + (u.role || 'Member') + '</span></div>' +
+                '<div><strong>Current Username:</strong> ' + (u.username ? '@' + u.username : '<em style="color:var(--text-muted);">Not set yet</em>') + '</div>' +
+                '<div><strong>Email:</strong> ' + (u.email || '-') + '</div>' +
+                '<div><strong>Membership ID:</strong> ' + (u.membership_number || '-') + '</div>' +
+                '</div>';
+            }
+          } catch (e) {
+            console.warn('Account settings load warning:', e.message);
+          }
+        }
+
+        document.addEventListener('click', function (e) {
+          const trigger = e.target.closest('#btnOpenProfile, #presQuickProfileBtn, #audQuickProfileBtn, #vpQuickProfileBtn, #vpSideAccountBtn, [data-open-account-settings]');
+          if (trigger) {
+            const modal = document.getElementById('profileModal');
+            if (modal) modal.style.display = 'flex';
+            loadUniversalAccountSettings();
+          }
+        });
+
+        document.addEventListener('submit', async function (e) {
+          if (e.target && e.target.id === 'mcAccountUsernameForm') {
+            e.preventDefault();
+            const msg = document.getElementById('mcAccountUsernameMsg');
+            const inp = document.getElementById('mcAccountUsernameInput');
+            const token = localStorage.getItem('mocusma_token');
+            if (!token || !inp) return;
+
+            if (msg) { msg.style.color = '#059669'; msg.textContent = 'Saving username...'; }
+            try {
+              const res = await fetch('/api/account/username', {
+                method: 'PUT',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': 'Bearer ' + token
+                },
+                body: JSON.stringify({ username: inp.value.trim() })
+              });
+              const data = await res.json();
+              if (!res.ok) {
+                if (msg) { msg.style.color = '#ef4444'; msg.textContent = data.error || 'Could not update username.'; }
+                return;
+              }
+              localStorage.setItem('mocusma_username', data.user.username);
+              if (msg) { msg.style.color = '#10b981'; msg.textContent = data.message; }
+              loadUniversalAccountSettings();
+            } catch (err) {
+              if (msg) { msg.style.color = '#ef4444'; msg.textContent = 'Network error: ' + err.message; }
+            }
+          }
+        });
+      })();
+    </script>
+
 </body>
 </html>
 

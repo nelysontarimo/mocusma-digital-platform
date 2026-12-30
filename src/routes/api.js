@@ -92,7 +92,7 @@ router.post('/register-owner', async (req, res) => {
 router.post(['/login', '/auth/login'], async (req, res) => {
     try {
         const { email, password } = req.body;
-        const result = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
+        const result = await pool.query('SELECT * FROM users WHERE LOWER(email) = LOWER($1) OR LOWER(username) = LOWER($1)', [email]);
         if (result.rows.length === 0) return res.status(401).json({ error: 'Invalid email or password' });
 
         const user = result.rows[0];
@@ -2288,6 +2288,55 @@ router.get('/public-stats', async (req, res) => {
             member_satisfaction: satisfaction,
             feedback_count: feedbackRes.rows[0]?.count ?? 0
         });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
+// =========================================================================
+// UNIVERSAL ACCOUNT SETTINGS (USERNAME & ACCOUNT INFO FOR ALL ROLES)
+// =========================================================================
+router.get('/account/settings', authenticateToken, async (req, res) => {
+    try {
+        const result = await pool.query(
+            'SELECT id, membership_number, full_name, email, username, role, status, department, phone_number, registration_number, gender FROM users WHERE id = $1',
+            [req.user.id]
+        );
+        if (result.rows.length === 0) return res.status(404).json({ error: 'User account not found.' });
+        res.json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.put('/account/username', authenticateToken, async (req, res) => {
+    try {
+        await pool.query(`
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS username VARCHAR(60);
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_lower ON users (LOWER(username)) WHERE username IS NOT NULL AND username <> '';
+        `);
+
+        const rawUsername = (req.body.username || '').trim();
+        if (!/^[a-zA-Z0-9._]{3,30}$/.test(rawUsername)) {
+            return res.status(400).json({ error: 'Username must be 3 to 30 characters using only letters, numbers, dots (.), or underscores (_).' });
+        }
+
+        const conflict = await pool.query(
+            'SELECT id FROM users WHERE (LOWER(username) = LOWER($1) OR LOWER(email) = LOWER($1)) AND id <> $2',
+            [rawUsername, req.user.id]
+        );
+        if (conflict.rows.length > 0) {
+            return res.status(409).json({ error: 'That username is already taken by another user. Please choose a different one.' });
+        }
+
+        const updated = await pool.query(
+            'UPDATE users SET username = $1 WHERE id = $2 RETURNING id, full_name, email, username, role',
+            [rawUsername, req.user.id]
+        );
+
+        await logAudit(req.user.id, updated.rows[0].full_name, `Updated account username to @${rawUsername}`);
+        res.json({ message: 'Username updated successfully! You can now sign in with "' + rawUsername + '" or your email.', user: updated.rows[0] });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }

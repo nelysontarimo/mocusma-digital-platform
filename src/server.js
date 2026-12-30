@@ -82,7 +82,9 @@ async function initCloudDatabase() {
                 ADD COLUMN IF NOT EXISTS gender VARCHAR(30) DEFAULT '',
                 ADD COLUMN IF NOT EXISTS academic_unit VARCHAR(120) DEFAULT 'Department of Health Systems Management',
                 ADD COLUMN IF NOT EXISTS avatar_url TEXT DEFAULT '',
-                ADD COLUMN IF NOT EXISTS verification_status VARCHAR(40) DEFAULT 'Verified';
+                ADD COLUMN IF NOT EXISTS verification_status VARCHAR(40) DEFAULT 'Verified',
+                ADD COLUMN IF NOT EXISTS username VARCHAR(60);
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_lower ON users (LOWER(username)) WHERE username IS NOT NULL AND username <> '';
 
             ALTER TABLE IF EXISTS audit_logs ADD COLUMN IF NOT EXISTS security_acknowledged BOOLEAN DEFAULT FALSE;
             INSERT INTO system_settings (setting_key, setting_value)
