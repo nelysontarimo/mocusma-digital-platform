@@ -2632,7 +2632,7 @@ router.put('/admin/users/:id/status', authenticateToken, authorizeRoles('Super A
         }
 
         const updated = await pool.query(
-            'UPDATE users SET status = $1, approval_reference = COALESCE(NULLIF($2, ''), approval_reference) WHERE id = $3 RETURNING id, membership_number, full_name, email, status, approval_reference',
+            "UPDATE users SET status = $1, approval_reference = COALESCE(NULLIF($2, ''), approval_reference) WHERE id = $3 RETURNING id, membership_number, full_name, email, status, approval_reference",
             [status, (approval_reference || '').trim(), targetId]
         );
 
