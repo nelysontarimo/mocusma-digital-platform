@@ -1634,6 +1634,116 @@
 
                 <section id="roleMatrixSection" style="display: none; margin-bottom: 22px;">
 
+            <div id="saCommandCenterRoot" style="margin-bottom: 20px;">
+                <!-- Header -->
+                <div class="sec-welcome-header" style="margin-bottom: 16px;">
+                    <div class="sec-welcome-brand">
+                        <img src="/images/mocusma-logo.png" alt="MoCUSMA Logo" class="sec-header-logo" onerror="this.style.display='none'">
+                        <div>
+                            <span class="sec-role-pill">TECHNICAL ADMINISTRATION &bull; SUPER ADMIN</span>
+                            <h2 id="saHeaderWelcome">MoCUSMA Digital Platform &mdash; Super Admin</h2>
+                            <p>Technical Operations, Security, Access Control, Backups &amp; System Health (Separated from Political Leadership)</p>
+                        </div>
+                    </div>
+                    <div class="sec-header-actions" style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="btn-outline sa-nav-trigger" data-sa-tab="notifications">Notifications (<span id="saHdrNotifBadge">0</span>)</button>
+                        <button type="button" class="btn-outline" data-open-account-settings="1">Account Settings</button>
+                    </div>
+                </div>
+
+                <!-- 8 Live Database-Driven Summary Cards -->
+                <div class="sec-six-cards-grid" style="margin-bottom: 18px;">
+                    <div class="kpi-card sa-nav-trigger" data-sa-tab="users" style="cursor:pointer;">
+                        <div class="kpi-label">Total Registered Users</div>
+                        <div class="kpi-value" id="saCardTotalUsers">0</div>
+                        <div class="kpi-sub">Registered Platform Accounts</div>
+                    </div>
+                    <div class="kpi-card sa-nav-trigger" data-sa-tab="users" style="border-top-color:#10b981; cursor:pointer;">
+                        <div class="kpi-label">Active Accounts</div>
+                        <div class="kpi-value" id="saCardActiveUsers">0</div>
+                        <div class="kpi-sub">Currently Active</div>
+                    </div>
+                    <div class="kpi-card sa-nav-trigger" data-sa-tab="users" style="border-top-color:#eab308; cursor:pointer;">
+                        <div class="kpi-label">Pending Accounts</div>
+                        <div class="kpi-value" id="saCardPendingUsers">0</div>
+                        <div class="kpi-sub">Awaiting Verification</div>
+                    </div>
+                    <div class="kpi-card sa-nav-trigger" data-sa-tab="users" style="border-top-color:#ef4444; cursor:pointer;">
+                        <div class="kpi-label">Suspended Accounts</div>
+                        <div class="kpi-value" id="saCardSuspendedUsers">0</div>
+                        <div class="kpi-sub">Temporarily Suspended</div>
+                    </div>
+                    <div class="kpi-card sa-nav-trigger" data-sa-tab="leadership" style="border-top-color:#2563eb; cursor:pointer;">
+                        <div class="kpi-label">Active Leadership Roles</div>
+                        <div class="kpi-value" id="saCardLeadership">0</div>
+                        <div class="kpi-sub">Assigned Executive Offices</div>
+                    </div>
+                    <div class="kpi-card sa-nav-trigger" data-sa-tab="security" style="border-top-color:#f97316; cursor:pointer;">
+                        <div class="kpi-label">Security Alerts</div>
+                        <div class="kpi-value" id="saCardSecurityAlerts">0</div>
+                        <div class="kpi-sub">Incidents Requiring Attention</div>
+                    </div>
+                    <div class="kpi-card sa-nav-trigger" data-sa-tab="monitoring" style="border-top-color:#10b981; cursor:pointer;">
+                        <div class="kpi-label">System Status</div>
+                        <div class="kpi-value" id="saCardSystemStatus" style="font-size:1.15rem;">Operational</div>
+                        <div class="kpi-sub">Technical Availability</div>
+                    </div>
+                    <div class="kpi-card sa-nav-trigger" data-sa-tab="backups" style="border-top-color:#059669; cursor:pointer;">
+                        <div class="kpi-label">Backup Status</div>
+                        <div class="kpi-value" id="saCardBackupStatus" style="font-size:1.15rem;">Successful</div>
+                        <div class="kpi-sub" id="saCardBackupSub">Latest Snapshot Verified</div>
+                    </div>
+                </div>
+
+                <!-- Dashboard Overview Tab: System Health Overview + Recent Administrative Activities -->
+                <div id="saTabDashboardView" style="display:flex; flex-direction:column; gap:16px;">
+                    <div class="sec-six-cards-grid">
+                        <div class="sec-workspace-card">
+                            <span class="clean-kicker">1. PLATFORM HEALTH</span>
+                            <h4 style="margin:4px 0 10px;">Infrastructure &amp; Service Telemetry</h4>
+                            <div id="saPlatformHealthList" style="display:grid; gap:6px; font-size:0.86rem;">Loading...</div>
+                        </div>
+                        <div class="sec-workspace-card">
+                            <span class="clean-kicker">2. SECURITY OVERVIEW</span>
+                            <h4 style="margin:4px 0 10px;">Threat &amp; Access Monitoring</h4>
+                            <div id="saSecurityOverviewList" style="display:grid; gap:6px; font-size:0.86rem;">Loading...</div>
+                        </div>
+                        <div class="sec-workspace-card">
+                            <span class="clean-kicker">3. BACKUP OVERVIEW</span>
+                            <h4 style="margin:4px 0 10px;">Database Snapshot &amp; Recovery</h4>
+                            <div id="saBackupOverviewList" style="display:grid; gap:6px; font-size:0.86rem;">Loading...</div>
+                            <button type="button" id="saQuickRunBackupBtn" class="btn" style="margin-top:10px; width:100%;">Run Verified Backup Now</button>
+                        </div>
+                    </div>
+
+                    <div class="sec-workspace-card">
+                        <div class="sec-module-topbar">
+                            <div>
+                                <span class="clean-kicker">4. ADMINISTRATIVE AUDIT TRAIL</span>
+                                <h3>Recent Administrative Activities</h3>
+                            </div>
+                            <button type="button" class="btn-outline sa-nav-trigger" data-sa-tab="audit-logs">Full Audit Logs</button>
+                        </div>
+                        <div id="saRecentAdminActivitiesTable">Loading administrative activities...</div>
+                    </div>
+                </div>
+
+                <!-- Dynamic Sub-View Container for Sidebar Items 2..12 -->
+                <div id="saSubModuleView" class="sec-workspace-card" style="display:none;">
+                    <div class="sec-module-topbar" style="flex-wrap:wrap; gap:10px;">
+                        <div>
+                            <span id="saSubKicker" class="clean-kicker">SUPER ADMIN OPERATIONS</span>
+                            <h3 id="saSubTitle">Module</h3>
+                            <p id="saSubDesc" style="font-size:0.84rem; color:var(--text-muted);"></p>
+                        </div>
+                        <button type="button" class="btn-outline sa-nav-trigger" data-sa-tab="dashboard">&larr; Back to Overview</button>
+                    </div>
+                    <div id="saSubActionMsg" class="alert-msg" style="margin-bottom:8px;"></div>
+                    <div id="saSubModuleBody"></div>
+                </div>
+            </div>
+
+
             <div id="mcSuperAdminUpgradeContainer" style="margin-bottom: 18px;">
                 <div class="sec-six-cards-grid" style="margin-bottom: 16px;">
                     <div class="kpi-card">
@@ -3975,6 +4085,407 @@
           document.addEventListener('DOMContentLoaded', loadSuperAdminOverview);
         } else {
           loadSuperAdminOverview();
+        }
+      })();
+    </script>
+
+
+    <script id="mcSuperAdminOpsController">
+      (function () {
+        let saData = null;
+
+        function renderSuperAdminSidebar() {
+          if (localStorage.getItem('mocusma_role') !== 'Super Admin') return;
+          const nav = document.getElementById('dynamicSidebarNav');
+          if (!nav) return;
+
+          const items = [
+            ['dashboard', 'Dashboard'],
+            ['users', 'User Management'],
+            ['roles', 'Role Management'],
+            ['permissions', 'Permission Management'],
+            ['leadership', 'Leadership Management'],
+            ['security', 'System Security'],
+            ['audit-logs', 'Audit Logs'],
+            ['backups', 'Backup & Recovery'],
+            ['monitoring', 'System Monitoring'],
+            ['maintenance', 'System Maintenance'],
+            ['configuration', 'System Configuration'],
+            ['notifications', 'Notifications']
+          ];
+
+          nav.innerHTML =
+            '<div class="sidebar-group-label">SUPER ADMIN OPERATIONS</div>' +
+            items.map(function (pair, idx) {
+              return '<button type="button" class="sidebar-link' + (idx === 0 ? ' active' : '') + ' sa-nav-trigger" data-sa-tab="' + pair[0] + '">' + pair[1] + '</button>';
+            }).join('') +
+            '<div class="sidebar-group-label">ADMINISTRATOR</div>' +
+            '<button type="button" class="sidebar-link" data-open-account-settings="1">Account Settings</button>' +
+            '<button type="button" class="sidebar-link" id="saSideLogoutBtn">Logout</button>';
+        }
+
+        function classifyAdminLog(row) {
+          const act = row.action || '';
+          let activity = act;
+          let target = 'System';
+          if (/created user|registered/i.test(act)) target = 'User account';
+          else if (/role|handover/i.test(act)) target = 'Member / Role';
+          else if (/permission/i.test(act)) target = 'System role';
+          else if (/backup/i.test(act)) target = 'Database';
+          else if (/setting|maintenance/i.test(act)) target = 'Platform config';
+          const result = /failed|denied|error/i.test(act) ? 'Flagged / Blocked' : 'Successful';
+          return {
+            time: new Date(row.created_at).toLocaleString(),
+            admin: row.actor_name || 'System',
+            activity: activity,
+            target: target,
+            result: result
+          };
+        }
+
+        function renderAdminActivitiesTable(rows) {
+          if (!rows || !rows.length) {
+            return '<p style="color:var(--text-muted);">No administrative activities recorded yet.</p>';
+          }
+          return '<table class="wf-mgmt-table">' +
+            '<thead><tr><th>Date &amp; Time</th><th>Administrator</th><th>Activity</th><th>Target</th><th>Result</th></tr></thead>' +
+            '<tbody>' +
+            rows.map(function (r) {
+              const c = classifyAdminLog(r);
+              return '<tr>' +
+                '<td>' + c.time + '</td>' +
+                '<td><strong>' + c.admin + '</strong></td>' +
+                '<td>' + c.activity + '</td>' +
+                '<td>' + c.target + '</td>' +
+                '<td><span class="wf-status-pill">' + c.result + '</span></td>' +
+              '</tr>';
+            }).join('') +
+            '</tbody></table>';
+        }
+
+        async function loadSuperAdminCommandCenter() {
+          const token = localStorage.getItem('mocusma_token');
+          const role = localStorage.getItem('mocusma_role');
+          if (!token || role !== 'Super Admin') return;
+
+          renderSuperAdminSidebar();
+          const name = localStorage.getItem('mocusma_name') || 'Super Admin';
+          const hdr = document.getElementById('saHeaderWelcome');
+          if (hdr) hdr.textContent = 'MoCUSMA Digital Platform ? ' + name + ' (Super Admin)';
+
+          try {
+            const res = await fetch('/api/admin/command-center', {
+              headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (!res.ok) return;
+            saData = await res.json();
+
+            const s = saData.summary;
+            document.getElementById('saCardTotalUsers').textContent = s.total_users;
+            document.getElementById('saCardActiveUsers').textContent = s.active_accounts;
+            document.getElementById('saCardPendingUsers').textContent = s.pending_accounts;
+            document.getElementById('saCardSuspendedUsers').textContent = s.suspended_accounts;
+            document.getElementById('saCardLeadership').textContent = s.active_leadership_roles;
+            document.getElementById('saCardSecurityAlerts').textContent = s.security_alerts;
+            document.getElementById('saCardSystemStatus').textContent = s.system_status;
+            document.getElementById('saCardBackupStatus').textContent = s.backup_status;
+            document.getElementById('saHdrNotifBadge').textContent = s.security_alerts;
+
+            const h = saData.platform_health;
+            document.getElementById('saPlatformHealthList').innerHTML =
+              '<div><strong>Backend Service:</strong> ' + h.backend_service + '</div>' +
+              '<div><strong>Database Connection:</strong> ' + h.database_connection + '</div>' +
+              '<div><strong>API Availability:</strong> ' + h.api_availability + '</div>' +
+              '<div><strong>File Storage:</strong> ' + h.file_storage + '</div>' +
+              '<div><strong>Error Monitoring:</strong> ' + h.error_monitoring + '</div>';
+
+            const sec = saData.security_overview;
+            document.getElementById('saSecurityOverviewList').innerHTML =
+              '<div><strong>Recent Failed Logins:</strong> ' + sec.failed_login_attempts + '</div>' +
+              '<div><strong>Suspicious Activities:</strong> ' + sec.suspicious_activities + '</div>' +
+              '<div><strong>Recent Permission Changes:</strong> ' + sec.recent_permission_changes + '</div>' +
+              '<div><strong>Active Security Alerts:</strong> ' + sec.active_alerts.length + '</div>';
+
+            const b = saData.backup_overview;
+            document.getElementById('saBackupOverviewList').innerHTML =
+              '<div><strong>Last Successful Backup:</strong> ' + (b.last_successful_backup ? new Date(b.last_successful_backup).toLocaleString() : 'None') + '</div>' +
+              '<div><strong>Backup Frequency:</strong> ' + b.backup_frequency + '</div>' +
+              '<div><strong>Storage Status:</strong> ' + b.storage_status + '</div>' +
+              '<div><strong>Last Verified Recovery Test:</strong> ' + (b.last_verified_recovery ? new Date(b.last_verified_recovery).toLocaleString() : 'Pending') + '</div>';
+
+            document.getElementById('saRecentAdminActivitiesTable').innerHTML = renderAdminActivitiesTable(saData.recent_activities.slice(0, 10));
+          } catch (err) {
+            console.error('Super Admin Command Center load error:', err);
+          }
+        }
+
+        function openSuperAdminTab(tab) {
+          document.querySelectorAll('#dynamicSidebarNav .sidebar-link').forEach(function (el) {
+            el.classList.toggle('active', el.getAttribute('data-sa-tab') === tab);
+          });
+
+          const dashView = document.getElementById('saTabDashboardView');
+          const subView = document.getElementById('saSubModuleView');
+          const subTitle = document.getElementById('saSubTitle');
+          const subDesc = document.getElementById('saSubDesc');
+          const subBody = document.getElementById('saSubModuleBody');
+          const actionMsg = document.getElementById('saSubActionMsg');
+          if (actionMsg) actionMsg.textContent = '';
+
+          if (tab === 'dashboard' || !saData) {
+            if (dashView) dashView.style.display = 'flex';
+            if (subView) subView.style.display = 'none';
+            return;
+          }
+
+          if (dashView) dashView.style.display = 'none';
+          if (subView) subView.style.display = 'block';
+
+          if (tab === 'users') {
+            subTitle.textContent = 'User Account Management';
+            subDesc.textContent = 'Create, activate, suspend, or deactivate platform user accounts according to approved procedures.';
+            subBody.innerHTML =
+              '<form id="saCreateUserForm" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:16px;">' +
+                '<input type="text" id="saNewUserName" placeholder="Full Name *" required>' +
+                '<input type="email" id="saNewUserEmail" placeholder="Email Address *" required>' +
+                '<input type="text" id="saNewUserUsername" placeholder="Username (optional)">' +
+                '<select id="saNewUserRole">' +
+                  '<option value="Member">Member</option><option value="President">President</option><option value="Vice President">Vice President</option>' +
+                  '<option value="General Secretary">General Secretary</option><option value="Treasurer">Treasurer</option><option value="Minister">Minister</option>' +
+                  '<option value="Welfare">Welfare</option><option value="Audit Committee">Audit Committee</option>' +
+                '</select>' +
+                '<input type="password" id="saNewUserPass" placeholder="Initial Password *" required>' +
+                '<button type="submit" class="btn">+ Create Account</button>' +
+              '</form>' +
+              '<table class="wf-mgmt-table"><thead><tr><th>ID</th><th>User</th><th>Username</th><th>Role</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
+              saData.users.map(function (u) {
+                return '<tr>' +
+                  '<td><strong>' + (u.membership_number || '-') + '</strong></td>' +
+                  '<td><strong>' + u.full_name + '</strong><br><small>' + u.email + '</small></td>' +
+                  '<td>' + (u.username ? '@' + u.username : '-') + '</td>' +
+                  '<td><span class="feat-cat-pill">' + u.role + '</span></td>' +
+                  '<td><span class="wf-status-pill">' + (u.status || 'Active') + '</span></td>' +
+                  '<td style="display:flex; gap:6px;">' +
+                    '<button type="button" class="btn-outline sa-user-status-btn" data-id="' + u.id + '" data-role="' + u.role + '" data-status="Active" style="padding:4px 8px; min-height:32px; font-size:0.78rem;">Activate</button>' +
+                    '<button type="button" class="btn-outline sa-user-status-btn" data-id="' + u.id + '" data-role="' + u.role + '" data-status="Suspended" style="padding:4px 8px; min-height:32px; font-size:0.78rem;">Suspend</button>' +
+                  '</td></tr>';
+              }).join('') + '</tbody></table>';
+          } else if (tab === 'roles' || tab === 'leadership') {
+            subTitle.textContent = tab === 'roles' ? 'Role Management' : 'Leadership Term & Handover Management';
+            subDesc.textContent = 'Assign authorized constitutional roles or execute term handovers while preserving historical records.';
+            const roleList = ['Super Admin', 'President', 'Vice President', 'General Secretary', 'Treasurer', 'Minister', 'Welfare', 'Audit Committee', 'Member'];
+            subBody.innerHTML =
+              '<table class="wf-mgmt-table"><thead><tr><th>Account</th><th>Current Role</th><th>Assign New Role</th><th>Action</th></tr></thead><tbody>' +
+              saData.users.map(function (u) {
+                return '<tr>' +
+                  '<td><strong>' + u.full_name + '</strong> (' + u.email + ')</td>' +
+                  '<td><span class="feat-cat-pill">' + u.role + '</span></td>' +
+                  '<td><select class="sa-inline-role-sel">' + roleList.map(function (r) { return '<option value="' + r + '"' + (r === u.role ? ' selected' : '') + '>' + r + '</option>'; }).join('') + '</select></td>' +
+                  '<td style="display:flex; gap:6px;">' +
+                    '<button type="button" class="btn sa-inline-role-save" data-id="' + u.id + '" style="padding:4px 10px; min-height:32px; font-size:0.78rem;">Assign Role</button>' +
+                    (u.role !== 'Member' && u.role !== 'Super Admin' ? '<button type="button" class="btn-outline sa-inline-end-term" data-id="' + u.id + '" style="padding:4px 10px; min-height:32px; font-size:0.78rem;">End Term</button>' : '') +
+                  '</td></tr>';
+              }).join('') + '</tbody></table>';
+          } else if (tab === 'permissions') {
+            subTitle.textContent = 'Role Permission Configuration';
+            subDesc.textContent = 'Configure what each constitutional role can view, access, and perform.';
+            subBody.innerHTML =
+              '<table class="wf-mgmt-table"><thead><tr><th>Role</th><th>Members</th><th>Events</th><th>Finance</th><th>Audit</th><th>Welfare</th><th>Budgets</th><th>Delegate</th><th>Save</th></tr></thead><tbody>' +
+              saData.permissions.map(function (p) {
+                const chk = function (key, val) { return '<input type="checkbox" data-perm="' + key + '"' + (val ? ' checked' : '') + ' style="width:auto;">'; };
+                return '<tr data-perm-role="' + p.role_name + '">' +
+                  '<td><strong>' + p.role_name + '</strong></td>' +
+                  '<td>' + chk('can_view_members', p.can_view_members) + '</td>' +
+                  '<td>' + chk('can_manage_events', p.can_manage_events) + '</td>' +
+                  '<td>' + chk('can_manage_finance', p.can_manage_finance) + '</td>' +
+                  '<td>' + chk('can_audit_finance', p.can_audit_finance) + '</td>' +
+                  '<td>' + chk('can_manage_welfare', p.can_manage_welfare) + '</td>' +
+                  '<td>' + chk('can_approve_budgets', p.can_approve_budgets) + '</td>' +
+                  '<td>' + chk('can_delegate_duties', p.can_delegate_duties) + '</td>' +
+                  '<td><button type="button" class="btn sa-save-perm-btn" data-role="' + p.role_name + '" style="padding:4px 10px; min-height:32px; font-size:0.78rem;">Save</button></td>' +
+                '</tr>';
+              }).join('') + '</tbody></table>';
+          } else if (tab === 'security' || tab === 'notifications') {
+            subTitle.textContent = tab === 'security' ? 'System Security & Protection' : 'System Alerts & Notifications';
+            subDesc.textContent = 'Monitor failed logins, suspicious events, and unacknowledged security alerts.';
+            const alerts = saData.security_overview.active_alerts || [];
+            subBody.innerHTML = alerts.length
+              ? alerts.map(function (a) { return '<div class="user-row"><strong>' + a.actor_name + '</strong>: ' + a.action + ' <small>(' + new Date(a.created_at).toLocaleString() + ')</small></div>'; }).join('')
+              : '<p style="color:var(--text-muted);">No active security alerts requiring attention. All security checks passed.</p>';
+          } else if (tab === 'audit-logs') {
+            subTitle.textContent = 'Administrative & System Audit Logs';
+            subDesc.textContent = 'Immutable chronological record of administrative actions, role changes, and system operations.';
+            subBody.innerHTML = renderAdminActivitiesTable(saData.recent_activities);
+          } else if (tab === 'backups') {
+            subTitle.textContent = 'Backup & Recovery Management';
+            subDesc.textContent = 'Create verified PostgreSQL snapshots and review recovery verification history.';
+            subBody.innerHTML =
+              '<button type="button" id="saTabRunBackupBtn" class="btn" style="margin-bottom:14px;">+ Trigger Verified Database Backup</button>' +
+              '<table class="wf-mgmt-table"><thead><tr><th>Backup Ref</th><th>Type</th><th>Storage</th><th>Recovery Verified</th><th>Initiated By</th><th>Timestamp</th></tr></thead><tbody>' +
+              saData.backups.map(function (b) {
+                return '<tr><td><strong>' + b.backup_ref + '</strong></td><td>' + b.backup_type + '</td><td>' + b.storage_target + '</td><td><span class="wf-status-pill">' + (b.recovery_verified ? 'Verified' : 'Pending') + '</span></td><td>' + b.initiated_by + '</td><td>' + new Date(b.created_at).toLocaleString() + '</td></tr>';
+              }).join('') + '</tbody></table>';
+          } else if (tab === 'monitoring') {
+            subTitle.textContent = 'System Monitoring & Availability';
+            subDesc.textContent = 'Live platform performance, API health, and database latency diagnostics.';
+            const h = saData.platform_health;
+            subBody.innerHTML =
+              '<div class="user-row"><strong>Backend Runtime:</strong> ' + h.backend_service + '</div>' +
+              '<div class="user-row"><strong>Database Connection:</strong> ' + h.database_connection + '</div>' +
+              '<div class="user-row"><strong>API Availability:</strong> ' + h.api_availability + '</div>' +
+              '<div class="user-row"><strong>File Storage:</strong> ' + h.file_storage + '</div>' +
+              '<div class="user-row"><strong>Error Monitoring:</strong> ' + h.error_monitoring + '</div>';
+          } else if (tab === 'maintenance') {
+            subTitle.textContent = 'System Maintenance & Technical Updates';
+            subDesc.textContent = 'Record platform software updates and maintenance releases.';
+            subBody.innerHTML =
+              '<form id="saMaintenanceForm" style="display:grid; grid-template-columns:140px 1fr 1fr auto; gap:8px; margin-bottom:14px;">' +
+                '<input type="text" id="saMaintVer" value="v2.4.1" required>' +
+                '<input type="text" id="saMaintTitle" placeholder="Update Title *" required>' +
+                '<input type="text" id="saMaintNotes" placeholder="Technical release notes">' +
+                '<button type="submit" class="btn">Log Update</button>' +
+              '</form>' +
+              (saData.updates.length
+                ? saData.updates.map(function (u) { return '<div class="user-row"><strong>' + u.version + ' &mdash; ' + u.title + '</strong>: ' + (u.notes || '') + ' <small>(' + u.published_by + ')</small></div>'; }).join('')
+                : '<p style="color:var(--text-muted);">No technical updates logged yet.</p>');
+          } else if (tab === 'configuration') {
+            subTitle.textContent = 'System Technical Configuration';
+            subDesc.textContent = 'Approved technical parameters (Public registration, password policy, backup schedule, maintenance mode).';
+            const keys = Object.keys(saData.settings || {});
+            subBody.innerHTML = keys.map(function (k) {
+              return '<div class="user-row"><strong>' + k + ':</strong> ' + saData.settings[k] + '</div>';
+            }).join('');
+          }
+        }
+
+        document.addEventListener('click', async function (e) {
+          const tabBtn = e.target.closest('.sa-nav-trigger');
+          if (tabBtn && localStorage.getItem('mocusma_role') === 'Super Admin') {
+            openSuperAdminTab(tabBtn.getAttribute('data-sa-tab'));
+            document.getElementById('mocusmaSidebar')?.classList.remove('open');
+            return;
+          }
+
+          if (e.target.id === 'saSideLogoutBtn') {
+            document.getElementById('btnLogout')?.click();
+            return;
+          }
+
+          if (e.target.id === 'saQuickRunBackupBtn' || e.target.id === 'saTabRunBackupBtn') {
+            const token = localStorage.getItem('mocusma_token');
+            const res = await fetch('/api/admin/backups/run', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+              body: JSON.stringify({ backup_type: 'Manual Full Snapshot' })
+            });
+            const data = await res.json();
+            const msg = document.getElementById('saSubActionMsg');
+            if (msg) { msg.style.color = '#10b981'; msg.textContent = data.message || 'Backup completed.'; }
+            await loadSuperAdminCommandCenter();
+            if (e.target.id === 'saTabRunBackupBtn') openSuperAdminTab('backups');
+            return;
+          }
+
+          const statusBtn = e.target.closest('.sa-user-status-btn');
+          if (statusBtn) {
+            const token = localStorage.getItem('mocusma_token');
+            const res = await fetch('/api/admin/users/' + statusBtn.getAttribute('data-id') + '/assign-role', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+              body: JSON.stringify({ role: statusBtn.getAttribute('data-role'), status: statusBtn.getAttribute('data-status') })
+            });
+            const data = await res.json();
+            await loadSuperAdminCommandCenter();
+            openSuperAdminTab('users');
+            const msg = document.getElementById('saSubActionMsg');
+            if (msg) { msg.style.color = res.ok ? '#10b981' : '#ef4444'; msg.textContent = data.message || data.error; }
+            return;
+          }
+
+          const roleSaveBtn = e.target.closest('.sa-inline-role-save, .sa-inline-end-term');
+          if (roleSaveBtn) {
+            const row = roleSaveBtn.closest('tr');
+            const nextRole = roleSaveBtn.classList.contains('sa-inline-end-term') ? 'Member' : row.querySelector('.sa-inline-role-sel').value;
+            const token = localStorage.getItem('mocusma_token');
+            const res = await fetch('/api/admin/users/' + roleSaveBtn.getAttribute('data-id') + '/assign-role', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+              body: JSON.stringify({ role: nextRole })
+            });
+            const data = await res.json();
+            await loadSuperAdminCommandCenter();
+            openSuperAdminTab('roles');
+            const msg = document.getElementById('saSubActionMsg');
+            if (msg) { msg.style.color = res.ok ? '#10b981' : '#ef4444'; msg.textContent = data.message || data.error; }
+            return;
+          }
+
+          const permSaveBtn = e.target.closest('.sa-save-perm-btn');
+          if (permSaveBtn) {
+            const row = permSaveBtn.closest('tr');
+            const payload = {};
+            row.querySelectorAll('input[data-perm]').forEach(function (cb) {
+              payload[cb.getAttribute('data-perm')] = cb.checked;
+            });
+            const token = localStorage.getItem('mocusma_token');
+            const res = await fetch('/api/admin/permissions/' + encodeURIComponent(permSaveBtn.getAttribute('data-role')), {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+              body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            const msg = document.getElementById('saSubActionMsg');
+            if (msg) { msg.style.color = res.ok ? '#10b981' : '#ef4444'; msg.textContent = data.message || data.error; }
+            await loadSuperAdminCommandCenter();
+          }
+        });
+
+        document.addEventListener('submit', async function (e) {
+          if (e.target && e.target.id === 'saCreateUserForm') {
+            e.preventDefault();
+            const token = localStorage.getItem('mocusma_token');
+            const res = await fetch('/api/admin/users/create', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+              body: JSON.stringify({
+                full_name: document.getElementById('saNewUserName').value.trim(),
+                email: document.getElementById('saNewUserEmail').value.trim(),
+                username: document.getElementById('saNewUserUsername').value.trim(),
+                role: document.getElementById('saNewUserRole').value,
+                password: document.getElementById('saNewUserPass').value
+              })
+            });
+            const data = await res.json();
+            await loadSuperAdminCommandCenter();
+            openSuperAdminTab('users');
+            const msg = document.getElementById('saSubActionMsg');
+            if (msg) { msg.style.color = res.ok ? '#10b981' : '#ef4444'; msg.textContent = data.message || data.error; }
+          }
+
+          if (e.target && e.target.id === 'saMaintenanceForm') {
+            e.preventDefault();
+            const token = localStorage.getItem('mocusma_token');
+            const res = await fetch('/api/admin/system-updates', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+              body: JSON.stringify({
+                version: document.getElementById('saMaintVer').value.trim(),
+                title: document.getElementById('saMaintTitle').value.trim(),
+                notes: document.getElementById('saMaintNotes').value.trim()
+              })
+            });
+            const data = await res.json();
+            await loadSuperAdminCommandCenter();
+            openSuperAdminTab('maintenance');
+            const msg = document.getElementById('saSubActionMsg');
+            if (msg) { msg.style.color = res.ok ? '#10b981' : '#ef4444'; msg.textContent = data.message || data.error; }
+          }
+        });
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', loadSuperAdminCommandCenter);
+        } else {
+          loadSuperAdminCommandCenter();
         }
       })();
     </script>

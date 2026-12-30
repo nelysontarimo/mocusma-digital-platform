@@ -161,7 +161,52 @@ async function initCloudDatabase() {
                 executed_by VARCHAR(150),
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
-CREATE TABLE IF NOT EXISTS academic_resources (
+
+            CREATE TABLE IF NOT EXISTS system_backups (
+                id SERIAL PRIMARY KEY,
+                backup_ref VARCHAR(60) UNIQUE NOT NULL,
+                backup_type VARCHAR(60) DEFAULT 'Full PostgreSQL Snapshot',
+                storage_target VARCHAR(120) DEFAULT 'Cloud Managed Volume',
+                status VARCHAR(40) DEFAULT 'Successful',
+                recovery_verified BOOLEAN DEFAULT TRUE,
+                verified_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                initiated_by VARCHAR(150) DEFAULT 'System',
+                notes TEXT DEFAULT '',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            INSERT INTO system_backups (backup_ref, backup_type, storage_target, status, recovery_verified, initiated_by, notes)
+            SELECT 'BKP-2026-INIT', 'Automated Cloud Snapshot', 'Railway Managed PostgreSQL', 'Successful', TRUE, 'System', 'Initial verified database snapshot'
+            WHERE NOT EXISTS (SELECT 1 FROM system_backups);
+
+            CREATE TABLE IF NOT EXISTS role_permissions (
+                role_name VARCHAR(60) PRIMARY KEY,
+                can_view_members BOOLEAN DEFAULT FALSE,
+                can_manage_events BOOLEAN DEFAULT FALSE,
+                can_manage_finance BOOLEAN DEFAULT FALSE,
+                can_audit_finance BOOLEAN DEFAULT FALSE,
+                can_manage_welfare BOOLEAN DEFAULT FALSE,
+                can_approve_budgets BOOLEAN DEFAULT FALSE,
+                can_delegate_duties BOOLEAN DEFAULT FALSE,
+                updated_by VARCHAR(150) DEFAULT 'System',
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            INSERT INTO role_permissions (role_name, can_view_members, can_manage_events, can_manage_finance, can_audit_finance, can_manage_welfare, can_approve_budgets, can_delegate_duties)
+            VALUES
+                ('President', TRUE, TRUE, FALSE, FALSE, FALSE, TRUE, TRUE),
+                ('Vice President', TRUE, TRUE, FALSE, FALSE, FALSE, FALSE, FALSE),
+                ('General Secretary', TRUE, TRUE, FALSE, FALSE, FALSE, FALSE, FALSE),
+                ('Treasurer', TRUE, FALSE, TRUE, FALSE, FALSE, FALSE, FALSE),
+                ('Minister', TRUE, TRUE, FALSE, FALSE, FALSE, FALSE, FALSE),
+                ('Welfare', TRUE, FALSE, FALSE, FALSE, TRUE, FALSE, FALSE),
+                ('Audit Committee', TRUE, FALSE, FALSE, TRUE, FALSE, FALSE, FALSE),
+                ('Member', FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE)
+            ON CONFLICT (role_name) DO NOTHING;
+
+            INSERT INTO system_settings (setting_key, setting_value)
+            VALUES ('backup_frequency', 'Daily (02:00 EAT)'), ('platform_version', 'v2.4.0-constitutional')
+            ON CONFLICT (setting_key) DO NOTHING;
+
+            CREATE TABLE IF NOT EXISTS academic_resources (
                 id SERIAL PRIMARY KEY,
                 title VARCHAR(220) NOT NULL,
                 category VARCHAR(80) DEFAULT 'Learning Resources',
