@@ -307,6 +307,43 @@ CREATE TABLE IF NOT EXISTS academic_resources (
                 recorded_by VARCHAR(150),
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
+            
+            CREATE TABLE IF NOT EXISTS delegated_responsibilities (
+                id SERIAL PRIMARY KEY,
+                delegation_ref VARCHAR(60) UNIQUE NOT NULL,
+                title VARCHAR(220) NOT NULL,
+                category VARCHAR(80) DEFAULT 'Presidential Support',
+                department VARCHAR(120) DEFAULT 'Executive',
+                instructions TEXT NOT NULL,
+                priority VARCHAR(40) DEFAULT 'Normal',
+                due_date VARCHAR(40) DEFAULT '',
+                can_approve_on_behalf BOOLEAN DEFAULT FALSE,
+                can_view_restricted_presidential BOOLEAN DEFAULT FALSE,
+                delegated_by VARCHAR(150) NOT NULL,
+                assigned_to_email VARCHAR(150) DEFAULT '',
+                status VARCHAR(50) DEFAULT 'Pending Action',
+                progress_notes TEXT DEFAULT '',
+                completed_at TIMESTAMP,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS vp_progress_reports (
+                id SERIAL PRIMARY KEY,
+                report_ref VARCHAR(60) UNIQUE NOT NULL,
+                delegation_ref VARCHAR(60) DEFAULT '',
+                title VARCHAR(220) NOT NULL,
+                summary TEXT NOT NULL,
+                outcomes TEXT DEFAULT '',
+                recommendations TEXT DEFAULT '',
+                submitted_by VARCHAR(150) NOT NULL,
+                president_review_status VARCHAR(50) DEFAULT 'Submitted to President',
+                president_remarks TEXT DEFAULT '',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            INSERT INTO delegated_responsibilities (delegation_ref, title, category, department, instructions, priority, due_date, can_approve_on_behalf, can_view_restricted_presidential, delegated_by, status)
+            SELECT 'DEL-2026-001', 'Coordinate Inter-Departmental Semester Action Plans', 'Presidential Support', 'Academic & Welfare Ministries', 'Review semester activity timelines with Ministers and compile consolidated readiness notes for Presidential review.', 'High', '2026-12-31', FALSE, FALSE, 'President Office', 'Pending Action'
+            WHERE NOT EXISTS (SELECT 1 FROM delegated_responsibilities);
+
             CREATE TABLE IF NOT EXISTS presidential_decisions (
                 id SERIAL PRIMARY KEY,
                 decision_ref VARCHAR(60) UNIQUE NOT NULL,

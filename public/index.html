@@ -712,7 +712,94 @@
                     </div>
                 </section>
 
-                <section id="presidentWorkspace" class="sec-panel-shell" style="display: none; margin-bottom: 24px;">
+                
+            <!-- VICE PRESIDENT DASHBOARD -->
+            <section id="vicePresidentWorkspace" class="sec-panel-shell" style="display:none; margin-bottom:24px;">
+                <div class="sec-welcome-header">
+                    <div class="sec-welcome-brand">
+                        <img src="/images/mocusma-logo.png" alt="MoCUSMA Logo" class="sec-header-logo" onerror="this.style.display='none'">
+                        <div>
+                            <span class="sec-role-pill">CONSTITUTIONAL LEADERSHIP &bull; VICE PRESIDENT DASHBOARD</span>
+                            <h2 id="vpWelcomeTitle">Welcome, Vice President</h2>
+                            <p>Assisting the President &amp; Managing Formally Delegated Responsibilities Within Constitutional Permissions</p>
+                        </div>
+                    </div>
+                    <div class="sec-header-actions" style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="btn-outline vp-nav-jump" data-vp-view="notifications">Notifications (<span id="vpNotifCount">0</span>)</button>
+                        <button type="button" id="vpQuickProfileBtn" class="btn-outline">Account Settings</button>
+                    </div>
+                </div>
+
+                <!-- 4 Core Summary Cards -->
+                <div class="sec-six-cards-grid">
+                    <div class="kpi-card vp-nav-jump" data-vp-view="delegated" style="cursor:pointer;">
+                        <div class="kpi-label">Assigned Responsibilities</div>
+                        <div class="kpi-value" id="vpCardAssigned">0</div>
+                        <div class="kpi-sub">Formally Delegated Duties &rarr;</div>
+                    </div>
+                    <div class="kpi-card vp-nav-jump" data-vp-view="tasks" style="border-top-color:#eab308; cursor:pointer;">
+                        <div class="kpi-label">Pending Tasks</div>
+                        <div class="kpi-value" id="vpCardPending">0</div>
+                        <div class="kpi-sub">Awaiting Action &rarr;</div>
+                    </div>
+                    <div class="kpi-card vp-nav-jump" data-vp-view="tasks" style="border-top-color:#10b981; cursor:pointer;">
+                        <div class="kpi-label">Completed Tasks</div>
+                        <div class="kpi-value" id="vpCardCompleted">0</div>
+                        <div class="kpi-sub">Completed Duties &rarr;</div>
+                    </div>
+                    <div class="kpi-card vp-nav-jump" data-vp-view="presidential-support" style="border-top-color:#2563eb; cursor:pointer;">
+                        <div class="kpi-label">Pending Matters</div>
+                        <div class="kpi-value" id="vpCardMatters">0</div>
+                        <div class="kpi-sub">Follow-Up &amp; Support &rarr;</div>
+                    </div>
+                </div>
+
+                <!-- Overview View -->
+                <div id="vpOverviewSection" style="display:flex; flex-direction:column; gap:18px;">
+                    <div class="sec-workspace-card">
+                        <div class="sec-module-topbar">
+                            <div>
+                                <span class="clean-kicker">DELEGATED MANDATE</span>
+                                <h3>Assigned &amp; Delegated Responsibilities</h3>
+                            </div>
+                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                <button type="button" id="btnVpOpenNewReport" class="btn">+ Submit Progress Report</button>
+                                <button type="button" class="btn-outline vp-nav-jump" data-vp-view="presidential-support">Presidential Support</button>
+                            </div>
+                        </div>
+                        <div id="vpOverviewDelegationsTable">Loading delegated responsibilities...</div>
+                    </div>
+
+                    <div class="sec-workspace-card">
+                        <div class="sec-module-topbar">
+                            <div>
+                                <span class="clean-kicker">REPORTING &amp; OUTCOMES</span>
+                                <h3>Recent Progress Reports Submitted to President</h3>
+                            </div>
+                            <button type="button" class="btn-outline vp-nav-jump" data-vp-view="reports">All Reports</button>
+                        </div>
+                        <div id="vpOverviewReportsTable">Loading progress reports...</div>
+                    </div>
+                </div>
+
+                <!-- Submodule View -->
+                <div id="vpSubmoduleCard" class="sec-workspace-card" style="display:none;">
+                    <div class="sec-module-topbar">
+                        <div>
+                            <span id="vpSubKicker" class="clean-kicker">VICE PRESIDENT DESK</span>
+                            <h3 id="vpSubTitle">Module</h3>
+                            <p id="vpSubSubtitle" style="font-size:0.84rem; color:var(--text-muted);"></p>
+                        </div>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <button type="button" id="btnVpBackOverview" class="btn-outline">&larr; Dashboard Overview</button>
+                            <button type="button" id="btnVpPrimaryAction" class="btn">+ Submit Progress Report</button>
+                        </div>
+                    </div>
+                    <div id="vpSubmoduleContent"></div>
+                </div>
+            </section>
+
+            <section id="presidentWorkspace" class="sec-panel-shell" style="display: none; margin-bottom: 24px;">
                     <div class="sec-welcome-header">
                         <div class="sec-welcome-brand">
                             <img src="/images/mocusma-logo.png" alt="MoCUSMA Logo" class="sec-header-logo">
@@ -3078,6 +3165,130 @@
         }
       })();
     </script>
+
+    <!-- VICE PRESIDENT MODALS -->
+    <div id="vpTaskActionModal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>Manage Delegated Responsibility</h3>
+                <button type="button" class="close-btn" data-close="vpTaskActionModal">&times;</button>
+            </div>
+            <div id="vpTaskDetailSummary" style="margin-bottom:12px;"></div>
+            <form id="vpTaskUpdateForm">
+                <input type="hidden" id="vpTaskEditId">
+                <div class="form-group">
+                    <label for="vpTaskStatus">Progress Status *</label>
+                    <select id="vpTaskStatus" required>
+                        <option value="Pending Action">Pending Action</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Follow-Up Required">Follow-Up Required</option>
+                        <option value="Completed">Completed</option>
+                    </select>
+                </div>
+                <div class="form-group" id="vpApproveBehalfGroup" style="display:none;">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                        <input type="checkbox" id="vpApproveOnBehalfCheck" style="width:auto;">
+                        <span>Record Formal Approval on Behalf of President (Authorized)</span>
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label for="vpTaskNotes">Progress &amp; Action Notes *</label>
+                    <textarea id="vpTaskNotes" rows="3" placeholder="Document actions taken, findings, or follow-up needed..." required></textarea>
+                </div>
+                <button type="submit" class="btn" style="width:100%;">Save Progress Update</button>
+                <div id="vpTaskMsg" class="alert-msg"></div>
+            </form>
+        </div>
+    </div>
+
+    <div id="vpReportModal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>Submit Progress Report to President</h3>
+                <button type="button" class="close-btn" data-close="vpReportModal">&times;</button>
+            </div>
+            <form id="vpReportForm">
+                <div class="form-group">
+                    <label for="vpRepDelegationRef">Related Delegation Reference (Optional)</label>
+                    <input type="text" id="vpRepDelegationRef" placeholder="e.g. DEL-2026-001">
+                </div>
+                <div class="form-group">
+                    <label for="vpRepTitle">Report Title *</label>
+                    <input type="text" id="vpRepTitle" placeholder="e.g. Semester Action Plan Coordination Update" required>
+                </div>
+                <div class="form-group">
+                    <label for="vpRepSummary">Progress Summary *</label>
+                    <textarea id="vpRepSummary" rows="3" placeholder="Summarize execution progress on delegated duties..." required></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="vpRepOutcomes">Key Outcomes</label>
+                    <textarea id="vpRepOutcomes" rows="2" placeholder="Completed milestones or agreements reached..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="vpRepRecommendations">Recommendations for Presidential Attention</label>
+                    <textarea id="vpRepRecommendations" rows="2" placeholder="Any matters requiring presidential decision..."></textarea>
+                </div>
+                <button type="submit" class="btn" style="width:100%;">Submit Report to President</button>
+                <div id="vpRepMsg" class="alert-msg"></div>
+            </form>
+        </div>
+    </div>
+
+    <div id="presDelegateVpModal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>Delegate Responsibility to Vice President</h3>
+                <button type="button" class="close-btn" data-close="presDelegateVpModal">&times;</button>
+            </div>
+            <form id="presDelegateVpForm">
+                <div class="form-group">
+                    <label for="delVpTitle">Responsibility Title *</label>
+                    <input type="text" id="delVpTitle" placeholder="e.g. Represent Presidency at Departmental Review" required>
+                </div>
+                <div class="form-row-two-col">
+                    <div class="form-group">
+                        <label for="delVpCategory">Category *</label>
+                        <select id="delVpCategory">
+                            <option value="Presidential Support">Presidential Support</option>
+                            <option value="Delegated Duty">Delegated Duty</option>
+                            <option value="Committee Follow-Up">Committee Follow-Up</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="delVpPriority">Priority *</label>
+                        <select id="delVpPriority">
+                            <option value="Normal">Normal</option>
+                            <option value="High">High</option>
+                            <option value="Urgent">Urgent</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="delVpDueDate">Target Completion Date</label>
+                    <input type="date" id="delVpDueDate">
+                </div>
+                <div class="form-group">
+                    <label for="delVpInstructions">Scope &amp; Constitutional Instructions *</label>
+                    <textarea id="delVpInstructions" rows="3" placeholder="Specify exact mandate, reporting expectations, and boundaries..." required></textarea>
+                </div>
+                <div class="form-group">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:500;">
+                        <input type="checkbox" id="delVpCanApprove" style="width:auto;">
+                        <span>Grant explicit authority to approve this specific matter on behalf of President</span>
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:500;">
+                        <input type="checkbox" id="delVpCanViewRestricted" style="width:auto;">
+                        <span>Authorize view of related restricted presidential records</span>
+                    </label>
+                </div>
+                <button type="submit" class="btn" style="width:100%;">Issue Formal Delegation</button>
+                <div id="delVpMsg" class="alert-msg"></div>
+            </form>
+        </div>
+    </div>
+
 </body>
 </html>
 

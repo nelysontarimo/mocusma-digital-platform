@@ -8600,3 +8600,322 @@ document.addEventListener('DOMContentLoaded', () => {
         topBtn.classList.toggle('visible', window.scrollY > 320);
     }, { passive: true });
 })();
+
+
+
+// =========================================================================
+// VICE PRESIDENT DASHBOARD CONTROLLER (RBAC-BOUNDED DELEGATED OVERSIGHT)
+// =========================================================================
+(function initVicePresidentWorkspace() {
+    let vpState = { delegations: [], reports: [], notifications: [], authorized_presidential_records: [] };
+
+    function renderVpSidebar() {
+        const nav = document.getElementById('dynamicSidebarNav');
+        if (!nav) return;
+        nav.innerHTML = `
+            <div class="sidebar-group-label">VICE PRESIDENT OFFICE</div>
+            <button type="button" class="sidebar-link active" data-vp-view="dashboard">Dashboard</button>
+            <button type="button" class="sidebar-link" data-vp-view="presidential-support">Presidential Support</button>
+            <button type="button" class="sidebar-link" data-vp-view="delegated">Delegated Responsibilities</button>
+            <button type="button" class="sidebar-link" data-vp-view="tasks">Task Management</button>
+            <button type="button" class="sidebar-link" data-vp-view="reports">Reports</button>
+            <div class="sidebar-group-label">ACCOUNT &amp; ALERTS</div>
+            <button type="button" class="sidebar-link" data-vp-view="notifications">Notifications</button>
+            <button type="button" class="sidebar-link" id="vpSideAccountBtn">Account Settings</button>
+            <button type="button" class="sidebar-link" id="vpSideLogoutBtn">Logout</button>
+        `;
+    }
+
+    function renderDelegationsTable(list) {
+        if (!list || list.length === 0) {
+            return '<p style="color:var(--text-muted); padding:10px 0;">No formally delegated responsibilities assigned yet.</p>';
+        }
+        return `
+            <table class="wf-mgmt-table">
+                <thead>
+                    <tr>
+                        <th>Ref</th>
+                        <th>Responsibility</th>
+                        <th>Category</th>
+                        <th>Priority</th>
+                        <th>Authority Scope</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${list.map(d => `
+                        <tr>
+                            <td><strong>${d.delegation_ref}</strong></td>
+                            <td>
+                                <strong>${d.title}</strong><br>
+                                <small style="color:var(--text-muted);">${d.instructions}</small>
+                            </td>
+                            <td>${d.category}</td>
+                            <td><span class="feat-cat-pill">${d.priority}</span></td>
+                            <td>
+                                ${d.can_approve_on_behalf ? '<span class="wf-status-pill">Approval Authorized</span>' : '<span style="font-size:0.78rem; color:var(--text-muted);">Execution &amp; Reporting Only</span>'}
+                            </td>
+                            <td><span class="wf-status-pill">${d.status}</span></td>
+                            <td>
+                                <button type="button" class="btn-outline open-vp-task-btn" data-id="${d.id}" style="padding:5px 10px; min-height:34px; font-size:0.8rem;">Update / Manage</button>
+                            </td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        `;
+    }
+
+    function renderReportsTable(reports) {
+        if (!reports || reports.length === 0) {
+            return '<p style="color:var(--text-muted); padding:10px 0;">No progress reports submitted yet.</p>';
+        }
+        return `
+            <table class="wf-mgmt-table">
+                <thead>
+                    <tr>
+                        <th>Report Ref</th>
+                        <th>Title</th>
+                        <th>Delegation Ref</th>
+                        <th>Summary</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${reports.map(r => `
+                        <tr>
+                            <td><strong>${r.report_ref}</strong></td>
+                            <td><strong>${r.title}</strong></td>
+                            <td>${r.delegation_ref || 'General Support'}</td>
+                            <td>${r.summary}</td>
+                            <td><span class="wf-status-pill">${r.president_review_status}</span></td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        `;
+    }
+
+    async function loadVicePresidentDashboard() {
+        const token = localStorage.getItem('mocusma_token');
+        const role = localStorage.getItem('mocusma_role');
+        if (!token || role !== 'Vice President') return;
+
+        // Hide other role workspaces & show Vice President workspace cleanly
+        ['memberWorkspace', 'presidentWorkspace', 'auditDeskWorkspace', 'ministerWorkspace', 'treasurerWorkspace', 'generalSecretaryWorkspace', 'welfareWorkspaceSection', 'roleMatrixSection'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.style.display = 'none';
+        });
+        const vpSec = document.getElementById('vicePresidentWorkspace');
+        if (vpSec) vpSec.style.display = 'flex';
+
+        const vpName = localStorage.getItem('mocusma_name') || 'Vice President';
+        const titleEl = document.getElementById('vpWelcomeTitle');
+        if (titleEl) titleEl.textContent = 'Welcome, ' + vpName;
+
+        renderVpSidebar();
+
+        try {
+            const res = await fetch('/api/vp/dashboard', {
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            vpState = data;
+
+            document.getElementById('vpCardAssigned').textContent = data.summary.assigned_responsibilities;
+            document.getElementById('vpCardPending').textContent = data.summary.pending_tasks;
+            document.getElementById('vpCardCompleted').textContent = data.summary.completed_tasks;
+            document.getElementById('vpCardMatters').textContent = data.summary.pending_matters;
+            document.getElementById('vpNotifCount').textContent = (data.notifications || []).length;
+
+            document.getElementById('vpOverviewDelegationsTable').innerHTML = renderDelegationsTable(data.delegations);
+            document.getElementById('vpOverviewReportsTable').innerHTML = renderReportsTable(data.reports);
+        } catch (err) {
+            console.error('VP Dashboard load error:', err);
+        }
+    }
+
+    function openVpView(view) {
+        const overview = document.getElementById('vpOverviewSection');
+        const subCard = document.getElementById('vpSubmoduleCard');
+        const subTitle = document.getElementById('vpSubTitle');
+        const subSub = document.getElementById('vpSubSubtitle');
+        const subBody = document.getElementById('vpSubmoduleContent');
+
+        document.querySelectorAll('#dynamicSidebarNav .sidebar-link').forEach(btn => {
+            btn.classList.toggle('active', btn.getAttribute('data-vp-view') === view);
+        });
+
+        if (view === 'dashboard') {
+            if (overview) overview.style.display = 'flex';
+            if (subCard) subCard.style.display = 'none';
+            return;
+        }
+
+        if (overview) overview.style.display = 'none';
+        if (subCard) subCard.style.display = 'block';
+
+        if (view === 'presidential-support') {
+            subTitle.textContent = 'Presidential Support';
+            subSub.textContent = 'Assisting the President on assigned executive matters and authorized records.';
+            const supportList = vpState.delegations.filter(d => d.category === 'Presidential Support');
+            const authRecs = vpState.authorized_presidential_records || [];
+            subBody.innerHTML = `
+                <h4 style="margin-bottom:10px;">Assigned Presidential Support Duties</h4>
+                ${renderDelegationsTable(supportList)}
+                <h4 style="margin:20px 0 10px;">Authorized Presidential Records</h4>
+                ${authRecs.length > 0
+                    ? authRecs.map(r => `<div class="user-row"><strong>${r.decision_ref}: ${r.request_title}</strong> &mdash; <span class="wf-status-pill">${r.decision}</span><br><small>${r.comments}</small></div>`).join('')
+                    : '<p style="color:var(--text-muted);">Restricted presidential records remain protected unless explicitly authorized by the President for a delegated duty.</p>'}
+            `;
+        } else if (view === 'delegated') {
+            subTitle.textContent = 'Delegated Responsibilities';
+            subSub.textContent = 'All duties formally assigned by the President within constitutional boundaries.';
+            subBody.innerHTML = renderDelegationsTable(vpState.delegations);
+        } else if (view === 'tasks') {
+            subTitle.textContent = 'Task Management';
+            subSub.textContent = 'Monitor progress of pending, active, and completed delegated responsibilities.';
+            subBody.innerHTML = renderDelegationsTable(vpState.delegations);
+        } else if (view === 'reports') {
+            subTitle.textContent = 'Progress & Outcome Reports';
+            subSub.textContent = 'Submit and track formal reports communicated to the President.';
+            subBody.innerHTML = renderReportsTable(vpState.reports);
+        } else if (view === 'notifications') {
+            subTitle.textContent = 'Official System Notifications';
+            subSub.textContent = 'Notifications regarding new presidential delegations and system updates.';
+            subBody.innerHTML = (vpState.notifications || []).length
+                ? vpState.notifications.map(n => `<div class="user-row">${n.message} <small style="color:var(--text-muted);">(${new Date(n.created_at).toLocaleDateString()})</small></div>`).join('')
+                : '<p style="color:var(--text-muted);">No new notifications.</p>';
+        }
+    }
+
+    document.addEventListener('click', (e) => {
+        const viewBtn = e.target.closest('[data-vp-view]');
+        if (viewBtn && localStorage.getItem('mocusma_role') === 'Vice President') {
+            openVpView(viewBtn.getAttribute('data-vp-view'));
+            document.getElementById('mocusmaSidebar')?.classList.remove('open');
+        }
+
+        if (e.target.id === 'btnVpBackOverview') openVpView('dashboard');
+
+        if (e.target.id === 'btnVpOpenNewReport' || e.target.id === 'btnVpPrimaryAction') {
+            document.getElementById('vpReportModal').style.display = 'flex';
+        }
+
+        if (e.target.id === 'vpQuickProfileBtn' || e.target.id === 'vpSideAccountBtn') {
+            document.getElementById('btnOpenProfile')?.click();
+        }
+
+        if (e.target.id === 'vpSideLogoutBtn') {
+            document.getElementById('btnLogout')?.click();
+        }
+
+        const taskBtn = e.target.closest('.open-vp-task-btn');
+        if (taskBtn) {
+            const id = Number(taskBtn.getAttribute('data-id'));
+            const item = vpState.delegations.find(d => d.id === id);
+            if (item) {
+                document.getElementById('vpTaskEditId').value = item.id;
+                document.getElementById('vpTaskStatus').value = item.status;
+                document.getElementById('vpTaskNotes').value = item.progress_notes || '';
+                document.getElementById('vpTaskDetailSummary').innerHTML = `
+                    <strong>${item.delegation_ref}: ${item.title}</strong>
+                    <p style="font-size:0.85rem; color:var(--text-muted); margin-top:4px;">${item.instructions}</p>
+                `;
+                const authGrp = document.getElementById('vpApproveBehalfGroup');
+                if (authGrp) authGrp.style.display = item.can_approve_on_behalf ? 'block' : 'none';
+                document.getElementById('vpTaskActionModal').style.display = 'flex';
+            }
+        }
+    });
+
+    document.getElementById('vpTaskUpdateForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('vpTaskEditId').value;
+        const msg = document.getElementById('vpTaskMsg');
+        const token = localStorage.getItem('mocusma_token');
+        const res = await fetch('/api/vp/delegations/' + id, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({
+                status: document.getElementById('vpTaskStatus').value,
+                progress_notes: document.getElementById('vpTaskNotes').value.trim(),
+                approve_on_behalf: document.getElementById('vpApproveOnBehalfCheck')?.checked || false
+            })
+        });
+        const data = await res.json();
+        msg.style.color = res.ok ? '#10b981' : '#ef4444';
+        msg.innerText = res.ok ? 'Delegated responsibility updated successfully!' : (data.error || 'Update failed.');
+        if (res.ok) {
+            setTimeout(() => {
+                document.getElementById('vpTaskActionModal').style.display = 'none';
+                msg.innerText = '';
+                loadVicePresidentDashboard();
+            }, 700);
+        }
+    });
+
+    document.getElementById('vpReportForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById('vpRepMsg');
+        const token = localStorage.getItem('mocusma_token');
+        const res = await fetch('/api/vp/reports', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({
+                delegation_ref: document.getElementById('vpRepDelegationRef').value.trim(),
+                title: document.getElementById('vpRepTitle').value.trim(),
+                summary: document.getElementById('vpRepSummary').value.trim(),
+                outcomes: document.getElementById('vpRepOutcomes').value.trim(),
+                recommendations: document.getElementById('vpRepRecommendations').value.trim()
+            })
+        });
+        const data = await res.json();
+        msg.style.color = res.ok ? '#10b981' : '#ef4444';
+        msg.innerText = res.ok ? 'Progress report submitted to President (' + data.report_ref + ')!' : (data.error || 'Failed to submit report.');
+        if (res.ok) {
+            document.getElementById('vpReportForm').reset();
+            setTimeout(() => {
+                document.getElementById('vpReportModal').style.display = 'none';
+                msg.innerText = '';
+                loadVicePresidentDashboard();
+            }, 800);
+        }
+    });
+
+    document.getElementById('presDelegateVpForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById('delVpMsg');
+        const token = localStorage.getItem('mocusma_token');
+        const res = await fetch('/api/vp/delegate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({
+                title: document.getElementById('delVpTitle').value.trim(),
+                category: document.getElementById('delVpCategory').value,
+                priority: document.getElementById('delVpPriority').value,
+                due_date: document.getElementById('delVpDueDate').value,
+                instructions: document.getElementById('delVpInstructions').value.trim(),
+                can_approve_on_behalf: document.getElementById('delVpCanApprove').checked,
+                can_view_restricted_presidential: document.getElementById('delVpCanViewRestricted').checked
+            })
+        });
+        const data = await res.json();
+        msg.style.color = res.ok ? '#10b981' : '#ef4444';
+        msg.innerText = res.ok ? 'Delegation issued (' + data.delegation_ref + ')!' : (data.error || 'Failed to delegate.');
+        if (res.ok) {
+            document.getElementById('presDelegateVpForm').reset();
+            setTimeout(() => {
+                document.getElementById('presDelegateVpModal').style.display = 'none';
+                msg.innerText = '';
+            }, 800);
+        }
+    });
+
+    // Trigger Vice President workspace automatically whenever logged in as Vice President
+    if (localStorage.getItem('mocusma_token') && localStorage.getItem('mocusma_role') === 'Vice President') {
+        setTimeout(loadVicePresidentDashboard, 120);
+    }
+})();

@@ -2140,6 +2140,136 @@ router.put('/member/notifications/:id/read', authenticateToken, async (req, res)
 
 
 
+
+// =========================================================================
+// VICE PRESIDENT DASHBOARD & FORMAL PRESIDENTIAL DELEGATION ENDPOINTS
+// =========================================================================
+router.get('/vp/dashboard', authenticateToken, authorizeRoles('Vice President', 'President', 'Super Admin'), async (req, res) => {
+    try {
+        const [delegationsRes, reportsRes, notifsRes, decisionsRes] = await Promise.all([
+            pool.query('SELECT * FROM delegated_responsibilities ORDER BY created_at DESC'),
+            pool.query('SELECT * FROM vp_progress_reports ORDER BY created_at DESC'),
+            pool.query('SELECT * FROM notifications WHERE user_id = $1 OR user_id IS NULL ORDER BY created_at DESC LIMIT 20', [req.user.id]),
+            pool.query('SELECT * FROM presidential_decisions ORDER BY created_at DESC LIMIT 15')
+        ]);
+
+        const delegations = delegationsRes.rows;
+        const authorizedPresidentialRecords = delegations.some(d => d.can_view_restricted_presidential)
+            ? decisionsRes.rows
+            : [];
+
+        const summary = {
+            assigned_responsibilities: delegations.length,
+            pending_tasks: delegations.filter(d => d.status === 'Pending Action' || d.status === 'In Progress').length,
+            completed_tasks: delegations.filter(d => d.status === 'Completed').length,
+            pending_matters: delegations.filter(d => d.status === 'Follow-Up Required' || d.priority === 'High' && d.status !== 'Completed').length
+        };
+
+        res.json({
+            summary,
+            delegations,
+            reports: reportsRes.rows,
+            notifications: notifsRes.rows,
+            authorized_presidential_records: authorizedPresidentialRecords
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// President or Super Admin formally delegates a responsibility to Vice President
+router.post('/vp/delegate', authenticateToken, authorizeRoles('President', 'Super Admin'), async (req, res) => {
+    try {
+        const { title, category, department, instructions, priority, due_date, can_approve_on_behalf, can_view_restricted_presidential, assigned_to_email } = req.body;
+        if (!title || !instructions) {
+            return res.status(400).json({ error: 'Responsibility title and instructions are required.' });
+        }
+        const ref = 'DEL-2026-' + Date.now().toString().slice(-5);
+        const result = await pool.query(
+            `INSERT INTO delegated_responsibilities
+            (delegation_ref, title, category, department, instructions, priority, due_date, can_approve_on_behalf, can_view_restricted_presidential, delegated_by, assigned_to_email, status)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'Pending Action') RETURNING *`,
+            [
+                ref,
+                title.trim(),
+                (category || 'Presidential Support').trim(),
+                (department || 'Executive').trim(),
+                instructions.trim(),
+                (priority || 'Normal').trim(),
+                (due_date || '').trim(),
+                Boolean(can_approve_on_behalf),
+                Boolean(can_view_restricted_presidential),
+                req.user.full_name || req.user.role,
+                (assigned_to_email || '').trim().toLowerCase()
+            ]
+        );
+        await logAudit(req.user.id, req.user.full_name, `Delegated responsibility ${ref} (${title.trim()}) to Vice President`);
+        res.status(201).json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Vice President updates progress/status of an assigned responsibility (strictly within granted permissions)
+router.patch('/vp/delegations/:id', authenticateToken, authorizeRoles('Vice President', 'President', 'Super Admin'), async (req, res) => {
+    try {
+        const { status, progress_notes, approve_on_behalf } = req.body;
+        const existing = await pool.query('SELECT * FROM delegated_responsibilities WHERE id = $1', [req.params.id]);
+        if (existing.rows.length === 0) {
+            return res.status(404).json({ error: 'Delegated responsibility not found.' });
+        }
+        const item = existing.rows[0];
+
+        if (approve_on_behalf && !item.can_approve_on_behalf && req.user.role === 'Vice President') {
+            return res.status(403).json({ error: 'Access Denied: Formal presidential approval authority was not granted for this duty.' });
+        }
+
+        const nextStatus = status || item.status;
+        const nextNotes = progress_notes !== undefined ? progress_notes : item.progress_notes;
+        const completedAt = nextStatus === 'Completed' ? new Date() : item.completed_at;
+
+        const updated = await pool.query(
+            `UPDATE delegated_responsibilities
+             SET status = $1, progress_notes = $2, completed_at = $3, updated_at = CURRENT_TIMESTAMP
+             WHERE id = $4 RETURNING *`,
+            [nextStatus, nextNotes, completedAt, req.params.id]
+        );
+
+        await logAudit(req.user.id, req.user.full_name, `VP updated delegated duty ${item.delegation_ref} to status: ${nextStatus}`);
+        res.json(updated.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Vice President submits formal progress/outcome report to President
+router.post('/vp/reports', authenticateToken, authorizeRoles('Vice President', 'President', 'Super Admin'), async (req, res) => {
+    try {
+        const { delegation_ref, title, summary, outcomes, recommendations } = req.body;
+        if (!title || !summary) {
+            return res.status(400).json({ error: 'Report title and progress summary are required.' });
+        }
+        const ref = 'VPR-2026-' + Date.now().toString().slice(-5);
+        const result = await pool.query(
+            `INSERT INTO vp_progress_reports (report_ref, delegation_ref, title, summary, outcomes, recommendations, submitted_by)
+             VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+            [
+                ref,
+                (delegation_ref || '').trim(),
+                title.trim(),
+                summary.trim(),
+                (outcomes || '').trim(),
+                (recommendations || '').trim(),
+                req.user.full_name || 'Vice President'
+            ]
+        );
+        await logAudit(req.user.id, req.user.full_name, `Submitted Vice President progress report ${ref}: ${title.trim()}`);
+        res.status(201).json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
 module.exports = router;
 
 
