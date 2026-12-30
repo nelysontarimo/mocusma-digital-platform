@@ -823,7 +823,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const res = await fetch('/api/register-owner', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ full_name: document.getElementById('ownerName').value, email: document.getElementById('ownerEmail').value, password: document.getElementById('ownerPassword').value, auth_code: document.getElementById('ownerAuthCode').value })
+            body: JSON.stringify({ full_name: document.getElementById('ownerName').value, email: document.getElementById('ownerEmail').value,
+                gender: document.getElementById('regGender')?.value || '',
+                phone_number: document.getElementById('regPhone')?.value.trim() || '', password: document.getElementById('ownerPassword').value, auth_code: document.getElementById('ownerAuthCode').value })
         });
         const data = await res.json();
         msg.style.color = res.ok ? '#10b981' : '#ef4444';
