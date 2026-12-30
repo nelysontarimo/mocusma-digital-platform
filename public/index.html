@@ -584,6 +584,89 @@
                                 <p class="c-info-text">Moshi Co-operative University (MoCU)</p>
                                 <small>Sokoine Road, P.O.BOX 474, Moshi, Kilimanjaro, Tanzania</small>
                             </div>
+<div class="contact-form-panel">
+                                <div class="contact-panel-head">
+                                    <h3>Send Us a Message</h3>
+                                    <p>Complete the form below and your inquiry will be routed directly to the MoCUSMA Secretariat.</p>
+                                </div>
+
+                                <form id="publicContactForm" class="mocusma-contact-form">
+                                    <div class="form-row-two-col">
+                                        <div class="form-group">
+                                            <label for="contactFullName">Full Name *</label>
+                                            <input type="text" id="contactFullName" placeholder="e.g. Amina Juma" required>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="contactEmail">Email Address *</label>
+                                            <input type="email" id="contactEmail" placeholder="e.g. amina@student.mocu.ac.tz" required>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-row-two-col">
+                                        <div class="form-group">
+                                            <label for="contactPhone">Phone Number</label>
+                                            <input type="tel" id="contactPhone" placeholder="e.g. +255 7XX XXX XXX">
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="contactSubject">Subject *</label>
+                                            <input type="text" id="contactSubject" placeholder="e.g. Membership Inquiry" required>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label for="contactMessage">Message *</label>
+                                        <textarea id="contactMessage" rows="4" placeholder="Write your message, question, or feedback here..." required></textarea>
+                                    </div>
+
+                                    <button type="submit" id="btnSendContactMsg" class="btn contact-submit-btn">Send Message →</button>
+                                    <div id="publicContactMsg" class="alert-msg"></div>
+                                </form>
+                            </div>
+
+                            <!-- Right Column: Responsive Location Map -->
+                            <div class="contact-map-panel">
+                                <div class="contact-panel-head">
+                                    <h3>Our Campus Location</h3>
+                                    <p>Moshi Co-operative University (MoCU), Moshi, Kilimanjaro</p>
+                                </div>
+                                <div class="responsive-map-frame">
+                                    <div id="mcCampusPhotoSlider" class="mc-rtl-slider" style="width:100%; height:100%; min-height:320px; margin:0; border:none; border-radius:0;" aria-label="MoCUSMA Campus Showcase">
+                                        <div class="mc-rtl-track" id="mcCampusSliderTrack">
+                                            <div class="mc-rtl-slide">
+                                                <img src="/images/mocusma-logo.png" alt="MoCUSMA Official Emblem" onerror="this.style.display='none'">
+                                                <div class="mc-rtl-caption">
+                                                    <strong>MoCUSMA Digital Platform</strong>
+                                                    <span>Moshi Co-operative University (MoCU) &bull; Moshi, Kilimanjaro</span>
+                                                </div>
+                                            </div>
+                                            <div class="mc-rtl-slide mc-slide-emerald">
+                                                <img src="/images/mocusma-logo.png.jpeg" alt="Health Records & Information Technology" onerror="this.style.display='none'">
+                                                <div class="mc-rtl-caption">
+                                                    <strong>Health Records &amp; Information Technology</strong>
+                                                    <span>Academic Excellence, Research &amp; Student Innovation</span>
+                                                </div>
+                                            </div>
+                                            <div class="mc-rtl-slide mc-slide-gold">
+                                                <img src="/images/icon-512.svg" alt="Students Welfare & Governance" onerror="this.style.display='none'">
+                                                <div class="mc-rtl-caption">
+                                                    <strong>Students Welfare &amp; Constitutional Governance</strong>
+                                                    <span>Transparency, Accountability &amp; Student Support</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="mc-rtl-dots" id="mcCampusSliderDots">
+                                            <button type="button" class="mc-rtl-dot active" data-slide="0" aria-label="Slide 1"></button>
+                                            <button type="button" class="mc-rtl-dot" data-slide="1" aria-label="Slide 2"></button>
+                                            <button type="button" class="mc-rtl-dot" data-slide="2" aria-label="Slide 3"></button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="map-footer-note">
+                                    <span>Moshi Co-operative University • Kilimanjaro, Tanzania</span>
+                                    <a href="https://openstreetmap.org" target="_blank" rel="noopener" style="color:var(--emerald-bright); font-weight:700; text-decoration:none;">Open Map ↗</a>
+                                </div>
+                            </div>
+                        </div>
 
                     </section>
 
