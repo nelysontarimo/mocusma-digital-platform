@@ -379,6 +379,38 @@ async function initCloudDatabase() {
             VALUES ('backup_frequency', 'Daily (02:00 EAT)'), ('platform_version', 'v2.4.0-constitutional')
             ON CONFLICT (setting_key) DO NOTHING;
 
+            
+            ALTER TABLE IF EXISTS system_backups
+                ADD COLUMN IF NOT EXISTS backup_size VARCHAR(60) DEFAULT '0 KB',
+                ADD COLUMN IF NOT EXISTS checksum_sha256 VARCHAR(128) DEFAULT '',
+                ADD COLUMN IF NOT EXISTS is_encrypted BOOLEAN DEFAULT TRUE,
+                ADD COLUMN IF NOT EXISTS verification_status VARCHAR(60) DEFAULT 'Unverified (Test Pending)';
+
+            UPDATE system_backups
+            SET verification_status = CASE WHEN recovery_verified THEN 'Verified (Recovery Tested)' ELSE 'Unverified (Test Pending)' END
+            WHERE verification_status IS NULL OR verification_status = '';
+
+            CREATE TABLE IF NOT EXISTS recovery_operations (
+                id SERIAL PRIMARY KEY,
+                recovery_ref VARCHAR(60) UNIQUE NOT NULL,
+                backup_ref VARCHAR(60) NOT NULL,
+                problem_identified TEXT NOT NULL,
+                notified_personnel VARCHAR(200) NOT NULL,
+                approved_procedure_ref VARCHAR(120) NOT NULL,
+                db_verified BOOLEAN DEFAULT TRUE,
+                app_verified BOOLEAN DEFAULT TRUE,
+                outcome_status VARCHAR(50) DEFAULT 'Completed & Verified',
+                notes TEXT DEFAULT '',
+                executed_by VARCHAR(150) NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+
+            INSERT INTO system_settings (setting_key, setting_value)
+            VALUES
+                ('backup_encryption', 'AES-256 Encrypted'),
+                ('backup_storage_location', 'Offsite Encrypted Cloud Vault (Railway + Secondary Archive)')
+            ON CONFLICT (setting_key) DO NOTHING;
+
             CREATE TABLE IF NOT EXISTS academic_resources (
                 id SERIAL PRIMARY KEY,
                 title VARCHAR(220) NOT NULL,
