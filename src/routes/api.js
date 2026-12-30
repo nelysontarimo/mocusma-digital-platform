@@ -3191,7 +3191,7 @@ router.get('/admin/audit-logs-directory', authenticateToken, authorizeRoles('Sup
 });
 
 // Explicitly block any attempt to modify or delete protected audit logs
-router.all('/admin/audit-logs-directory/*', authenticateToken, async (req, res) => {
+router.use('/admin/audit-logs-directory', authenticateToken, async (req, res, next) => {
     if (req.method === 'PUT' || req.method === 'PATCH' || req.method === 'DELETE') {
         await logAudit(req.user.id, req.user.full_name, 'Attempted unauthorized mutation on immutable audit_logs', {
             module: 'Audit Logs',
@@ -3201,7 +3201,7 @@ router.all('/admin/audit-logs-directory/*', authenticateToken, async (req, res) 
         });
         return res.status(403).json({ error: 'Security Policy: Audit logs are strictly immutable and read-only.' });
     }
-    res.status(405).json({ error: 'Method not allowed.' });
+    next();
 });
 
 
