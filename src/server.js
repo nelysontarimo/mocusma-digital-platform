@@ -30,11 +30,15 @@ app.use(express.json({ limit: '1mb' }));
 async function initCloudDatabase() {
     try {
         try {
+            try {
             const schemaPath = path.join(__dirname, '../database/schema.sql');
             if (fs.existsSync(schemaPath)) {
                 const sql = fs.readFileSync(schemaPath, 'utf8');
                 await pool.query(sql);
             }
+        } catch (e) {
+            console.log('[BASE SCHEMA NOTE]', e.message);
+        }
         } catch (schemaErr) {
             console.log('[BASE SCHEMA SKIPPED]', schemaErr.message);
         }
