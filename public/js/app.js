@@ -8329,7 +8329,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (viewKey === 'contact') {
             box.innerHTML = `
                 <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
-                    <div class="ng-panel"><h4>Official MoCUSMA Secretariat</h4><p style="font-size:0.85rem; color:var(--text-muted); margin-top:6px;">Email: info@mocusma.ac.tz<br>Location: Moshi Co-operative University (MoCU), Moshi, Tanzania</p></div>
+                    <div class="ng-panel"><h4>Official MoCUSMA Secretariat</h4><p style="font-size:0.85rem; color:var(--text-muted); margin-top:6px;">Email: mocusma@mocu.ac.tz<br>Location: Moshi Co-operative University (MoCU), Moshi, Tanzania</p></div>
                     <div class="ng-panel"><h4>Students Welfare Desk</h4><p style="font-size:0.85rem; color:var(--text-muted); margin-top:6px;">Confidential Support: Use the in-platform <strong>Submit Welfare Request</strong> form for private academic or social support.</p></div>
                 </div>
             `;
