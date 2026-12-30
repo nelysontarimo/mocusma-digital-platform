@@ -1782,7 +1782,23 @@
                 <div class="form-group">
                     <label for="confirmNewPassword">Confirm New Password *</label>
                     <input type="password" id="confirmNewPassword" placeholder="Re-enter new password to confirm" autocomplete="new-password" required>
-                </div>
+                
+            <div id="mcAccountSettingsBox" style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-color, #dce2e6);">
+                <span class="clean-kicker">ACCOUNT SETTINGS</span>
+                <h4 style="margin: 4px 0 6px;">Set or Change Login Username</h4>
+                <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 10px;">
+                    Set a custom username to sign in with either your <strong>Username</strong> or your <strong>Email Address</strong>.
+                </p>
+                <form id="mcAccountUsernameForm">
+                    <div class="form-group">
+                        <label for="mcAccountUsernameInput">Preferred Username *</label>
+                        <input type="text" id="mcAccountUsernameInput" placeholder="e.g. elias.tarimo" minlength="3" maxlength="30" required>
+                    </div>
+                    <button type="submit" class="btn" style="width: 100%;">Save Username</button>
+                    <div id="mcAccountUsernameMsg" class="alert-msg"></div>
+                </form>
+            </div>
+        </div>
 
                 <!-- Pre-Update Confirmation Step -->
                 <div id="passConfirmBox" style="display:none; background:rgba(15,61,46,0.35); border:1px solid var(--emerald); border-radius:12px; padding:12px; margin-bottom:12px;">
