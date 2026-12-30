@@ -4378,40 +4378,164 @@
             };
             window.renderSaUserDirectory();
           } else if (tab === 'roles' || tab === 'leadership') {
-            subTitle.textContent = tab === 'roles' ? 'Role Management' : 'Leadership Term & Handover Management';
-            subDesc.textContent = 'Assign authorized constitutional roles or execute term handovers while preserving historical records.';
-            const roleList = ['Super Admin', 'President', 'Vice President', 'General Secretary', 'Treasurer', 'Minister', 'Welfare', 'Audit Committee', 'Member'];
-            subBody.innerHTML =
-              '<table class="wf-mgmt-table"><thead><tr><th>Account</th><th>Current Role</th><th>Assign New Role</th><th>Action</th></tr></thead><tbody>' +
-              saData.users.map(function (u) {
-                return '<tr>' +
-                  '<td><strong>' + u.full_name + '</strong> (' + u.email + ')</td>' +
-                  '<td><span class="feat-cat-pill">' + u.role + '</span></td>' +
-                  '<td><select class="sa-inline-role-sel">' + roleList.map(function (r) { return '<option value="' + r + '"' + (r === u.role ? ' selected' : '') + '>' + r + '</option>'; }).join('') + '</select></td>' +
-                  '<td style="display:flex; gap:6px;">' +
-                    '<button type="button" class="btn sa-inline-role-save" data-id="' + u.id + '" style="padding:4px 10px; min-height:32px; font-size:0.78rem;">Assign Role</button>' +
-                    (u.role !== 'Member' && u.role !== 'Super Admin' ? '<button type="button" class="btn-outline sa-inline-end-term" data-id="' + u.id + '" style="padding:4px 10px; min-height:32px; font-size:0.78rem;">End Term</button>' : '') +
-                  '</td></tr>';
-              }).join('') + '</tbody></table>';
+            subTitle.textContent = tab === 'roles' ? 'Role Management ? Constitutional Roles & Terms' : 'Leadership Management ? Term Assignments & Handovers';
+            subDesc.textContent = 'Manage all 9 approved MoCUSMA roles, leadership validity periods, role status, and authorised role assignments/revocations.';
+            subBody.innerHTML = '<p style="color:var(--text-muted);">Loading constitutional roles and assignments...</p>';
+
+            fetch('/api/admin/system-roles', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('mocusma_token') } })
+              .then(function (r) { return r.json(); })
+              .then(function (roleData) {
+                const roles = roleData.roles || [];
+                const perms = roleData.permissions || [];
+                const users = roleData.users || [];
+
+                const permSummaryFor = function (roleKey) {
+                  const p = perms.find(function (x) { return x.role_name === roleKey; });
+                  if (!p) return 'Standard RBAC Scope';
+                  return [
+                    'Dashboard: ' + (p.perm_dashboard || 'Yes'),
+                    'Membership: ' + (p.perm_membership || 'No'),
+                    'Finance: ' + (p.perm_finance || 'No'),
+                    'Dept: ' + (p.perm_department || 'No'),
+                    'Welfare: ' + (p.perm_welfare || 'No'),
+                    'Audit: ' + (p.perm_audit || 'No')
+                  ].join(' | ');
+                };
+
+                subBody.innerHTML =
+                  '<h4 style="margin-bottom:10px;">1. Approved MoCUSMA Roles Directory (9 Constitutional Roles)</h4>' +
+                  '<div style="overflow-x:auto; margin-bottom:22px;">' +
+                    '<table class="wf-mgmt-table">' +
+                      '<thead><tr>' +
+                        '<th>Role Name</th>' +
+                        '<th>Role Description</th>' +
+                        '<th>Assigned Users</th>' +
+                        '<th>Available Permissions</th>' +
+                        '<th>Role Status</th>' +
+                        '<th>Leadership Term / Validity</th>' +
+                        '<th>Configure</th>' +
+                      '</tr></thead>' +
+                      '<tbody>' +
+                      roles.map(function (r) {
+                        const assigned = users.filter(function (u) { return u.role === r.role_key; });
+                        const assignedNames = assigned.length
+                          ? assigned.map(function (u) { return u.full_name; }).join(', ')
+                          : 'Unassigned';
+                        return '<tr data-sys-role="' + r.role_key + '">' +
+                          '<td><strong>' + r.display_name + '</strong></td>' +
+                          '<td style="max-width:240px; font-size:0.83rem;">' + r.description + '</td>' +
+                          '<td><strong>' + assigned.length + '</strong><br><small style="color:var(--text-muted);">' + assignedNames + '</small></td>' +
+                          '<td style="max-width:250px; font-size:0.8rem; color:var(--text-muted);">' + permSummaryFor(r.role_key) + '</td>' +
+                          '<td><select class="sa-sysrole-status" style="min-height:34px; padding:4px 8px;">' +
+                            '<option value="Active"' + (r.role_status === 'Active' ? ' selected' : '') + '>Active</option>' +
+                            '<option value="Inactive"' + (r.role_status === 'Inactive' ? ' selected' : '') + '>Inactive</option>' +
+                          '</select></td>' +
+                          '<td><input type="text" class="sa-sysrole-term" value="' + (r.term_period || '') + '" style="min-height:34px; min-width:170px;"></td>' +
+                          '<td><button type="button" class="btn sa-save-sysrole-btn" data-role-key="' + r.role_key + '" style="padding:4px 10px; min-height:32px; font-size:0.78rem;">Save</button></td>' +
+                        '</tr>';
+                      }).join('') +
+                      '</tbody>' +
+                    '</table>' +
+                  '</div>' +
+                  '<h4 style="margin-bottom:10px;">2. Assign or Revoke User Roles (According to Approved Authority)</h4>' +
+                  '<div style="overflow-x:auto;">' +
+                    '<table class="wf-mgmt-table">' +
+                      '<thead><tr><th>Account Holder</th><th>Current Role</th><th>Select Role (9 Approved)</th><th>Actions</th></tr></thead>' +
+                      '<tbody>' +
+                      users.map(function (u) {
+                        const opts = roles.map(function (r) {
+                          return '<option value="' + r.role_key + '"' + (u.role === r.role_key ? ' selected' : '') + '>' + r.display_name + '</option>';
+                        }).join('');
+                        return '<tr>' +
+                          '<td><strong>' + u.full_name + '</strong><br><small style="color:var(--text-muted);">' + u.email + '</small></td>' +
+                          '<td><span class="feat-cat-pill">' + u.role + '</span></td>' +
+                          '<td><select class="sa-inline-role-sel" style="min-height:34px;">' + opts + '</select></td>' +
+                          '<td style="display:flex; gap:6px; flex-wrap:wrap;">' +
+                            '<button type="button" class="btn sa-inline-role-save" data-id="' + u.id + '" style="padding:4px 10px; min-height:32px; font-size:0.78rem;">Assign Role</button>' +
+                            (u.role !== 'Member' && u.role !== 'Super Admin'
+                              ? '<button type="button" class="btn-outline sa-inline-end-term" data-id="' + u.id + '" style="padding:4px 10px; min-height:32px; font-size:0.78rem;">Revoke / End Term</button>'
+                              : '') +
+                          '</td>' +
+                        '</tr>';
+                      }).join('') +
+                      '</tbody>' +
+                    '</table>' +
+                  '</div>';
+              });
           } else if (tab === 'permissions') {
-            subTitle.textContent = 'Role Permission Configuration';
-            subDesc.textContent = 'Configure what each constitutional role can view, access, and perform.';
-            subBody.innerHTML =
-              '<table class="wf-mgmt-table"><thead><tr><th>Role</th><th>Members</th><th>Events</th><th>Finance</th><th>Audit</th><th>Welfare</th><th>Budgets</th><th>Delegate</th><th>Save</th></tr></thead><tbody>' +
-              saData.permissions.map(function (p) {
-                const chk = function (key, val) { return '<input type="checkbox" data-perm="' + key + '"' + (val ? ' checked' : '') + ' style="width:auto;">'; };
-                return '<tr data-perm-role="' + p.role_name + '">' +
-                  '<td><strong>' + p.role_name + '</strong></td>' +
-                  '<td>' + chk('can_view_members', p.can_view_members) + '</td>' +
-                  '<td>' + chk('can_manage_events', p.can_manage_events) + '</td>' +
-                  '<td>' + chk('can_manage_finance', p.can_manage_finance) + '</td>' +
-                  '<td>' + chk('can_audit_finance', p.can_audit_finance) + '</td>' +
-                  '<td>' + chk('can_manage_welfare', p.can_manage_welfare) + '</td>' +
-                  '<td>' + chk('can_approve_budgets', p.can_approve_budgets) + '</td>' +
-                  '<td>' + chk('can_delegate_duties', p.can_delegate_duties) + '</td>' +
-                  '<td><button type="button" class="btn sa-save-perm-btn" data-role="' + p.role_name + '" style="padding:4px 10px; min-height:32px; font-size:0.78rem;">Save</button></td>' +
-                '</tr>';
-              }).join('') + '</tbody></table>';
+            subTitle.textContent = 'Permission Management ? Role-Based Access Control (RBAC)';
+            subDesc.textContent = 'Configure module-level permissions per constitutional role (approved governance baseline).';
+            subBody.innerHTML = '<p style="color:var(--text-muted);">Loading RBAC permission matrix...</p>';
+
+            fetch('/api/admin/system-roles', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('mocusma_token') } })
+              .then(function (r) { return r.json(); })
+              .then(function (roleData) {
+                const roles = roleData.roles || [];
+                const perms = roleData.permissions || [];
+                const accessChoices = [
+                  'No',
+                  'Yes',
+                  'Own profile',
+                  'Own requests',
+                  'Own department',
+                  'Own department requests',
+                  'Approved information',
+                  'Delegated scope',
+                  'Manage registry',
+                  'Manage assigned functions',
+                  'Audit & verification',
+                  'Manage audit oversight',
+                  'Authorised oversight',
+                  'Technical account administration',
+                  'System monitoring only',
+                  'Technical configuration',
+                  'Technical privacy protection',
+                  'Audit log review'
+                ];
+
+                const buildSelect = function (field, currentVal) {
+                  const list = accessChoices.includes(currentVal) ? accessChoices : [currentVal].concat(accessChoices);
+                  return '<select data-rbac-field="' + field + '" style="min-height:32px; padding:3px 6px; font-size:0.78rem;">' +
+                    list.map(function (opt) {
+                      return '<option value="' + opt + '"' + (opt === currentVal ? ' selected' : '') + '>' + opt + '</option>';
+                    }).join('') +
+                  '</select>';
+                };
+
+                subBody.innerHTML =
+                  '<div style="background:rgba(37,99,235,0.08); border-left:4px solid #2563eb; padding:10px 14px; border-radius:8px; margin-bottom:14px; font-size:0.84rem;">' +
+                    '<strong>RBAC Governance Notice:</strong> Every permission modification is logged in the immutable Audit Trail and must reflect approved MoCUSMA constitutional authority.' +
+                  '</div>' +
+                  '<div style="overflow-x:auto;">' +
+                    '<table class="wf-mgmt-table">' +
+                      '<thead><tr>' +
+                        '<th>Role</th>' +
+                        '<th>Dashboard</th>' +
+                        '<th>Membership</th>' +
+                        '<th>Financial Management</th>' +
+                        '<th>Department Management</th>' +
+                        '<th>Welfare</th>' +
+                        '<th>Audit</th>' +
+                        '<th>Save</th>' +
+                      '</tr></thead>' +
+                      '<tbody>' +
+                      roles.map(function (r) {
+                        const p = perms.find(function (x) { return x.role_name === r.role_key; }) || {};
+                        return '<tr data-rbac-role="' + r.role_key + '">' +
+                          '<td><strong>' + r.display_name + '</strong></td>' +
+                          '<td>' + buildSelect('perm_dashboard', p.perm_dashboard || 'Yes') + '</td>' +
+                          '<td>' + buildSelect('perm_membership', p.perm_membership || 'No') + '</td>' +
+                          '<td>' + buildSelect('perm_finance', p.perm_finance || 'No') + '</td>' +
+                          '<td>' + buildSelect('perm_department', p.perm_department || 'No') + '</td>' +
+                          '<td>' + buildSelect('perm_welfare', p.perm_welfare || 'No') + '</td>' +
+                          '<td>' + buildSelect('perm_audit', p.perm_audit || 'No') + '</td>' +
+                          '<td><button type="button" class="btn sa-save-rbac-btn" data-role="' + r.role_key + '" style="padding:4px 10px; min-height:32px; font-size:0.78rem;">Save RBAC</button></td>' +
+                        '</tr>';
+                      }).join('') +
+                      '</tbody>' +
+                    '</table>' +
+                  '</div>';
+              });
           } else if (tab === 'security' || tab === 'notifications') {
             subTitle.textContent = tab === 'security' ? 'System Security & Protection' : 'System Alerts & Notifications';
             subDesc.textContent = 'Monitor failed logins, suspicious events, and unacknowledged security alerts.';

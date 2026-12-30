@@ -164,6 +164,58 @@ async function initCloudDatabase() {
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
 
+            
+            CREATE TABLE IF NOT EXISTS system_roles (
+                role_key VARCHAR(80) PRIMARY KEY,
+                display_name VARCHAR(120) NOT NULL,
+                description TEXT NOT NULL,
+                role_status VARCHAR(40) DEFAULT 'Active',
+                term_period VARCHAR(100) DEFAULT '2026/2027 Academic Term',
+                is_leadership BOOLEAN DEFAULT TRUE,
+                sort_order INTEGER DEFAULT 10,
+                updated_by VARCHAR(150) DEFAULT 'System',
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            INSERT INTO system_roles (role_key, display_name, description, role_status, term_period, is_leadership, sort_order)
+            VALUES
+                ('System Owner', 'System Owner / Club', 'Institutional club ownership and constitutional custodian of MoCUSMA platform governance.', 'Active', 'Permanent Institutional Mandate', FALSE, 1),
+                ('Super Admin', 'Super Admin', 'Highest-level technical administrator managing system security, accounts, backups, and technical configuration.', 'Active', 'Technical Appointment', FALSE, 2),
+                ('President', 'President', 'Chief executive student leader providing authorised oversight across ministries, budgets, and directives.', 'Active', '2026/2027 Academic Term', TRUE, 3),
+                ('Vice President', 'Vice President', 'Assists the President and executes formally delegated responsibilities within granted permissions.', 'Active', '2026/2027 Academic Term', TRUE, 4),
+                ('General Secretary', 'General Secretary', 'Manages official secretariat records, announcements, meetings, minutes, and membership registry.', 'Active', '2026/2027 Academic Term', TRUE, 5),
+                ('Treasurer', 'Treasurer', 'Manages assigned treasury functions, financial records, vouchers, and budget reviews.', 'Active', '2026/2027 Academic Term', TRUE, 6),
+                ('Minister', 'Ministers / Department Heads', 'Leads assigned ministry operations, departmental plans, budget requests, and activity reports.', 'Active', '2026/2027 Academic Term', TRUE, 7),
+                ('Audit Committee', 'Supervisory / Audit Committee', 'Independent internal oversight verifying financial compliance, vouchers, and audit findings.', 'Active', '2026/2027 Academic Term', TRUE, 8),
+                ('Member', 'Members', 'Registered MoCUSMA students accessing personal profile, approved notices, resources, and welfare requests.', 'Active', 'Active Student Membership', FALSE, 9)
+            ON CONFLICT (role_key) DO NOTHING;
+
+            ALTER TABLE IF EXISTS role_permissions
+                ADD COLUMN IF NOT EXISTS perm_dashboard VARCHAR(60) DEFAULT 'Yes',
+                ADD COLUMN IF NOT EXISTS perm_membership VARCHAR(60) DEFAULT 'Own profile',
+                ADD COLUMN IF NOT EXISTS perm_finance VARCHAR(60) DEFAULT 'No',
+                ADD COLUMN IF NOT EXISTS perm_department VARCHAR(60) DEFAULT 'No',
+                ADD COLUMN IF NOT EXISTS perm_welfare VARCHAR(60) DEFAULT 'Own requests',
+                ADD COLUMN IF NOT EXISTS perm_audit VARCHAR(60) DEFAULT 'No';
+
+            INSERT INTO role_permissions (role_name, perm_dashboard, perm_membership, perm_finance, perm_department, perm_welfare, perm_audit)
+            VALUES
+                ('System Owner', 'Yes', 'Authorised oversight', 'Authorised oversight', 'Authorised oversight', 'Authorised oversight', 'Authorised oversight'),
+                ('Super Admin', 'Yes', 'Technical account administration', 'System monitoring only', 'Technical configuration', 'Technical privacy protection', 'Audit log review'),
+                ('President', 'Yes', 'Authorised oversight', 'Authorised oversight', 'Authorised oversight', 'Authorised oversight', 'Authorised oversight'),
+                ('Vice President', 'Yes', 'Delegated scope', 'Delegated scope', 'Delegated scope', 'Delegated scope', 'No'),
+                ('General Secretary', 'Yes', 'Manage registry', 'No', 'Secretariat coordination', 'No', 'No'),
+                ('Treasurer', 'Yes', 'No', 'Manage assigned functions', 'No', 'No', 'No'),
+                ('Minister', 'Yes', 'No', 'Own department requests', 'Own department', 'No', 'No'),
+                ('Audit Committee', 'Yes', 'No', 'Audit & verification', 'No', 'No', 'Manage audit oversight'),
+                ('Member', 'Yes', 'Own profile', 'Approved information', 'No', 'Own requests', 'No')
+            ON CONFLICT (role_name) DO UPDATE SET
+                perm_dashboard = EXCLUDED.perm_dashboard,
+                perm_membership = EXCLUDED.perm_membership,
+                perm_finance = EXCLUDED.perm_finance,
+                perm_department = EXCLUDED.perm_department,
+                perm_welfare = EXCLUDED.perm_welfare,
+                perm_audit = EXCLUDED.perm_audit;
+
             CREATE TABLE IF NOT EXISTS system_backups (
                 id SERIAL PRIMARY KEY,
                 backup_ref VARCHAR(60) UNIQUE NOT NULL,

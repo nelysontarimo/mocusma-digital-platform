@@ -2348,13 +2348,13 @@ router.put('/account/username', authenticateToken, async (req, res) => {
 // SUPER ADMIN CONSTITUTIONAL ROLE MATRIX & TERM HANDOVER ENDPOINTS
 // =========================================================================
 const ALL_MOCUSMA_ROLES = [
+    'System Owner',
     'Super Admin',
     'President',
     'Vice President',
     'General Secretary',
     'Treasurer',
     'Minister',
-    'Welfare',
     'Audit Committee',
     'Member'
 ];
@@ -2688,6 +2688,82 @@ router.get('/admin/users/:id/activity', authenticateToken, authorizeRoles('Super
         );
 
         res.json({ user: u, activities: logsRes.rows });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
+// Super Admin: Fetch Full Role Definitions + Assigned Users + Granular RBAC Matrix
+router.get('/admin/system-roles', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    try {
+        const [rolesRes, permsRes, usersRes] = await Promise.all([
+            pool.query('SELECT * FROM system_roles ORDER BY sort_order ASC'),
+            pool.query('SELECT * FROM role_permissions ORDER BY role_name ASC'),
+            pool.query('SELECT id, membership_number, full_name, email, username, role, status, department FROM users ORDER BY id ASC')
+        ]);
+        res.json({
+            roles: rolesRes.rows,
+            permissions: permsRes.rows,
+            users: usersRes.rows
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Super Admin: Update Role Status, Description, or Leadership Term / Validity Period
+router.put('/admin/system-roles/:roleKey', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    try {
+        const { description, role_status, term_period } = req.body;
+        const updated = await pool.query(
+            `UPDATE system_roles
+             SET description = COALESCE(NULLIF($1, ''), description),
+                 role_status = COALESCE(NULLIF($2, ''), role_status),
+                 term_period = COALESCE(NULLIF($3, ''), term_period),
+                 updated_by = $4,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE role_key = $5 RETURNING *`,
+            [(description || '').trim(), (role_status || '').trim(), (term_period || '').trim(), req.user.full_name || 'Super Admin', req.params.roleKey]
+        );
+        if (updated.rows.length === 0) return res.status(404).json({ error: 'Role definition not found.' });
+        await logAudit(req.user.id, req.user.full_name, `Updated role configuration for ${req.params.roleKey} [Status: ${updated.rows[0].role_status}, Term: ${updated.rows[0].term_period}]`);
+        res.json({ message: `Role configuration updated for ${updated.rows[0].display_name}.`, role: updated.rows[0] });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Super Admin: Save Granular Module-Level RBAC Permissions for a Role
+router.put('/admin/rbac-matrix/:roleName', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    try {
+        const { perm_dashboard, perm_membership, perm_finance, perm_department, perm_welfare, perm_audit } = req.body;
+        const updated = await pool.query(
+            `INSERT INTO role_permissions (role_name, perm_dashboard, perm_membership, perm_finance, perm_department, perm_welfare, perm_audit, updated_by, updated_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CURRENT_TIMESTAMP)
+             ON CONFLICT (role_name) DO UPDATE SET
+                perm_dashboard = EXCLUDED.perm_dashboard,
+                perm_membership = EXCLUDED.perm_membership,
+                perm_finance = EXCLUDED.perm_finance,
+                perm_department = EXCLUDED.perm_department,
+                perm_welfare = EXCLUDED.perm_welfare,
+                perm_audit = EXCLUDED.perm_audit,
+                updated_by = EXCLUDED.updated_by,
+                updated_at = CURRENT_TIMESTAMP
+             RETUR *`,
+            [
+                req.params.roleName,
+                (perm_dashboard || 'Yes').trim(),
+                (perm_membership || 'No').trim(),
+                (perm_finance || 'No').trim(),
+                (perm_department || 'No').trim(),
+                (perm_welfare || 'No').trim(),
+                (perm_audit || 'No').trim(),
+                req.user.full_name || 'Super Admin'
+            ]
+        );
+        await logAudit(req.user.id, req.user.full_name, `Updated permission matrix for system role: ${req.params.roleName}`);
+        res.json({ message: `RBAC permissions saved for ${req.params.roleName}.`, permission: updated.rows[0] });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
