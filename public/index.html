@@ -4128,12 +4128,23 @@
           const act = row.action || '';
           let activity = act;
           let target = 'System';
-          if (/created user|registered/i.test(act)) target = 'User account';
-          else if (/role|handover/i.test(act)) target = 'Member / Role';
-          else if (/permission/i.test(act)) target = 'System role';
-          else if (/backup/i.test(act)) target = 'Database';
-          else if (/setting|maintenance/i.test(act)) target = 'Platform config';
-          const result = /failed|denied|error/i.test(act) ? 'Flagged / Blocked' : 'Successful';
+          if (/created user|registered/i.test(act)) {
+            activity = 'Created account (' + act + ')';
+            target = 'User account';
+          } else if (/role|handover/i.test(act)) {
+            activity = 'Assigned role (' + act + ')';
+            target = 'Member account';
+          } else if (/permission/i.test(act)) {
+            activity = 'Updated permission (' + act + ')';
+            target = 'System role';
+          } else if (/backup/i.test(act)) {
+            activity = 'Backup operation (' + act + ')';
+            target = 'Database';
+          } else if (/setting|maintenance/i.test(act)) {
+            activity = 'System maintenance (' + act + ')';
+            target = 'Platform configuration';
+          }
+          const result = /failed|denied|error/i.test(act) ? 'Flagged' : 'Successful';
           return {
             time: new Date(row.created_at).toLocaleString(),
             admin: row.actor_name || 'System',
@@ -4169,6 +4180,17 @@
           if (!token || role !== 'Super Admin') return;
 
           renderSuperAdminSidebar();
+          if (!window.saSidebarGuardObserver) {
+            const navEl = document.getElementById('dynamicSidebarNav');
+            if (navEl) {
+              window.saSidebarGuardObserver = new MutationObserver(function () {
+                if (localStorage.getItem('mocusma_role') === 'Super Admin' && !navEl.querySelector('[data-sa-tab="backups"]')) {
+                  renderSuperAdminSidebar();
+                }
+              });
+              window.saSidebarGuardObserver.observe(navEl, { childList: true });
+            }
+          }
           const name = localStorage.getItem('mocusma_name') || 'Super Admin';
           const hdr = document.getElementById('saHeaderWelcome');
           if (hdr) hdr.textContent = 'MoCUSMA Digital Platform ? ' + name + ' (Super Admin)';
