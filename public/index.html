@@ -1633,6 +1633,59 @@
                 </section>
 
                 <section id="roleMatrixSection" style="display: none; margin-bottom: 22px;">
+
+            <div id="mcSuperAdminUpgradeContainer" style="margin-bottom: 18px;">
+                <div class="sec-six-cards-grid" style="margin-bottom: 16px;">
+                    <div class="kpi-card">
+                        <div class="kpi-label">Total System Users</div>
+                        <div class="kpi-value" id="saMetricTotalUsers">--</div>
+                        <div class="kpi-sub">Registered Members &amp; Officers</div>
+                    </div>
+                    <div class="kpi-card" style="border-top-color:#10b981;">
+                        <div class="kpi-label">Active Leadership Offices</div>
+                        <div class="kpi-value" id="saMetricActiveLeaders">--</div>
+                        <div class="kpi-sub">Assigned Executive &amp; Oversight Roles</div>
+                    </div>
+                    <div class="kpi-card" style="border-top-color:#2563eb;">
+                        <div class="kpi-label">Constitutional Roles</div>
+                        <div class="kpi-value">9</div>
+                        <div class="kpi-sub">Including Vice President &amp; Audit</div>
+                    </div>
+                    <div class="kpi-card" style="border-top-color:#eab308;">
+                        <div class="kpi-label">Recent Role Transitions</div>
+                        <div class="kpi-value" id="saMetricHandovers">--</div>
+                        <div class="kpi-sub">Recorded Handover Audit Trail</div>
+                    </div>
+                </div>
+
+                <div class="sec-workspace-card" style="margin-bottom: 16px;">
+                    <div class="sec-module-topbar" style="flex-wrap: wrap; gap: 10px;">
+                        <div>
+                            <span class="clean-kicker">CONSTITUTIONAL ACCESS CONTROL</span>
+                            <h3>Role Assignment &amp; Leadership Term Transition Matrix</h3>
+                        </div>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                            <input type="text" id="saMatrixSearchInput" placeholder="Search name, email, username, or ID..." style="min-width:220px;">
+                            <select id="saMatrixRoleFilter" style="min-width:170px;">
+                                <option value="ALL">All Roles (9)</option>
+                                <option value="Super Admin">Super Admin</option>
+                                <option value="President">President</option>
+                                <option value="Vice President">Vice President</option>
+                                <option value="General Secretary">General Secretary</option>
+                                <option value="Treasurer">Treasurer</option>
+                                <option value="Minister">Minister</option>
+                                <option value="Welfare">Welfare</option>
+                                <option value="Audit Committee">Audit Committee</option>
+                                <option value="Member">Member</option>
+                            </select>
+                            <button type="button" id="saRefreshMatrixBtn" class="btn-outline">Refresh</button>
+                        </div>
+                    </div>
+                    <div id="saMatrixStatusBanner" class="alert-msg" style="margin-bottom: 8px;"></div>
+                    <div id="saRoleMatrixTableWrap">Loading constitutional role matrix...</div>
+                </div>
+            </div>
+
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
                         <div>
                             <h2 id="matrixHeading" style="font-size:1.15rem; color:var(--text-main);">Role Statistics Overview</h2>
@@ -3782,6 +3835,147 @@
             document.body.classList.remove('logged-in-mode');
           }
         };
+      })();
+    </script>
+
+
+    <script id="mcSuperAdminMatrixController">
+      (function () {
+        let saAllUsers = [];
+        const ROLES = [
+          'Super Admin', 'President', 'Vice President', 'General Secretary',
+          'Treasurer', 'Minister', 'Welfare', 'Audit Committee', 'Member'
+        ];
+
+        function renderSaMatrixTable() {
+          const wrap = document.getElementById('saRoleMatrixTableWrap');
+          if (!wrap) return;
+          const q = (document.getElementById('saMatrixSearchInput')?.value || '').trim().toLowerCase();
+          const roleFilter = document.getElementById('saMatrixRoleFilter')?.value || 'ALL';
+
+          const filtered = saAllUsers.filter(function (u) {
+            const matchRole = roleFilter === 'ALL' || u.role === roleFilter;
+            const hay = [u.membership_number, u.full_name, u.email, u.username, u.role, u.department].join(' ').toLowerCase();
+            return matchRole && (!q || hay.includes(q));
+          });
+
+          if (!filtered.length) {
+            wrap.innerHTML = '<p style="color:var(--text-muted); padding:10px 0;">No user accounts match the selected filter.</p>';
+            return;
+          }
+
+          wrap.innerHTML =
+            '<table class="wf-mgmt-table">' +
+              '<thead><tr>' +
+                '<th>Member ID</th>' +
+                '<th>Account Holder</th>' +
+                '<th>Username</th>' +
+                '<th>Assigned Role</th>' +
+                '<th>Status</th>' +
+                '<th>Actions</th>' +
+              '</tr></thead>' +
+              '<tbody>' +
+              filtered.map(function (u) {
+                const roleOpts = ROLES.map(function (r) {
+                  return '<option value="' + r + '"' + (u.role === r ? ' selected' : '') + '>' + r + '</option>';
+                }).join('');
+                const statusOpts = ['Active', 'Suspended'].map(function (s) {
+                  return '<option value="' + s + '"' + ((u.status || 'Active') === s ? ' selected' : '') + '>' + s + '</option>';
+                }).join('');
+
+                return '<tr data-sa-uid="' + u.id + '">' +
+                  '<td><strong>' + (u.membership_number || '-') + '</strong></td>' +
+                  '<td><strong>' + (u.full_name || '-') + '</strong><br><small style="color:var(--text-muted);">' + (u.email || '') + '</small></td>' +
+                  '<td>' + (u.username ? '@' + u.username : '<span style="color:var(--text-muted);">Not set</span>') + '</td>' +
+                  '<td><select class="sa-row-role" style="min-height:36px; padding:4px 8px;">' + roleOpts + '</select></td>' +
+                  '<td><select class="sa-row-status" style="min-height:36px; padding:4px 8px;">' + statusOpts + '</select></td>' +
+                  '<td style="display:flex; gap:6px; flex-wrap:wrap;">' +
+                    '<button type="button" class="btn sa-apply-role-btn" data-id="' + u.id + '" style="min-height:34px; padding:5px 10px; font-size:0.8rem;">Save Role</button>' +
+                    (u.role !== 'Member' && u.role !== 'Super Admin'
+                      ? '<button type="button" class="btn-outline sa-revoke-term-btn" data-id="' + u.id + '" style="min-height:34px; padding:5px 10px; font-size:0.8rem;">End Term</button>'
+                      : '') +
+                  '</td>' +
+                '</tr>';
+              }).join('') +
+              '</tbody>' +
+            '</table>';
+        }
+
+        async function loadSuperAdminOverview() {
+          const token = localStorage.getItem('mocusma_token');
+          const role = localStorage.getItem('mocusma_role');
+          if (!token || role !== 'Super Admin') return;
+
+          try {
+            const res = await fetch('/api/admin/roles-summary', {
+              headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            saAllUsers = data.users || [];
+
+            const elTotal = document.getElementById('saMetricTotalUsers');
+            const elLead  = document.getElementById('saMetricActiveLeaders');
+            const elHand  = document.getElementById('saMetricHandovers');
+            if (elTotal) elTotal.textContent = data.total_users;
+            if (elLead)  elLead.textContent  = data.active_leadership;
+            if (elHand)  elHand.textContent  = (data.handovers || []).length;
+
+            renderSaMatrixTable();
+          } catch (e) {
+            console.warn('Super Admin matrix warning:', e.message);
+          }
+        }
+
+        document.addEventListener('input', function (e) {
+          if (e.target && e.target.id === 'saMatrixSearchInput') renderSaMatrixTable();
+        });
+        document.addEventListener('change', function (e) {
+          if (e.target && e.target.id === 'saMatrixRoleFilter') renderSaMatrixTable();
+        });
+
+        document.addEventListener('click', async function (e) {
+          if (e.target && e.target.id === 'saRefreshMatrixBtn') {
+            loadSuperAdminOverview();
+            return;
+          }
+
+          const applyBtn = e.target.closest('.sa-apply-role-btn');
+          const revokeBtn = e.target.closest('.sa-revoke-term-btn');
+          if (!applyBtn && !revokeBtn) return;
+
+          const btn = applyBtn || revokeBtn;
+          const uid = btn.getAttribute('data-id');
+          const row = btn.closest('tr');
+          const token = localStorage.getItem('mocusma_token');
+          const banner = document.getElementById('saMatrixStatusBanner');
+
+          const nextRole = revokeBtn ? 'Member' : row.querySelector('.sa-row-role')?.value;
+          const nextStatus = row.querySelector('.sa-row-status')?.value || 'Active';
+
+          btn.disabled = true;
+          try {
+            const res = await fetch('/api/admin/users/' + uid + '/assign-role', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+              body: JSON.stringify({ role: nextRole, status: nextStatus })
+            });
+            const data = await res.json();
+            if (banner) {
+              banner.style.color = res.ok ? '#10b981' : '#ef4444';
+              banner.textContent = res.ok ? data.message : (data.error || 'Role update failed.');
+            }
+            if (res.ok) loadSuperAdminOverview();
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', loadSuperAdminOverview);
+        } else {
+          loadSuperAdminOverview();
+        }
       })();
     </script>
 

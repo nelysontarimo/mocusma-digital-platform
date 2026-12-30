@@ -2342,6 +2342,101 @@ router.put('/account/username', authenticateToken, async (req, res) => {
     }
 });
 
+
+// =========================================================================
+// SUPER ADMIN CONSTITUTIONAL ROLE MATRIX & TERM HANDOVER ENDPOINTS
+// =========================================================================
+const ALL_MOCUSMA_ROLES = [
+    'Super Admin',
+    'President',
+    'Vice President',
+    'General Secretary',
+    'Treasurer',
+    'Minister',
+    'Welfare',
+    'Audit Committee',
+    'Member'
+];
+
+router.get('/admin/roles-summary', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    try {
+        const [usersRes, handoversRes, logsRes] = await Promise.all([
+            pool.query('SELECT id, membership_number, full_name, email, username, role, status, department, phone_number, registration_number, created_at FROM users ORDER BY id ASC'),
+            pool.query('SELECT * FROM leadership_handovers ORDER BY created_at DESC LIMIT 20'),
+            pool.query('SELECT id, actor_name, action, created_at FROM audit_logs ORDER BY created_at DESC LIMIT 25')
+        ]);
+
+        const users = usersRes.rows;
+        const countsByRole = {};
+        ALL_MOCUSMA_ROLES.forEach(r => { countsByRole[r] = 0; });
+        users.forEach(u => {
+            const r = u.role || 'Member';
+            countsByRole[r] = (countsByRole[r] || 0) + 1;
+        });
+
+        res.json({
+            roles: ALL_MOCUSMA_ROLES,
+            total_users: users.length,
+            active_leadership: users.filter(u => u.role && u.role !== 'Member' && u.status === 'Active').length,
+            counts_by_role: countsByRole,
+            users,
+            handovers: handoversRes.rows,
+            recent_audit_logs: logsRes.rows
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.put('/admin/users/:id/assign-role', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    try {
+        const targetId = parseInt(req.params.id, 10);
+        const { role, status, department, academic_term } = req.body;
+
+        if (!role || !ALL_MOCUSMA_ROLES.includes(role)) {
+            return res.status(400).json({ error: 'Invalid constitutional role selected.' });
+        }
+        if (targetId === req.user.id && role !== 'Super Admin') {
+            return res.status(400).json({ error: 'Super Admin cannot demote their own active session.' });
+        }
+
+        const existing = await pool.query('SELECT id, full_name, email, role, status FROM users WHERE id = $1', [targetId]);
+        if (existing.rows.length === 0) {
+            return res.status(404).json({ error: 'User account not found.' });
+        }
+        const prevUser = existing.rows[0];
+        const nextStatus = status || prevUser.status || 'Active';
+        const nextDept = department !== undefined ? department.trim() : undefined;
+
+        const updated = nextDept !== undefined
+            ? await pool.query(
+                'UPDATE users SET role = $1, status = $2, department = $3 WHERE id = $4 RETURNING id, membership_number, full_name, email, username, role, status, department',
+                [role, nextStatus, nextDept, targetId]
+              )
+            : await pool.query(
+                'UPDATE users SET role = $1, status = $2 WHERE id = $3 RETURNING id, membership_number, full_name, email, username, role, status, department',
+                [role, nextStatus, targetId]
+              );
+
+        if (prevUser.role !== role) {
+            await pool.query(
+                'INSERT INTO leadership_handovers (academic_term, office, incoming_member, executed_by) VALUES ($1, $2, $3, $4)',
+                [(academic_term || '2026/2027').trim(), `${prevUser.role} -> ${role}`, prevUser.full_name, req.user.full_name || 'Super Admin']
+            );
+        }
+
+        await logAudit(
+            req.user.id,
+            req.user.full_name,
+            `Role transition for ${prevUser.full_name} (${prevUser.email}): ${prevUser.role} -> ${role} [${nextStatus}]`
+        );
+
+        res.json({ message: `Updated ${prevUser.full_name} to ${role} (${nextStatus}).`, user: updated.rows[0] });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
 module.exports = router;
 
 
