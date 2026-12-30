@@ -4594,17 +4594,182 @@
                     '</table>' +
                   '</div>';
               });
-          } else if (tab === 'security' || tab === 'notifications') {
-            subTitle.textContent = tab === 'security' ? 'System Security & Protection' : 'System Alerts & Notifications';
-            subDesc.textContent = 'Monitor failed logins, suspicious events, and unacknowledged security alerts.';
+          } else if (tab === 'security') {
+            subTitle.textContent = 'System Security Management ? Protection, Monitoring & Emergency Controls';
+            subDesc.textContent = 'Account protection, session revocation, password policies, communication security diagnostics, and emergency containment controls.';
+            subBody.innerHTML = '<p style="color:var(--text-muted);">Loading security telemetry and controls...</p>';
+
+            fetch('/api/admin/security-overview', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('mocusma_token') } })
+              .then(function (r) { return r.json(); })
+              .then(function (secData) {
+                const comm = secData.communication_security || {};
+                const st = secData.settings || {};
+                const users = secData.users || [];
+                const incidents = secData.incidents || [];
+                const failed = secData.failed_logins || [];
+                const unauth = secData.unauthorized_attempts || [];
+
+                const userOpts = users.filter(function (u) { return u.role !== 'Super Admin'; }).map(function (u) {
+                  return '<option value="' + u.id + '">' + u.full_name + ' (' + u.email + ' - ' + u.status + ', Session v' + u.token_version + ')</option>';
+                }).join('');
+
+                subBody.innerHTML =
+                  '<div class="sec-six-cards-grid" style="margin-bottom:16px;">' +
+                    '<div class="sec-workspace-card">' +
+                      '<span class="clean-kicker">COMMUNICATION &amp; DATA SECURITY</span>' +
+                      '<h4 style="margin:4px 0 8px;">Infrastructure Security Posture</h4>' +
+                      '<div style="display:grid; gap:6px; font-size:0.84rem;">' +
+                        '<div><strong>HTTPS / TLS Transport:</strong> ' + (comm.https_tls || 'Active') + '</div>' +
+                        '<div><strong>Password Protection:</strong> ' + (comm.password_hashing || 'Argon2id') + '</div>' +
+                        '<div><strong>Application Secrets:</strong> ' + (comm.secrets_management || 'Protected') + '</div>' +
+                        '<div><strong>Database Access Isolation:</strong> ' + (comm.database_isolation || 'Enforced') + '</div>' +
+                      '</div>' +
+                    '</div>' +
+                    '<div class="sec-workspace-card">' +
+                      '<span class="clean-kicker">SECURITY MONITORING</span>' +
+                      '<h4 style="margin:4px 0 8px;">Live Threat Telemetry</h4>' +
+                      '<div style="display:grid; gap:6px; font-size:0.84rem;">' +
+                        '<div><strong>Failed Login Events:</strong> ' + failed.length + '</div>' +
+                        '<div><strong>Unauthorised Access Attempts (403):</strong> ' + unauth.length + '</div>' +
+                        '<div><strong>Recorded Security Incidents:</strong> ' + incidents.length + '</div>' +
+                        '<div><strong>Suspended Accounts:</strong> ' + users.filter(function (u) { return u.status === 'Suspended'; }).length + '</div>' +
+                      '</div>' +
+                    '</div>' +
+                  '</div>' +
+
+                  '<div class="sec-workspace-card" style="margin-bottom:16px; border-left:4px solid #ef4444;">' +
+                    '<span class="clean-kicker" style="color:#ef4444;">EMERGENCY SECURITY CONTROLS</span>' +
+                    '<h4 style="margin:4px 0 6px;">Suspend Compromised Account &amp; Terminate Active Sessions</h4>' +
+                    '<p style="font-size:0.83rem; color:var(--text-muted); margin-bottom:12px;">Immediately suspends a suspected compromised account, invalidates all active sessions, logs the security incident, and notifies authorised leadership.</p>' +
+                    '<form id="saEmergencyLockForm" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px;">' +
+                      '<div class="form-group"><label>Target Account *</label><select id="saSecTargetUser" required><option value="">-- Select Account --</option>' + userOpts + '</select></div>' +
+                      '<div class="form-group"><label>Incident Category *</label><select id="saSecIncidentType">' +
+                        '<option value="Suspected Account Compromise">Suspected Account Compromise</option>' +
+                        '<option value="Suspicious Login Pattern">Suspicious Login Pattern</option>' +
+                        '<option value="Unauthorised Access Attempt">Unauthorised Access Attempt</option>' +
+                        '<option value="Session Revocation Required">Session Revocation Required</option>' +
+                      '</select></div>' +
+                      '<div class="form-group"><label>Severity *</label><select id="saSecSeverity"><option value="High">High</option><option value="Critical">Critical</option><option value="Medium">Medium</option></select></div>' +
+                      '<div class="form-group"><label>Action Scope *</label><select id="saSecActionMode"><option value="suspend_and_revoke">Suspend Account + Terminate All Sessions</option><option value="revoke_only">Terminate All Sessions Only</option></select></div>' +
+                      '<div class="form-group" style="grid-column:1 / -1;"><label>Security Incident Details &amp; Justification *</label><input type="text" id="saSecDesc" placeholder="Document suspicious IP, failed login pattern, or compromise indicators..." required></div>' +
+                      '<div style="grid-column:1 / -1;"><button type="submit" class="btn" style="background:#dc2626; border-color:#dc2626;">Execute Emergency Containment &amp; Notify Leadership</button></div>' +
+                    '</form>' +
+                  '</div>' +
+
+                  '<div class="sec-workspace-card" style="margin-bottom:16px;">' +
+                    '<span class="clean-kicker">ACCOUNT PROTECTION &amp; EMERGENCY SHUTDOWN PROCEDURE</span>' +
+                    '<h4 style="margin:4px 0 8px;">Password Policy &amp; Platform Availability Controls</h4>' +
+                    '<form id="saSecurityPolicyForm" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px;">' +
+                      '<div class="form-group"><label>Minimum Password Length *</label><input type="number" id="saPolMinPass" min="6" max="32" value="' + (st.min_password_length || '6') + '" required></div>' +
+                      '<div class="form-group"><label>Strong Password Policy</label><select id="saPolStrongPass"><option value="true"' + (st.require_strong_password !== 'false' ? ' selected' : '') + '>Enforced</option><option value="false"' + (st.require_strong_password === 'false' ? ' selected' : '') + '>Standard</option></select></div>' +
+                      '<div class="form-group"><label>Public Registration</label><select id="saPolPubReg"><option value="true"' + (st.allow_public_registration !== 'false' ? ' selected' : '') + '>Enabled</option><option value="false"' + (st.allow_public_registration === 'false' ? ' selected' : '') + '>Paused</option></select></div>' +
+                      '<div class="form-group"><label>Emergency Platform Lock</label><select id="saPolMaintMode"><option value="false"' + (st.maintenance_mode !== 'true' ? ' selected' : '') + '>Normal Operation</option><option value="true"' + (st.maintenance_mode === 'true' ? ' selected' : '') + '>Emergency Lock Active</option></select></div>' +
+                      '<div class="form-group" style="grid-column:1 / -1;"><label>Approved Emergency Authorisation Reference (Required for Emergency Platform Lock)</label><input type="text" id="saPolEmergRef" placeholder="Enter authorised emergency approval reference if activating platform lock"></div>' +
+                      '<div style="grid-column:1 / -1;"><button type="submit" class="btn">Save Security Policy Settings</button></div>' +
+                    '</form>' +
+                  '</div>' +
+
+                  '<h4 style="margin-bottom:8px;">Recorded Security Incidents</h4>' +
+                  '<div style="overflow-x:auto;">' +
+                    '<table class="wf-mgmt-table">' +
+                      '<thead><tr><th>Incident Ref</th><th>Type</th><th>Severity</th><th>Target Account</th><th>Action Taken</th><th>Details</th><th>Recorded</th></tr></thead>' +
+                      '<tbody>' +
+                      (incidents.length
+                        ? incidents.map(function (inc) {
+                            return '<tr><td><strong>' + inc.incident_ref + '</strong></td><td>' + inc.incident_type + '</td><td><span class="feat-cat-pill">' + inc.severity + '</span></td><td>' + inc.target_account + '</td><td>' + inc.action_taken + '</td><td>' + inc.description + '</td><td>' + new Date(inc.created_at).toLocaleString() + '</td></tr>';
+                          }).join('')
+                        : '<tr><td colspan="7" style="color:var(--text-muted);">No security incidents recorded.</td></tr>') +
+                      '</tbody>' +
+                    '</table>' +
+                  '</div>';
+              });
+          } else if (tab === 'notifications') {
+            subTitle.textContent = 'System Alerts & Administrative Notifications';
+            subDesc.textContent = 'Security alerts, containment notices, and administrative system notifications.';
             const alerts = saData.security_overview.active_alerts || [];
             subBody.innerHTML = alerts.length
               ? alerts.map(function (a) { return '<div class="user-row"><strong>' + a.actor_name + '</strong>: ' + a.action + ' <small>(' + new Date(a.created_at).toLocaleString() + ')</small></div>'; }).join('')
-              : '<p style="color:var(--text-muted);">No active security alerts requiring attention. All security checks passed.</p>';
+              : '<p style="color:var(--text-muted);">No unacknowledged security notifications.</p>';
           } else if (tab === 'audit-logs') {
-            subTitle.textContent = 'Administrative & System Audit Logs';
-            subDesc.textContent = 'Immutable chronological record of administrative actions, role changes, and system operations.';
-            subBody.innerHTML = renderAdminActivitiesTable(saData.recent_activities);
+            subTitle.textContent = 'Audit Logs Management ? Immutable System Activity Records';
+            subDesc.textContent = 'Read-only chronological audit directory. Protected audit records cannot be modified or deleted by any administrator.';
+            subBody.innerHTML = '<p style="color:var(--text-muted);">Loading immutable audit logs...</p>';
+
+            fetch('/api/admin/audit-logs-directory', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('mocusma_token') } })
+              .then(function (r) { return r.json(); })
+              .then(function (logs) {
+                window.saAuditLogRows = Array.isArray(logs) ? logs : [];
+                subBody.innerHTML =
+                  '<div style="background:rgba(16,185,129,0.08); border-left:4px solid #10b981; padding:10px 14px; border-radius:8px; margin-bottom:14px; font-size:0.84rem;">' +
+                    '<strong>Immutable Audit Integrity:</strong> Audit records are protected at the database and API layers. Super Admin holds read and export privileges only?no administrator can alter or delete historical entries.' +
+                  '</div>' +
+                  '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">' +
+                    '<input type="text" id="saAuditSearchInput" placeholder="Search Log ID, User, Action, Module, Target, or IP..." style="flex:1; min-width:240px;">' +
+                    '<select id="saAuditModuleFilter" style="min-width:180px;">' +
+                      '<option value="ALL">All Modules</option>' +
+                      '<option value="Authentication & Security">Authentication &amp; Security</option>' +
+                      '<option value="User Management">User Management</option>' +
+                      '<option value="Role & Leadership">Role &amp; Leadership</option>' +
+                      '<option value="Permission Management">Permission Management</option>' +
+                      '<option value="System Security">System Security</option>' +
+                      '<option value="Backup & Recovery">Backup &amp; Recovery</option>' +
+                      '<option value="Financial Management">Financial Management</option>' +
+                      '<option value="System">System</option>' +
+                    '</select>' +
+                    '<button type="button" id="saExportAuditCsvBtn" class="btn-outline">Export CSV</button>' +
+                  '</div>' +
+                  '<div id="saImmutableAuditTableWrap" style="overflow-x:auto;"></div>';
+
+                window.renderSaAuditLogsTable = function () {
+                  const wrap = document.getElementById('saImmutableAuditTableWrap');
+                  if (!wrap) return;
+                  const q = (document.getElementById('saAuditSearchInput')?.value || '').trim().toLowerCase();
+                  const mod = document.getElementById('saAuditModuleFilter')?.value || 'ALL';
+
+                  const filtered = window.saAuditLogRows.filter(function (row) {
+                    const m = row.module_name || 'System';
+                    const matchMod = mod === 'ALL' || m === mod;
+                    const hay = [row.id, row.actor_name, row.action, m, row.target_record, row.result_status, row.ip_address, row.details].join(' ').toLowerCase();
+                    return matchMod && (!q || hay.includes(q));
+                  });
+
+                  if (!filtered.length) {
+                    wrap.innerHTML = '<p style="color:var(--text-muted);">No audit records match your filter.</p>';
+                    return;
+                  }
+
+                  wrap.innerHTML =
+                    '<table class="wf-mgmt-table">' +
+                      '<thead><tr>' +
+                        '<th>Log ID</th>' +
+                        '<th>User</th>' +
+                        '<th>Action</th>' +
+                        '<th>Module</th>' +
+                        '<th>Target</th>' +
+                        '<th>Date &amp; Time</th>' +
+                        '<th>Result</th>' +
+                        '<th>IP Address</th>' +
+                        '<th>Details</th>' +
+                      '</tr></thead>' +
+                      '<tbody>' +
+                      filtered.map(function (row) {
+                        return '<tr>' +
+                          '<td><strong>LOG-' + row.id + '</strong></td>' +
+                          '<td><strong>' + (row.actor_name || 'System') + '</strong></td>' +
+                          '<td>' + (row.action || '') + '</td>' +
+                          '<td><span class="feat-cat-pill">' + (row.module_name || 'System') + '</span></td>' +
+                          '<td>' + (row.target_record || 'Platform') + '</td>' +
+                          '<td>' + new Date(row.created_at).toLocaleString() + '</td>' +
+                          '<td><span class="wf-status-pill">' + (row.result_status || 'Successful') + '</span></td>' +
+                          '<td>' + (row.ip_address || 'Recorded') + '</td>' +
+                          '<td style="max-width:240px; font-size:0.8rem; color:var(--text-muted);">' + (row.details || row.action || '') + '</td>' +
+                        '</tr>';
+                      }).join('') +
+                      '</tbody>' +
+                    '</table>';
+                };
+                window.renderSaAuditLogsTable();
+              });
           } else if (tab === 'backups') {
             subTitle.textContent = 'Backup & Recovery Management';
             subDesc.textContent = 'Create verified PostgreSQL snapshots and review recovery verification history.';

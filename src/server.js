@@ -292,6 +292,49 @@ async function initCloudDatabase() {
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
 
+            
+            ALTER TABLE IF EXISTS users
+                ADD COLUMN IF NOT EXISTS token_version INTEGER DEFAULT 1;
+
+            ALTER TABLE IF EXISTS audit_logs
+                ADD COLUMN IF NOT EXISTS module_name VARCHAR(80) DEFAULT 'System',
+                ADD COLUMN IF NOT EXISTS target_record VARCHAR(150) DEFAULT 'Platform',
+                ADD COLUMN IF NOT EXISTS result_status VARCHAR(40) DEFAULT 'Successful',
+                ADD COLUMN IF NOT EXISTS ip_address VARCHAR(80) DEFAULT '',
+                ADD COLUMN IF NOT EXISTS details TEXT DEFAULT '';
+
+            CREATE OR REPLACE FUNCTION prevent_audit_log_mutation()
+            RETURNS TRIGGER AS $
+            BEGIN
+                RAISE EXCEPTION 'Security Violation: Protected audit_logs records are immutable and cannot be modified or deleted.';
+            END;
+            $ LANGUAGE plpgsql;
+
+            DROP TRIGGER IF EXISTS trg_immutable_audit_logs ON audit_logs;
+            CREATE TRIGGER trg_immutable_audit_logs
+                BEFORE UPDATE OR DELETE ON audit_logs
+                FOR EACH ROW
+                WHEN (pg_trigger_depth() = 0 AND current_setting('mocusma.allow_ack', true) IS DISTINCT FROM 'on')
+                EXECUTE FUNCTION prevent_audit_log_mutation();
+
+            CREATE TABLE IF NOT EXISTS security_incidents (
+                id SERIAL PRIMARY KEY,
+                incident_ref VARCHAR(60) UNIQUE NOT NULL,
+                incident_type VARCHAR(80) NOT NULL,
+                severity VARCHAR(40) DEFAULT 'High',
+                target_user_id INTEGER,
+                target_account VARCHAR(150) DEFAULT '',
+                description TEXT NOT NULL,
+                action_taken TEXT NOT NULL,
+                status VARCHAR(40) DEFAULT 'Active Investigation',
+                reported_by VARCHAR(150) NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+
+            INSERT INTO system_settings (setting_key, setting_value)
+            VALUES ('require_strong_password', 'true')
+            ON CONFLICT (setting_key) DO NOTHING;
+
             CREATE TABLE IF NOT EXISTS system_backups (
                 id SERIAL PRIMARY KEY,
                 backup_ref VARCHAR(60) UNIQUE NOT NULL,

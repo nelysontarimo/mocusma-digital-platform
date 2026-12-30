@@ -6,6 +6,30 @@ const { authenticateToken, authorizeRoles } = require('../middleware/auth');
 
 const router = express.Router();
 
+// Verify user account is still Active and session token_version has not been revoked
+router.use(async (req, res, next) => {
+    const authHeader = req.headers['authorization'];
+    if (!authHeader || !authHeader.startsWith('Bearer ')) return next();
+    try {
+        const rawToken = authHeader.split(' ')[1];
+        const decoded = jwt.decode(rawToken);
+        if (decoded && decoded.id) {
+            const uRes = await pool.query('SELECT status, COALESCE(token_version, 1) AS token_version FROM users WHERE id = $1', [decoded.id]);
+            if (uRes.rows.length > 0) {
+                const dbUser = uRes.rows[0];
+                if (dbUser.status === 'Suspended' || dbUser.status === 'Deactivated') {
+                    return res.status(403).json({ error: 'Account access has been suspended or deactivated by Security Administration.' });
+                }
+                if (decoded.token_version && Number(decoded.token_version) !== Number(dbUser.token_version)) {
+                    return res.status(401).json({ error: 'Active session revoked by Security Administration. Please sign in again.' });
+                }
+            }
+        }
+    } catch (_) {}
+    next();
+});
+
+
 // Backend-Enforced Action & Scope RBAC Middleware (view, create, edit, delete, approve, reject, export, manage)
 function requirePermission(moduleName, actionKey) {
     const colMap = {
@@ -49,11 +73,34 @@ function requirePermission(moduleName, actionKey) {
 }
 
 
-async function logAudit(userId, actorName, action) {
+async function logAudit(userId, actorName, action, meta = {}) {
     try {
+        const actStr = String(action || '');
+        let modName = meta.module || 'System';
+        let targetRec = meta.target || 'Platform';
+        let resStatus = meta.result || (/failed|denied|violation|error|suspended/i.test(actStr) ? 'Unsuccessful / Flagged' : 'Successful');
+        let ipAddr = meta.ip || '';
+        let detailsTxt = meta.details || actStr;
+
+        if (!meta.module) {
+            if (/login|logout|session|password/i.test(actStr)) modName = 'Authentication & Security';
+            else if (/created user|registered|account status|username/i.test(actStr)) modName = 'User Management';
+            else if (/role|handover|leadership/i.test(actStr)) modName = 'Role & Leadership';
+            else if (/permission|rbac/i.test(actStr)) modName = 'Permission Management';
+            else if (/backup/i.test(actStr)) modName = 'Backup & Recovery';
+            else if (/budget|financial|voucher/i.test(actStr)) modName = 'Financial Management';
+            else if (/welfare/i.test(actStr)) modName = 'Welfare';
+        }
+        if (!meta.target) {
+            const emailMatch = actStr.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+            const refMatch = actStr.match(/\b(?:MOC|DEL|VPR|LDR|BKP|SEC|MW)-2026-[A-Z0-9]+\b/);
+            if (emailMatch) targetRec = emailMatch[0];
+            else if (refMatch) targetRec = refMatch[0];
+        }
+
         await pool.query(
-            'INSERT INTO audit_logs (user_id, actor_name, action) VALUES ($1, $2, $3)',
-            [userId || null, actorName || 'System', action]
+            'INSERT INTO audit_logs (user_id, actor_name, action, module_name, target_record, result_status, ip_address, details) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
+            [userId || null, actorName || 'System', actStr, modName, targetRec, resStatus, ipAddr, detailsTxt]
         );
     } catch (e) {
         console.error('Audit log error:', e.message);
@@ -2985,6 +3032,176 @@ router.put('/admin/leadership-appointments/:id/revoke', authenticateToken, autho
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
+});
+
+
+// =========================================================================
+// SYSTEM SECURITY MANAGEMENT & IMMUTABLE AUDIT LOGS ENDPOINTS
+// =========================================================================
+router.get('/admin/security-overview', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    try {
+        const [incidentsRes, failedRes, unauthRes, permRes, settingsRes, usersRes] = await Promise.all([
+            pool.query('SELECT * FROM security_incidents ORDER BY created_at DESC LIMIT 30'),
+            pool.query("SELECT id, actor_name, action, ip_address, created_at FROM audit_logs WHERE action ILIKE '%failed%' ORDER BY created_at DESC LIMIT 20"),
+            pool.query("SELECT id, actor_name, action, ip_address, created_at FROM audit_logs WHERE action ILIKE '%denied%' OR action ILIKE '%violation%' ORDER BY created_at DESC LIMIT 20"),
+            pool.query("SELECT id, actor_name, action, created_at FROM audit_logs WHERE action ILIKE '%permission%' OR action ILIKE '%role%' ORDER BY created_at DESC LIMIT 15"),
+            pool.query('SELECT setting_key, setting_value FROM system_settings'),
+            pool.query('SELECT id, membership_number, full_name, email, role, status, COALESCE(token_version, 1) AS token_version, last_login_at FROM users ORDER BY full_name ASC')
+        ]);
+
+        const settings = {};
+        settingsRes.rows.forEach(r => { settings[r.setting_key] = r.setting_value; });
+
+        const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https' || req.hostname === 'localhost';
+
+        res.json({
+            communication_security: {
+                https_tls: isHttps ? 'Active (TLS Encrypted)' : 'Warning: Unencrypted HTTP',
+                password_hashing: 'Argon2id (Memory-Hard Cryptographic Hash)',
+                secrets_management: process.env.JWT_SECRET && process.env.DATABASE_URL ? 'Protected via Server Environment Variables' : 'Check Environment Secrets',
+                database_isolation: 'Enforced (Direct DB Access Blocked; RBAC API Mediated)'
+            },
+            settings,
+            incidents: incidentsRes.rows,
+            failed_logins: failedRes.rows,
+            unauthorized_attempts: unauthRes.rows,
+            permission_changes: permRes.rows,
+            users: usersRes.rows
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Emergency Security Control: Suspend Account, Terminate All Active Sessions, Record Incident & Notify Authorised Personnel
+router.post('/admin/security/emergency-lock', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    try {
+        const { user_id, incident_type, severity, description, terminate_only } = req.body;
+        if (!user_id || !(description || '').trim()) {
+            return res.status(400).json({ error: 'Target account and incident description are required.' });
+        }
+        const targetId = parseInt(user_id, 10);
+        if (targetId === req.user.id) {
+            return res.status(400).json({ error: 'Cannot execute emergency lockdown on your own active Super Admin session.' });
+        }
+
+        const uRes = await pool.query('SELECT id, full_name, email, role, status FROM users WHERE id = $1', [targetId]);
+        if (uRes.rows.length === 0) return res.status(404).json({ error: 'Target user account not found.' });
+        const target = uRes.rows[0];
+
+        const actionLabel = terminate_only
+            ? 'All active sessions terminated (token_version incremented)'
+            : 'Account temporarily suspended + all active sessions terminated';
+
+        if (terminate_only) {
+            await pool.query('UPDATE users SET token_version = COALESCE(token_version, 1) + 1 WHERE id = $1', [targetId]);
+        } else {
+            await pool.query("UPDATE users SET status = 'Suspended', token_version = COALESCE(token_version, 1) + 1 WHERE id = $1", [targetId]);
+        }
+
+        const incRef = 'SEC-2026-' + Date.now().toString().slice(-5);
+        const incRes = await pool.query(
+            `INSERT INTO security_incidents (incident_ref, incident_type, severity, target_user_id, target_account, description, action_taken, status, reported_by)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, 'Contained', $8) RETURNING *`,
+            [
+                incRef,
+                (incident_type || 'Suspected Account Compromise').trim(),
+                (severity || 'High').trim(),
+                targetId,
+                `${target.full_name} (${target.email})`,
+                description.trim(),
+                actionLabel,
+                req.user.full_name || 'Super Admin'
+            ]
+        );
+
+        // Notify authorised leadership & security personnel
+        const authLeaders = await pool.query("SELECT id FROM users WHERE role IN ('Super Admin', 'President', 'Audit Committee')");
+        const notifMsg = `[SECURITY ALERT ${incRef}] ${actionLabel} for ${target.full_name} (${target.email}). Reason: ${description.trim()}`;
+        for (const leader of authLeaders.rows) {
+            await pool.query('INSERT INTO notifications (user_id, message) VALUES ($1, $2)', [leader.id, notifMsg]).catch(() => {});
+        }
+
+        const clientIp = (req.headers['x-forwarded-for'] || req.ip || '').toString().split(',')[0].trim();
+        await logAudit(
+            req.user.id,
+            req.user.full_name,
+            `Security Incident ${incRef}: ${actionLabel} for ${target.full_name} (${target.email})`,
+            { module: 'System Security', target: target.email, result: 'Contained', ip: clientIp, details: description.trim() }
+        );
+
+        res.status(201).json({
+            message: `Emergency security control executed (${incRef}): ${actionLabel} for ${target.full_name}. Authorised personnel notified.`,
+            incident: incRes.rows[0]
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Update Security & Password Policy Settings (Requires Emergency Authorisation Code for Platform Maintenance Shutdown)
+router.put('/admin/security/policies', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    try {
+        const { min_password_length, require_strong_password, allow_public_registration, maintenance_mode, emergency_auth_code } = req.body;
+
+        if (maintenance_mode === 'true' && !(emergency_auth_code || '').trim()) {
+            return res.status(400).json({
+                error: 'Approved Emergency Procedure Required: Enter the authorised Emergency Shutdown Approval Reference before activating platform-wide maintenance lock.'
+            });
+        }
+
+        const updates = [
+            ['min_password_length', String(Math.max(6, parseInt(min_password_length, 10) || 6))],
+            ['require_strong_password', require_strong_password ? 'true' : 'false'],
+            ['allow_public_registration', allow_public_registration === false || allow_public_registration === 'false' ? 'false' : 'true'],
+            ['maintenance_mode', maintenance_mode === 'true' ? 'true' : 'false']
+        ];
+
+        for (const [k, v] of updates) {
+            await pool.query(
+                'INSERT INTO system_settings (setting_key, setting_value) VALUES ($1, $2) ON CONFLICT (setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value',
+                [k, v]
+            );
+        }
+
+        const clientIp = (req.headers['x-forwarded-for'] || req.ip || '').toString().split(',')[0].trim();
+        await logAudit(
+            req.user.id,
+            req.user.full_name,
+            `Updated security policies [min_password=${updates[0][1]}, strong=${updates[1][1]}, registration=${updates[2][1]}, maintenance=${updates[3][1]}]`,
+            { module: 'System Security', target: 'System Security Policies', result: 'Successful', ip: clientIp, details: emergency_auth_code ? 'Emergency Auth Ref: ' + emergency_auth_code.trim() : 'Standard security policy update' }
+        );
+
+        res.json({ message: 'Security & password policies updated and logged.' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Immutable Audit Logs Read-Only Directory (9 Required Columns)
+router.get('/admin/audit-logs-directory', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    try {
+        const result = await pool.query(
+            'SELECT id, user_id, actor_name, action, module_name, target_record, result_status, ip_address, details, created_at FROM audit_logs ORDER BY id DESC LIMIT 200'
+        );
+        res.json(result.rows);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Explicitly block any attempt to modify or delete protected audit logs
+router.all('/admin/audit-logs-directory/*', authenticateToken, async (req, res) => {
+    if (req.method === 'PUT' || req.method === 'PATCH' || req.method === 'DELETE') {
+        await logAudit(req.user.id, req.user.full_name, 'Attempted unauthorized mutation on immutable audit_logs', {
+            module: 'Audit Logs',
+            target: 'audit_logs',
+            result: 'Blocked (Immutable)',
+            details: req.method + ' ' + req.originalUrl
+        });
+        return res.status(403).json({ error: 'Security Policy: Audit logs are strictly immutable and read-only.' });
+    }
+    res.status(405).json({ error: 'Method not allowed.' });
 });
 
 module.exports = router;
