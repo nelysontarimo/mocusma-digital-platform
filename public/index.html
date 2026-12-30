@@ -178,6 +178,77 @@
         }
     </style>
 
+
+    <style id="mcSuperAdminResponsiveAndThemeCss">
+        /* Super Admin & Executive Summary Cards: Desktop 4 per row, Tablet 2 per row, Mobile 1 per row */
+        #saCommandCenterRoot .sec-six-cards-grid {
+            display: grid !important;
+            grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+            gap: 14px !important;
+        }
+        @media (max-width: 1024px) {
+            #saCommandCenterRoot .sec-six-cards-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            }
+            #saCommandCenterRoot .wf-mgmt-table th,
+            #saCommandCenterRoot .wf-mgmt-table td {
+                padding: 8px 10px !important;
+                font-size: 0.81rem !important;
+            }
+        }
+        @media (max-width: 640px) {
+            #saCommandCenterRoot .sec-six-cards-grid {
+                grid-template-columns: 1fr !important;
+            }
+            #saCommandCenterRoot .sec-welcome-header {
+                flex-direction: column !important;
+                align-items: flex-start !important;
+            }
+            #saCommandCenterRoot .wf-mgmt-table {
+                display: block;
+                overflow-x: auto;
+                white-space: nowrap;
+            }
+        }
+
+        /* Operating Workflow Strip Styling (Consistent with existing MoCUSMA cards) */
+        .sa-sop-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+        @media (max-width: 900px) {
+            .sa-sop-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .sa-sop-item {
+            padding: 12px 14px;
+            border: 1px solid var(--border-color, #dce2e6);
+            border-radius: 12px;
+            background: var(--card-bg, rgba(255, 255, 255, 0.03));
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .sa-sop-chain {
+            font-size: 0.8rem;
+            font-weight: 600;
+            line-height: 1.5;
+            color: var(--emerald-bright, #059669);
+        }
+
+        /* Compact 3-Mode Theme Switcher (Light / Dark / Device) */
+        .mc-theme-mode-select {
+            min-height: 34px !important;
+            padding: 4px 10px !important;
+            border-radius: 999px !important;
+            font-size: 0.8rem !important;
+            font-weight: 600 !important;
+            cursor: pointer;
+        }
+    </style>
+
 </head>
 <body class="is-public-mode">
 
@@ -1697,6 +1768,46 @@
 
                 <!-- Dashboard Overview Tab: System Health Overview + Recent Administrative Activities -->
                 <div id="saTabDashboardView" style="display:flex; flex-direction:column; gap:16px;">
+
+                    <div id="saOperatingWorkflowsCard" class="sec-workspace-card">
+                        <div class="sec-module-topbar">
+                            <div>
+                                <span class="clean-kicker">STANDARD OPERATING PROCEDURES</span>
+                                <h3>Recommended Super Admin Operating Workflows</h3>
+                            </div>
+                        </div>
+                        <div class="sa-sop-grid">
+                            <div class="sa-sop-item">
+                                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                                    <strong>1. User Account &amp; Access Lifecycle</strong>
+                                    <button type="button" class="btn-outline sa-nav-trigger" data-sa-tab="users" style="padding:3px 10px; min-height:28px; font-size:0.76rem;">Open Module &rarr;</button>
+                                </div>
+                                <div class="sa-sop-chain">USER REGISTRATION &rarr; ACCOUNT VERIFICATION &rarr; AUTHORISED APPROVAL &rarr; ROLE ASSIGNMENT &rarr; PERMISSION ACTIVATION &rarr; SYSTEM MONITORING &rarr; AUDIT RECORDING</div>
+                            </div>
+                            <div class="sa-sop-item">
+                                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                                    <strong>2. Constitutional Leadership Changes</strong>
+                                    <button type="button" class="btn-outline sa-nav-trigger" data-sa-tab="leadership" style="padding:3px 10px; min-height:28px; font-size:0.76rem;">Open Module &rarr;</button>
+                                </div>
+                                <div class="sa-sop-chain">OFFICIAL LEADERSHIP DECISION &rarr; AUTHORISED CONFIRMATION &rarr; SUPER ADMIN IMPLEMENTATION &rarr; PERMISSION UPDATE &rarr; AUDIT RECORDING</div>
+                            </div>
+                            <div class="sa-sop-item">
+                                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                                    <strong>3. Security Incident Response</strong>
+                                    <button type="button" class="btn-outline sa-nav-trigger" data-sa-tab="security" style="padding:3px 10px; min-height:28px; font-size:0.76rem;">Open Module &rarr;</button>
+                                </div>
+                                <div class="sa-sop-chain">SECURITY ALERT &rarr; INVESTIGATION &rarr; PROTECTIVE ACTION &rarr; INCIDENT RECORDING &rarr; AUTHORISED NOTIFICATION &rarr; RESOLUTION</div>
+                            </div>
+                            <div class="sa-sop-item">
+                                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                                    <strong>4. Backup &amp; Recovery Assurance</strong>
+                                    <button type="button" class="btn-outline sa-nav-trigger" data-sa-tab="backups" style="padding:3px 10px; min-height:28px; font-size:0.76rem;">Open Module &rarr;</button>
+                                </div>
+                                <div class="sa-sop-chain">SCHEDULED BACKUP &rarr; BACKUP VERIFICATION &rarr; SECURE STORAGE &rarr; PERIODIC RECOVERY TESTING</div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="sec-six-cards-grid">
                         <div class="sec-workspace-card">
                             <span class="clean-kicker">1. PLATFORM HEALTH</span>
@@ -5132,6 +5243,73 @@
           document.addEventListener('DOMContentLoaded', loadSuperAdminCommandCenter);
         } else {
           loadSuperAdminCommandCenter();
+        }
+      })();
+    </script>
+
+
+    <script id="mcThreeWayThemeController">
+      (function () {
+        const STORAGE_KEY = 'mocusma_theme_mode'; // 'light' | 'dark' | 'system'
+        const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+        function resolveEffectiveTheme(mode) {
+          if (mode === 'light' || mode === 'dark') return mode;
+          return mediaQuery.matches ? 'dark' : 'light';
+        }
+
+        function applyThemeMode(mode) {
+          const validMode = (mode === 'light' || mode === 'dark' || mode === 'system') ? mode : 'system';
+          localStorage.setItem(STORAGE_KEY, validMode);
+          const effective = resolveEffectiveTheme(validMode);
+
+          document.documentElement.setAttribute('data-theme', effective);
+          document.body.classList.toggle('dark-mode', effective === 'dark');
+          document.body.classList.toggle('light-mode', effective === 'light');
+          localStorage.setItem('theme', effective);
+
+          document.querySelectorAll('.mc-theme-mode-select').forEach(function (sel) {
+            sel.value = validMode;
+          });
+        }
+
+        function injectThemeSelectors() {
+          const targets = [
+            document.getElementById('pubThemeToggle')?.parentElement,
+            document.querySelector('#saCommandCenterRoot .sec-header-actions')
+          ].filter(Boolean);
+
+          targets.forEach(function (container, idx) {
+            if (container.querySelector('.mc-theme-mode-select')) return;
+            const sel = document.createElement('select');
+            sel.className = 'mc-theme-mode-select';
+            sel.setAttribute('aria-label', 'Display Theme Mode');
+            sel.title = 'Display Mode: Light, Dark, or Device Preference';
+            sel.innerHTML =
+              '<option value="system">Theme: Device</option>' +
+              '<option value="light">Theme: Light</option>' +
+              '<option value="dark">Theme: Dark</option>';
+            sel.value = localStorage.getItem(STORAGE_KEY) || 'system';
+            sel.addEventListener('change', function () {
+              applyThemeMode(sel.value);
+            });
+            container.prepend(sel);
+          });
+        }
+
+        mediaQuery.addEventListener('change', function () {
+          if ((localStorage.getItem(STORAGE_KEY) || 'system') === 'system') {
+            applyThemeMode('system');
+          }
+        });
+
+        // Apply immediately on load
+        applyThemeMode(localStorage.getItem(STORAGE_KEY) || 'system');
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', injectThemeSelectors);
+        } else {
+          injectThemeSelectors();
         }
       })();
     </script>
