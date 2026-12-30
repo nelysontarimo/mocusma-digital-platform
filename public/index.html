@@ -100,6 +100,64 @@
     }
 }
 </style>
+
+    <style id="mcContactAndTopBtnFix">
+        /* Make the 3 Contact Info Cards fill the full width evenly without a right-side gap */
+        .contact-info-grid,
+        .contact-cards-grid {
+            display: grid !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            gap: 18px !important;
+            width: 100% !important;
+            max-width: 100% !important;
+        }
+        @media (max-width: 900px) {
+            .contact-info-grid,
+            .contact-cards-grid {
+                grid-template-columns: 1fr !important;
+            }
+        }
+        .contact-info-card {
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
+        }
+
+        /* Style the Back-to-Top button to match MoCUSMA dark-green & emerald appearance */
+        #mcBackToTopBtn {
+            position: fixed !important;
+            right: 22px !important;
+            bottom: 24px !important;
+            left: auto !important;
+            width: 44px !important;
+            height: 44px !important;
+            border-radius: 50% !important;
+            background: #0f3d2e !important;
+            color: #34d399 !important;
+            border: 2px solid #10b981 !important;
+            font-size: 1.15rem !important;
+            font-weight: 800 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            cursor: pointer !important;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35) !important;
+            z-index: 990 !important;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease, background-color 0.2s ease;
+        }
+        #mcBackToTopBtn.visible {
+            opacity: 1 !important;
+            pointer-events: auto !important;
+        }
+        #mcBackToTopBtn:hover {
+            background: #059669 !important;
+            color: #ffffff !important;
+            transform: translateY(-2px);
+        }
+    </style>
+
 </head>
 <body class="is-public-mode">
 

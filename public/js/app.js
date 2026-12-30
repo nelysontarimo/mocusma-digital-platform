@@ -8592,7 +8592,7 @@ document.addEventListener('DOMContentLoaded', () => {
     topBtn.id = 'mcBackToTopBtn';
     topBtn.type = 'button';
     topBtn.title = 'Back to top';
-    topBtn.textContent = '?';
+    topBtn.innerHTML = '&#8593;';
     topBtn.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
     document.body.appendChild(topBtn);
 
