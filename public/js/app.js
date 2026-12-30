@@ -837,6 +837,13 @@ document.addEventListener('DOMContentLoaded', () => {
         e.preventDefault();
         const msg = document.getElementById('regMsg');
         const emailVal = document.getElementById('regEmail').value.trim();
+        const passVal = document.getElementById('regPassword').value;
+        const confirmPassVal = document.getElementById('regConfirmPassword')?.value || '';
+        if (passVal !== confirmPassVal) {
+            msg.style.color = '#ef4444';
+            msg.innerText = 'Passwords do not match. Please re-enter and confirm your password.';
+            return;
+        }
         const res = await fetch('/api/register', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
