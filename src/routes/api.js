@@ -2139,31 +2139,6 @@ router.put('/member/notifications/:id/read', authenticateToken, async (req, res)
 });
 
 
-// Campus Locations (OpenStreetMap + Leaflet)
-router.get('/campus-locations', async (req, res) => {
-    try {
-        const result = await pool.query('SELECT id, name, category, description, latitude, longitude FROM campus_locations ORDER BY id ASC');
-        res.json(result.rows);
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-});
-
-router.post('/campus-locations', authenticateToken, authorizeRoles('Super Admin', 'President', 'General Secretary'), async (req, res) => {
-    try {
-        const { name, category, description, latitude, longitude } = req.body;
-        if (!name || latitude === undefined || longitude === undefined) {
-            return res.status(400).json({ error: 'Name, latitude, and longitude are required.' });
-        }
-        const result = await pool.query(
-            'INSERT INTO campus_locations (name, category, description, latitude, longitude) VALUES ($1, $2, $3, $4, $5) RETURNING *',
-            [name.trim(), (category || 'Campus Landmark').trim(), (description || '').trim(), parseFloat(latitude), parseFloat(longitude)]
-        );
-        res.status(201).json(result.rows[0]);
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-});
 
 module.exports = router;
 

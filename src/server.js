@@ -159,25 +159,7 @@ async function initCloudDatabase() {
                 executed_by VARCHAR(150),
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
-
-            
-            CREATE TABLE IF NOT EXISTS campus_locations (
-                id SERIAL PRIMARY KEY,
-                name VARCHAR(180) NOT NULL,
-                category VARCHAR(80) DEFAULT 'Campus Landmark',
-                description TEXT DEFAULT '',
-                latitude DOUBLE PRECISION NOT NULL,
-                longitude DOUBLE PRECISION NOT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            );
-            INSERT INTO campus_locations (name, category, description, latitude, longitude)
-            SELECT 'Moshi Co-operative University (MoCU)', 'Main Campus', 'Sokoine Road, Moshi, Kilimanjaro, Tanzania', -3.3372, 37.3348
-            WHERE NOT EXISTS (SELECT 1 FROM campus_locations);
-            INSERT INTO campus_locations (name, category, description, latitude, longitude)
-            SELECT 'MoCUSMA Secretariat & Health Systems Dept', 'Association Office', 'Health Records and Information Technology Hub, MoCU', -3.3366, 37.3355
-            WHERE (SELECT COUNT(*) FROM campus_locations) < 2;
-
-            CREATE TABLE IF NOT EXISTS academic_resources (
+CREATE TABLE IF NOT EXISTS academic_resources (
                 id SERIAL PRIMARY KEY,
                 title VARCHAR(220) NOT NULL,
                 category VARCHAR(80) DEFAULT 'Learning Resources',

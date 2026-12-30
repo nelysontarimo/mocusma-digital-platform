@@ -100,8 +100,6 @@
     }
 }
 </style>
-
-    <link rel="stylesheet" href="https://unpkg.com" crossorigin="" />
 </head>
 <body class="is-public-mode">
 
@@ -529,99 +527,6 @@
                                 <small>Sokoine Road, P.O.BOX 474, Moshi, Kilimanjaro, Tanzania</small>
                             </div>
 
-            <div id="mocuLocationMapCard" style="margin-top: 24px; background: var(--card-bg, #ffffff); border: 1px solid var(--border-color, #dce2e6); border-radius: 16px; overflow: hidden; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);">
-                <div style="padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid var(--border-color, #dce2e6);">
-                    <div>
-                        <span style="font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; color: #059669; text-transform: uppercase;">CAMPUS LOCATION</span>
-                        <h4 style="margin: 2px 0 0; font-size: 1.05rem;">Moshi Co-operative University (MoCU) &mdash; Moshi, Kilimanjaro</h4>
-                    </div>
-                    <a href="https://google.com" target="_blank" rel="noopener noreferrer" class="btn-outline" style="text-decoration: none; font-size: 0.84rem; padding: 7px 14px;">
-                        Open in Google Maps &rarr;
-                    </a>
-                </div>
-                <div style="position: relative; width: 100%; height: 340px;">
-                    <iframe
-                        title="Moshi Co-operative University (MoCU) Map"
-                        src="https://google.com"
-                        width="100%"
-                        height="340"
-                        style="border: 0; display: block;"
-                        loading="lazy"
-                        referrerpolicy="no-referrer-when-downgrade"
-                        allowfullscreen>
-                    </iframe>
-                </div>
-            </div>
-
-                            <div class="contact-info-card accent-green">
-                                <span class="c-info-tag">OFFICIAL CHANNELS</span>
-                                <h4>Connect Online</h4>
-                                <div class="contact-social-row">
-                                    <a href="#https://mocusma-digital-platform-production.up.railway.app/" class="social-pill-btn" title="MoCUSMA Official Website">Web</a>
-                                    <a href="mailto:mocusma@mocu.ac.tz" class="social-pill-btn" title="Official Email">Email</a>
-                                    <a href="#pubNewsAnchor" class="social-pill-btn" title="Official Bulletin">Bulletin</a>
-                                </div>
-                                <small>Verified MoCUSMA Channels</small>
-                            </div>
-                        </div>
-
-                        <!-- 3. Balanced Two-Column Layout: Contact Form (Main Focus) + Location Map -->
-                        <div class="contact-main-columns">
-                            <!-- Left Column: Contact Form -->
-                            <div class="contact-form-panel">
-                                <div class="contact-panel-head">
-                                    <h3>Send Us a Message</h3>
-                                    <p>Complete the form below and your inquiry will be routed directly to the MoCUSMA Secretariat.</p>
-                                </div>
-
-                                <form id="publicContactForm" class="mocusma-contact-form">
-                                    <div class="form-row-two-col">
-                                        <div class="form-group">
-                                            <label for="contactFullName">Full Name *</label>
-                                            <input type="text" id="contactFullName" required>
-                                        </div>
-                                        <div class="form-group">
-                                            <label for="contactEmail">Email Address *</label>
-                                            <input type="email" id="contactEmail"  required>
-                                        </div>
-                                    </div>
-
-                                    <div class="form-row-two-col">
-                                        <div class="form-group">
-                                            <label for="contactPhone">Phone Number</label>
-                                            <input type="tel" id="contactPhone" placeholder="e.g. +255 7XX XXX XXX">
-                                        </div>
-                                        <div class="form-group">
-                                            <label for="contactSubject">Subject *</label>
-                                            <input type="text" id="contactSubject" placeholder="e.g. Membership Inquiry" required>
-                                        </div>
-                                    </div>
-
-                                    <div class="form-group">
-                                        <label for="contactMessage">Message *</label>
-                                        <textarea id="contactMessage" rows="4" placeholder="Write your message, question, or feedback here..." required></textarea>
-                                    </div>
-
-                                    <button type="submit" id="btnSendContactMsg" class="btn contact-submit-btn">Send Message →</button>
-                                    <div id="publicContactMsg" class="alert-msg"></div>
-                                </form>
-                            </div>
-
-                            <!-- Right Column: Responsive Location Map -->
-                            <div class="contact-map-panel">
-                                <div class="contact-panel-head">
-                                    <h3>Our Campus Location</h3>
-                                    <p>Moshi Co-operative University (MoCU), Moshi, Kilimanjaro</p>
-                                </div>
-                                <div class="responsive-map-frame">
-                                    <div id="mocusmaLeafletMap" style="width: 100%; height: 320px; z-index: 1;"></div>
-                                </div>
-                                <div class="map-footer-note">
-                                    <span>Moshi Co-operative University • Kilimanjaro, Tanzania</span>
-                                    <a href="https://openstreetmap.org" target="_blank" rel="noopener noreferrer" target="_blank" rel="noopener noreferrer" target="_blank" rel="noopener noreferrer" target="_blank" rel="noopener" style="color:var(--emerald-bright); font-weight:700; text-decoration:none;">Open Map ↗</a>
-                                </div>
-                            </div>
-                        </div>
                     </section>
 
                     <!-- 5. Bottom Live Metrics Bar -->
@@ -3173,74 +3078,6 @@
         }
       })();
     </script>
-
-
-    <script src="https://unpkg.com" crossorigin=""></script>
-    <script id="mocusmaLeafletInit">
-      (function () {
-        function initCampusMap() {
-          const mapEl = document.getElementById('mocusmaLeafletMap');
-          if (!mapEl || typeof L === 'undefined' || mapEl.dataset.mcMapReady === '1') return;
-          mapEl.dataset.mcMapReady = '1';
-
-          const defaultLat = -3.3372;
-          const defaultLng = 37.3348;
-          const map = L.map('mocusmaLeafletMap', { scrollWheelZoom: false }).setView([defaultLat, defaultLng], 16);
-
-          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: '&copy; OpenStreetMap contributors'
-          }).addTo(map);
-
-          const fallbackPins = [
-            {
-              name: 'Moshi Co-operative University (MoCU)',
-              category: 'Main Campus',
-              description: 'Sokoine Road, Moshi, Kilimanjaro, Tanzania',
-              latitude: -3.3372,
-              longitude: 37.3348
-            }
-          ];
-
-          function renderPins(pins) {
-            const bounds = [];
-            pins.forEach(function (loc) {
-              const lat = parseFloat(loc.latitude);
-              const lng = parseFloat(loc.longitude);
-              if (Number.isNaN(lat) || Number.isNaN(lng)) return;
-              const marker = L.marker([lat, lng]).addTo(map);
-              marker.bindPopup(
-                '<strong>' + loc.name + '</strong><br>' +
-                '<small>' + (loc.category || 'Campus Location') + '</small><br>' +
-                '<span>' + (loc.description || '') + '</span>'
-              );
-              bounds.push([lat, lng]);
-            });
-            if (bounds.length === 1) {
-              map.setView(bounds[0], 16);
-              map.eachLayer(function (layer) {
-                if (layer instanceof L.Marker) layer.openPopup();
-              });
-            } else if (bounds.length > 1) {
-              map.fitBounds(bounds, { padding: [36, 36] });
-            }
-            setTimeout(function () { map.invalidateSize(); }, 250);
-          }
-
-          fetch('/api/campus-locations')
-            .then(function (r) { return r.ok ? r.json() : fallbackPins; })
-            .then(function (rows) { renderPins(Array.isArray(rows) && rows.length ? rows : fallbackPins); })
-            .catch(function () { renderPins(fallbackPins); });
-        }
-
-        if (document.readyState === 'loading') {
-          document.addEventListener('DOMContentLoaded', initCampusMap);
-        } else {
-          initCampusMap();
-        }
-      })();
-    </script>
-
 </body>
 </html>
 
