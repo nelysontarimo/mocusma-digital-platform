@@ -24,7 +24,10 @@ router.post(['/register', '/auth/register'], async (req, res) => {
             ALTER TABLE users
             ADD COLUMN IF NOT EXISTS gender VARCHAR(30) DEFAULT '',
             ADD COLUMN IF NOT EXISTS phone_number VARCHAR(50) DEFAULT '',
-            ADD COLUMN IF NOT EXISTS registration_number VARCHAR(80) DEFAULT '';
+            ADD COLUMN IF NOT EXISTS registration_number VARCHAR(80) DEFAULT '',
+            ADD COLUMN IF NOT EXISTS first_name VARCHAR(80) DEFAULT '',
+            ADD COLUMN IF NOT EXISTS middle_name VARCHAR(80) DEFAULT '',
+            ADD COLUMN IF NOT EXISTS last_name VARCHAR(80) DEFAULT '';
         `);
 
         const regSetting = await pool.query("SELECT setting_value FROM system_settings WHERE setting_key = 'allow_public_registration'");
@@ -35,8 +38,9 @@ router.post(['/register', '/auth/register'], async (req, res) => {
         const minLenRes = await pool.query("SELECT setting_value FROM system_settings WHERE setting_key = 'min_password_length'");
         const minLen = minLenRes.rows.length > 0 ? parseInt(minLenRes.rows[0].setting_value, 10) : 6;
 
-        const { full_name, email, gender, phone_number, registration_number, program, year_of_study, password } = req.body;
-        if (!full_name || !email || !password) {
+        const { first_name, middle_name, last_name, full_name, email, gender, phone_number, registration_number, program, year_of_study, password } = req.body;
+        const resolvedFullName = (full_name || [first_name, middle_name, last_name].filter(Boolean).join(' ')).trim();
+        if (!resolvedFullName || !email || !password) {
             return res.status(400).json({ error: 'Full name, email, and password are required.' });
         }
         if (password.length < minLen) {
@@ -48,10 +52,10 @@ router.post(['/register', '/auth/register'], async (req, res) => {
         const yearVal = year_of_study ? String(year_of_study) : '1';
 
         const result = await pool.query(
-            'INSERT INTO users (membership_number, full_name, email, gender, phone_number, registration_number, program, year_of_study, password_hash, role, status) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id, membership_number, full_name, role',
-            [memNumber, full_name.trim(), email.trim().toLowerCase(), (gender || '').trim(), (phone_number || '').trim(), (registration_number || '').trim(), (program || 'Health Records and Information Technology').trim(), yearVal, hash, 'Member', 'Active']
+            'INSERT INTO users (membership_number, first_name, middle_name, last_name, full_name, email, gender, phone_number, registration_number, program, year_of_study, password_hash, role, status) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id, membership_number, full_name, role',
+            [memNumber, (first_name || '').trim(), (middle_name || '').trim(), (last_name || '').trim(), resolvedFullName, email.trim().toLowerCase(), (gender || '').trim(), (phone_number || '').trim(), (registration_number || '').trim(), (program || 'Health Records and Information Technology').trim(), yearVal, hash, 'Member', 'Active']
         );
-        await logAudit(result.rows[0].id, full_name, `Registered as Member (${memNumber})`);
+        await logAudit(result.rows[0].id, resolvedFullName, `Registered as Member (${memNumber})`);
         res.status(201).json({ message: 'Member registered successfully', user: result.rows[0] });
     } catch (err) {
         if (err.code === '23505') {

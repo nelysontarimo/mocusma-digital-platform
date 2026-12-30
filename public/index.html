@@ -1548,7 +1548,21 @@
         <div class="modal-box">
             <div class="modal-header"><h3>Member Registration</h3><button class="close-btn" data-close="registerModal">&times;</button></div>
             <form id="registerForm">
-                <div class="form-group"><label>Full Name</label><input type="text" id="regName" required></div>
+                
+                <div class="form-row-two-col">
+                    <div class="form-group">
+                        <label for="regFirstName">First Name *</label>
+                        <input type="text" id="regFirstName" placeholder="e.g. Elias" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="regMiddleName">Middle Name</label>
+                        <input type="text" id="regMiddleName" placeholder="e.g. Peter">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="regLastName">Last Name *</label>
+                    <input type="text" id="regLastName" placeholder="e.g. Tarimo" required>
+                </div>
                 <div class="form-group"><label>Email Address</label><input type="email" id="regEmail" required></div>
 
                 <div class="form-row-two-col">

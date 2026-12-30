@@ -848,7 +848,14 @@ document.addEventListener('DOMContentLoaded', () => {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                full_name: document.getElementById('regName').value.trim(),
+                first_name: document.getElementById('regFirstName')?.value.trim() || '',
+                middle_name: document.getElementById('regMiddleName')?.value.trim() || '',
+                last_name: document.getElementById('regLastName')?.value.trim() || '',
+                full_name: [
+                    document.getElementById('regFirstName')?.value.trim(),
+                    document.getElementById('regMiddleName')?.value.trim(),
+                    document.getElementById('regLastName')?.value.trim()
+                ].filter(Boolean).join(' '),
                 email: emailVal,
                 gender: document.getElementById('regGender')?.value || '',
                 phone_number: document.getElementById('regPhone')?.value.trim() || '',
