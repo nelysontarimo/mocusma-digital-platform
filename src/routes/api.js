@@ -20,30 +20,44 @@ async function logAudit(userId, actorName, action) {
 // 1. Member Registration
 router.post(['/register', '/auth/register'], async (req, res) => {
     try {
+        await pool.query(`
+            ALTER TABLE users
+            ADD COLUMN IF NOT EXISTS gender VARCHAR(30) DEFAULT '',
+            ADD COLUMN IF NOT EXISTS phone_number VARCHAR(50) DEFAULT '';
+        `);
+
         const regSetting = await pool.query("SELECT setting_value FROM system_settings WHERE setting_key = 'allow_public_registration'");
         if (regSetting.rows.length > 0 && regSetting.rows[0].setting_value === 'false') {
             return res.status(403).json({ error: 'Public registration is currently disabled by System Admin.' });
         }
 
         const minLenRes = await pool.query("SELECT setting_value FROM system_settings WHERE setting_key = 'min_password_length'");
-        const minLen = minLenRes.rows.length > 0 ? parseInt(minLenRes.rows[0].setting_value) : 6;
+        const minLen = minLenRes.rows.length > 0 ? parseInt(minLenRes.rows[0].setting_value, 10) : 6;
 
         const { full_name, email, gender, phone_number, program, year_of_study, password } = req.body;
-        if (!password || password.length < minLen) {
+        if (!full_name || !email || !password) {
+            return res.status(400).json({ error: 'Full name, email, and password are required.' });
+        }
+        if (password.length < minLen) {
             return res.status(400).json({ error: `Password must be at least ${minLen} characters long.` });
         }
 
         const hash = await argon2.hash(password, { type: argon2.argon2id });
         const memNumber = 'MOC-' + Date.now().toString().slice(-6);
+        const yearVal = year_of_study ? String(year_of_study) : '1';
 
         const result = await pool.query(
             'INSERT INTO users (membership_number, full_name, email, gender, phone_number, program, year_of_study, password_hash, role, status) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id, membership_number, full_name, role',
-            [memNumber, full_name, email, (gender || '').trim(), (phone_number || '').trim(), program || 'Health Records and Information Technology', year_of_study || 'Year 1', hash, 'Member', 'Active']
+            [memNumber, full_name.trim(), email.trim().toLowerCase(), (gender || '').trim(), (phone_number || '').trim(), (program || 'Health Records and Information Technology').trim(), yearVal, hash, 'Member', 'Active']
         );
         await logAudit(result.rows[0].id, full_name, `Registered as Member (${memNumber})`);
         res.status(201).json({ message: 'Member registered successfully', user: result.rows[0] });
     } catch (err) {
-        res.status(400).json({ error: err.message });
+        if (err.code === '23505') {
+            return res.status(409).json({ error: 'An account with this email already exists.' });
+        }
+        console.error('[REGISTER ERROR]', err);
+        res.status(500).json({ error: err.message });
     }
 });
 
