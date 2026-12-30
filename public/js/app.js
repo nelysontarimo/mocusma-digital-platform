@@ -837,7 +837,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const res = await fetch('/api/register', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ full_name: document.getElementById('regName').value, email: document.getElementById('regEmail').value, program: document.getElementById('regProgram').value, year_of_study: parseInt(document.getElementById('regYear').value), password: document.getElementById('regPassword').value })
+            body: JSON.stringify({ full_name: document.getElementById('regName').value, email: document.getElementById('regEmail').value,
+                gender: document.getElementById('regGender')?.value || '',
+                phone_number: document.getElementById('regPhone')?.value.trim() || '', program: document.getElementById('regProgram').value, year_of_study: parseInt(document.getElementById('regYear').value), password: document.getElementById('regPassword').value })
         });
         const data = await res.json();
         msg.style.color = res.ok ? '#10b981' : '#ef4444';
