@@ -362,7 +362,518 @@ document.addEventListener('DOMContentLoaded', () => {
         openModal('infoModal');
 
         const res = await fetch('/api/events', { headers });
+        const data = await res.json();
+        content.innerHTML = data.length ? data.map(ev => {
+            const rsvped = Boolean(ev.user_rsvped);
+            return `
+                <div class="user-row">
+                    <strong style="color:var(--emerald);">${ev.title}</strong><br>
+                    <small style="color:var(--text-muted);">📅 ${ev.event_date} | 📍 ${ev.location} | 👥 <strong>${ev.rsvp_count || 0} Attending</strong></small>
+                    <p style="margin-top:6px; font-size:0.9rem;">${ev.description}</p>
+                    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
+                        <button class="${rsvped ? 'btn-outline' : 'btn'} rsvp-event-btn" data-id="${ev.id}" style="min-height:36px; padding:6px 12px; font-size:0.82rem; ${rsvped ? 'border-color:#10b981; color:#10b981;' : ''}">
+                            ${rsvped ? '✅ Attending (Cancel)' : '✋ RSVP / Attend'}
+                        </button>
+                        ${isLeader ? `<button class="btn-outline view-attendees-btn" data-id="${ev.id}" data-title="${ev.title}" style="min-height:36px; padding:6px 12px; font-size:0.82rem;">📋 View Attendees (${ev.rsvp_count || 0})</button>` : ''}
+                    </div>
+                </div>
+            `;
+        }).join('') : '<p style="color:var(--text-muted);">No events scheduled yet.</p>';
+    }
 
+    async function loadAdminToolData(modalId) {
+        const token = localStorage.getItem('mocusma_token');
+        const headers = { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' };
+
+        if (modalId === 'adminUsersModal') {
+            const res = await fetch('/api/admin/users', { headers });
+            cachedUsers = await res.json();
+            renderUsersList();
+        } else if (modalId === 'adminRolesModal') {
+            const res = await fetch('/api/admin/permissions', { headers });
+            const perms = await res.json();
+            document.getElementById('adminPermissionsList').innerHTML = perms.map(p => `
+                <div class="user-row">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                        <strong style="color:var(--emerald);">${p.role_name}</strong>
+                        <span style="font-size:0.75rem; padding:2px 8px; border-radius:99px; font-weight:700; background:${(p.review_status || '').includes('Review Required') ? '#f59e0b' : '#10b981'}; color:#000;">${p.review_status || 'Verified'}</span>
+                    </div>
+                    <textarea class="perm-input" data-role="${p.role_name}" rows="2" style="margin-top:6px;">${p.permissions}</textarea>
+                    <button class="btn save-perm-btn" data-role="${p.role_name}" style="min-height:36px; padding:4px 12px; margin-top:6px;">Verify & Save Permissions</button>
+                </div>
+            `).join('');
+        } else if (modalId === 'adminSecurityModal') {
+            const res = await fetch('/api/admin/security', { headers });
+            const settings = await res.json();
+            const map = {};
+            settings.forEach(s => map[s.setting_key] = s.setting_value);
+            document.getElementById('secMinPass').value = map.min_password_length || '8';
+            document.getElementById('secAllowReg').value = map.allow_public_registration || 'true';
+            document.getElementById('secMaintMode').value = map.maintenance_mode || 'false';
+        } else if (modalId === 'adminAuditModal') {
+            const res = await fetch('/api/admin/audit-logs', { headers });
+            cachedAuditLogs = await res.json();
+            renderAuditList();
+        } else if (modalId === 'adminUpdatesModal') {
+            const res = await fetch('/api/admin/updates');
+            const updates = await res.json();
+            document.getElementById('systemUpdatesList').innerHTML = updates.length ? updates.map(u => `
+                <div class="user-row">
+                    <strong style="color:var(--emerald);">${u.version} — ${u.title}</strong>
+                    <p style="font-size:0.85rem; margin-top:4px;">${u.notes}</p>
+                    <small style="color:var(--text-muted);">Deployed by ${u.deployed_by} • ${new Date(u.created_at).toLocaleDateString()}</small>
+                </div>
+            `).join('') : '<p style="color:var(--text-muted); font-size:0.85rem;">No system updates logged yet.</p>';
+        } else if (modalId === 'adminSupportModal') {
+            const res = await fetch('/api/admin/support', { headers });
+            const tickets = await res.json();
+            document.getElementById('adminSupportList').innerHTML = tickets.length ? tickets.map(t => `
+                <div class="user-row">
+                    <strong>${t.ticket_code}: ${t.subject}</strong> (${t.status})<br>
+                    <small style="color:var(--text-muted);">From: ${t.full_name || 'Member'} | ${t.description}</small>
+                    <div style="display:flex; gap:6px; margin-top:8px;">
+                        <input type="text" class="sup-reply-input" data-id="${t.id}" placeholder="Resolution note..." value="${t.admin_response || ''}" style="flex:1; min-height:36px; padding:4px 8px; border-radius:6px; background:var(--input-bg); color:var(--text-main); border:1px solid var(--border-color);">
+                        <button class="btn resolve-ticket-btn" data-id="${t.id}" style="min-height:36px; padding:4px 12px;">Resolve</button>
+                    </div>
+                </div>
+            `).join('') : '<p style="color:var(--text-muted); font-size:0.85rem;">No technical support tickets submitted yet.</p>';
+        } else if (modalId === 'adminContentModal') {
+            const [nRes, aRes, eRes, wRes] = await Promise.all([
+                fetch('/api/announcements'),
+                fetch('/api/academics'),
+                fetch('/api/events'),
+                fetch('/api/admin/welfare', { headers })
+            ]);
+            const [nData, aData, eData, wData] = await Promise.all([nRes.json(), aRes.json(), eRes.json(), wRes.json()]);
+
+            document.getElementById('adminManageNotices').innerHTML = nData.map(n => `
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:4px 0; font-size:0.82rem;">
+                    <span>${n.title}</span>
+                    <button class="btn-outline del-item-btn" data-type="announcements" data-id="${n.id}" style="min-height:28px; padding:2px 8px; color:#ef4444; border-color:#ef4444;">Del</button>
+                </div>
+            `).join('');
+
+            document.getElementById('adminManageAcademics').innerHTML = aData.map(a => `
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:4px 0; font-size:0.82rem;">
+                    <span>[${a.course_code}] ${a.title}</span>
+                    <button class="btn-outline del-item-btn" data-type="academics" data-id="${a.id}" style="min-height:28px; padding:2px 8px; color:#ef4444; border-color:#ef4444;">Del</button>
+                </div>
+            `).join('');
+
+            document.getElementById('adminManageEvents').innerHTML = eData.map(ev => `
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:4px 0; font-size:0.82rem;">
+                    <span>${ev.title} (${ev.rsvp_count || 0} RSVPs)</span>
+                    <button class="btn-outline del-item-btn" data-type="events" data-id="${ev.id}" style="min-height:28px; padding:2px 8px; color:#ef4444; border-color:#ef4444;">Del</button>
+                </div>
+            `).join('');
+
+            document.getElementById('adminWelfareList').innerHTML = Array.isArray(wData) && wData.length ? wData.map(w => `
+                <div class="user-row">
+                    <strong>${w.tracking_code}</strong> — ${w.category} (${w.status})<br>
+                    <small style="color:var(--text-muted);">${w.full_name || 'Member'}: ${w.description}</small><br>
+                    <button class="btn-outline approve-welfare-btn" data-id="${w.id}" style="margin-top:6px;">Approve</button>
+                </div>
+            `).join('') : '<p style="color:var(--text-muted); font-size:0.85rem;">No welfare requests.</p>';
+        }
+    }
+
+    async function loadMemberProfile() {
+        const token = localStorage.getItem('mocusma_token');
+        if (!token) return;
+        const headers = { 'Authorization': 'Bearer ' + token };
+        openModal('profileModal');
+        const [meRes, wRes] = await Promise.all([fetch('/api/me', { headers }), fetch('/api/welfare/my-requests', { headers })]);
+        const [me, myWelfare] = await Promise.all([meRes.json(), wRes.json()]);
+
+        if (meRes.ok) {
+            document.getElementById('digitalIdCard').innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <span style="font-size:0.75rem; letter-spacing:1px; color:#10b981; font-weight:700;">MoCUSMA DIGITAL ID</span>
+                    <span style="background:#10b981; color:#000; padding:2px 8px; border-radius:99px; font-size:0.75rem; font-weight:700;">${me.status}</span>
+                </div>
+                <h3 style="font-size:1.25rem; margin-bottom:4px;">${me.full_name}</h3>
+                <p style="font-size:0.9rem; color:#d1fae5; margin-bottom:8px;">ID: <strong>${me.membership_number}</strong> • Role: <strong>${me.role}</strong></p>
+                <p style="font-size:0.8rem; color:#a3a3a3;">Program: ${me.program} ${me.year_of_study > 0 ? '(Year ' + me.year_of_study + ')' : ''}</p>
+            `;
+        }
+        if (wRes.ok) {
+            document.getElementById('myWelfareList').innerHTML = myWelfare.length ? myWelfare.map(w => `
+                <div class="user-row">
+                    <strong>${w.tracking_code} — ${w.category}</strong> (${w.status})
+                    <p style="font-size:0.85rem; color:var(--text-muted); margin-top:4px;">${w.description}</p>
+                </div>
+            `).join('') : '<p style="color:var(--text-muted); font-size:0.85rem;">No welfare requests submitted yet.</p>';
+        }
+    }
+
+    document.addEventListener('input', (e) => {
+        if (e.target.id === 'searchUsersInput') renderUsersList(e.target.value);
+        else if (e.target.id === 'searchAuditInput') renderAuditList(e.target.value);
+        else if (e.target.id === 'searchFinanceInput') renderFinanceLedger(e.target.value, document.getElementById('filterFinanceType')?.value || 'All');
+    });
+
+    document.addEventListener('change', (e) => {
+        if (e.target.id === 'filterFinanceType') renderFinanceLedger(document.getElementById('searchFinanceInput')?.value || '', e.target.value);
+    });
+
+    document.addEventListener('click', async (e) => {
+        const target = e.target;
+        const token = localStorage.getItem('mocusma_token');
+
+        if (target.id === 'btnThemeToggle') {
+            const next = (document.documentElement.getAttribute('data-theme') || 'dark') === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            localStorage.setItem('mocusma_theme', next);
+            target.innerText = next === 'dark' ? '☀️ Light' : '🌙 Dark';
+            return;
+        }
+
+        if (target.classList.contains('close-btn')) { closeModal(target.getAttribute('data-close')); return; }
+        if (target.classList.contains('modal-overlay')) { target.style.display = 'none'; return; }
+
+        if (target.id === 'btnOpenLogin') openModal('loginModal');
+        else if (target.id === 'btnOpenRegister') openModal('registerModal');
+        else if (target.id === 'btnOpenProfile') loadMemberProfile();
+        else if (target.id === 'btnNewWelfareFromProfile') { closeModal('profileModal'); openModal('welfareModal'); }
+        else if (target.id === 'btnLogout') {
+            const t = localStorage.getItem('mocusma_theme') || 'dark';
+            localStorage.clear();
+            localStorage.setItem('mocusma_theme', t);
+            updateUI();
+        }
+        else if (target.id === 'btnSwitchToOwner') { closeModal('loginModal'); openModal('ownerRegisterModal'); }
+
+        if (target.classList.contains('rsvp-event-btn')) {
+            if (!token) { alert('Please log in to RSVP for club events.'); openModal('loginModal'); return; }
+            const eventId = target.getAttribute('data-id');
+            const res = await fetch(`/api/events/${eventId}/rsvp`, {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (res.ok) loadEventsModal();
+            return;
+        }
+
+        if (target.classList.contains('view-attendees-btn')) {
+            const eventId = target.getAttribute('data-id');
+            currentEventTitle = target.getAttribute('data-title');
+            document.getElementById('attendeesModalTitle').innerText = `Attendees: ${currentEventTitle}`;
+            openModal('eventAttendeesModal');
+            const res = await fetch(`/api/events/${eventId}/attendees`, { headers: { 'Authorization': 'Bearer ' + token } });
+            cachedAttendees = await res.json();
+            document.getElementById('attendeesCountBadge').innerText = `${cachedAttendees.length} confirmed attendees`;
+            document.getElementById('eventAttendeesList').innerHTML = cachedAttendees.length ? cachedAttendees.map((a, idx) => `
+                <div class="user-row" style="font-size:0.88rem;">
+                    <strong>${idx + 1}. ${a.full_name}</strong> (${a.membership_number})<br>
+                    <small style="color:var(--text-muted);">${a.program} • ${a.email}</small>
+                </div>
+            `).join('') : '<p style="color:var(--text-muted);">No members have RSVPed yet.</p>';
+            return;
+        }
+
+        if (target.id === 'btnExportAttendeesCsv') {
+            downloadCSV(`attendance-${currentEventTitle.replace(/\s+/g, '-')}.csv`, ['Membership ID', 'Full Name', 'Program', 'Email', 'RSVP Time'], cachedAttendees.map(a => [a.membership_number, a.full_name, a.program, a.email, new Date(a.rsvp_time).toLocaleString()]));
+            return;
+        }
+        if (target.id === 'btnExportUsersCsv') {
+            downloadCSV('mocusma-users.csv', ['ID', 'Name', 'Email', 'Program', 'Role', 'Status'], cachedUsers.map(u => [u.membership_number, u.full_name, u.email, u.program, u.role, u.status]));
+            return;
+        }
+        if (target.id === 'btnExportFinanceCsv') {
+            downloadCSV('mocusma-finance.csv', ['Code', 'Type', 'Amount', 'Description', 'Status'], cachedFinanceRecords.map(f => [f.transaction_code, f.type, f.amount, f.description, f.status]));
+            return;
+        }
+        if (target.id === 'btnDownloadFullBackup') {
+            const msg = document.getElementById('backupStatusMsg');
+            msg.innerText = 'Generating full PostgreSQL backup...';
+            const res = await fetch('/api/admin/backup', { headers: { 'Authorization': 'Bearer ' + token } });
+            const backupData = await res.json();
+            if (res.ok) {
+                const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `mocusma-backup-${new Date().toISOString().slice(0,10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                msg.innerText = 'Full database backup downloaded successfully!';
+            } else {
+                msg.style.color = '#ef4444';
+                msg.innerText = 'Backup failed: ' + backupData.error;
+            }
+            return;
+        }
+
+        if (target.classList.contains('save-role-btn')) {
+            const uid = target.getAttribute('data-id');
+            const role = document.querySelector(`.role-select[data-id="${uid}"]`).value;
+            const status = document.querySelector(`.status-select[data-id="${uid}"]`).value;
+            const res = await fetch(`/api/admin/users/${uid}/role`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                body: JSON.stringify({ role, status })
+            });
+            if (res.ok) { alert('Account updated!'); loadAdminToolData('adminUsersModal'); }
+            return;
+        }
+
+        if (target.classList.contains('del-user-btn')) {
+            if (!confirm('Delete this user permanently?')) return;
+            const uid = target.getAttribute('data-id');
+            const res = await fetch(`/api/admin/users/${uid}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (res.ok) loadAdminToolData('adminUsersModal');
+            else alert((await res.json()).error);
+            return;
+        }
+
+        if (target.classList.contains('save-perm-btn')) {
+            const rName = target.getAttribute('data-role');
+            const perms = document.querySelector(`.perm-input[data-role="${rName}"]`).value;
+            const res = await fetch(`/api/admin/permissions/${encodeURIComponent(rName)}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                body: JSON.stringify({ permissions: perms })
+            });
+            if (res.ok) alert(`Permissions updated for ${rName}!`);
+            return;
+        }
+
+        if (target.classList.contains('resolve-ticket-btn')) {
+            const tid = target.getAttribute('data-id');
+            const reply = document.querySelector(`.sup-reply-input[data-id="${tid}"]`).value;
+            const res = await fetch(`/api/admin/support/${tid}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                body: JSON.stringify({ status: 'Resolved', admin_response: reply })
+            });
+            if (res.ok) { alert('Support ticket resolved!'); loadAdminToolData('adminSupportModal'); }
+            return;
+        }
+
+        if (target.classList.contains('del-item-btn')) {
+            if (!confirm('Delete this item?')) return;
+            const res = await fetch(`/api/${target.getAttribute('data-type')}/${target.getAttribute('data-id')}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (res.ok) loadAdminToolData('adminContentModal');
+            return;
+        }
+
+        if (target.classList.contains('approve-welfare-btn')) {
+            const res = await fetch(`/api/admin/welfare/${target.getAttribute('data-id')}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                body: JSON.stringify({ status: 'Approved' })
+            });
+            if (res.ok) { alert('Welfare approved!'); loadAdminToolData('adminContentModal'); }
+            return;
+        }
+
+        const roleCard = target.closest('.role-dash-card');
+        if (roleCard) {
+            const action = roleCard.getAttribute('data-action');
+            const dest = roleCard.getAttribute('data-target');
+            if (action === 'open-admin-tool') {
+                openModal(dest);
+                loadAdminToolData(dest);
+            } else if (action === 'trigger-card') {
+                const targetCard = document.getElementById(dest);
+                if (targetCard) targetCard.click();
+            }
+            return;
+        }
+
+        const adminCard = target.closest('.admin-subcard');
+        if (adminCard) {
+            const modalId = adminCard.getAttribute('data-admin-tool');
+            openModal(modalId);
+            loadAdminToolData(modalId);
+            return;
+        }
+
+        const card = target.closest('.card');
+        if (!card) return;
+
+        if (card.id === 'cardMembers') {
+            if (token) loadMemberProfile();
+            else openModal('registerModal');
+        } else if (card.id === 'cardWelfare') {
+            if (!token) { alert('Please log in first.'); openModal('loginModal'); return; }
+            openModal('welfareModal');
+        } else if (card.id === 'cardReportIssue') {
+            if (!token) { alert('Please log in first to report an issue.'); openModal('loginModal'); return; }
+            openModal('userSupportModal');
+        } else if (card.id === 'cardNotices') {
+            document.getElementById('infoModalTitle').innerText = 'Official Announcements';
+            openModal('infoModal');
+            const data = await (await fetch('/api/announcements')).json();
+            document.getElementById('infoModalContent').innerHTML = data.length ? data.map(n => `<div class="user-row"><strong style="color:var(--emerald);">${n.title}</strong><p style="margin-top:4px; color:var(--text-muted);">${n.content}</p></div>`).join('') : '<p style="color:var(--text-muted);">No announcements yet.</p>';
+        } else if (card.id === 'cardAcademics') {
+            document.getElementById('infoModalTitle').innerText = 'Academics & Learning Resources';
+            openModal('infoModal');
+            const data = await (await fetch('/api/academics')).json();
+            document.getElementById('infoModalContent').innerHTML = data.length ? data.map(a => `<div class="user-row"><strong style="color:var(--emerald);">[${a.course_code}] ${a.title}</strong><br><a href="${a.resource_url}" target="_blank" style="color:var(--emerald); text-decoration:underline;">Open Resource ↗</a></div>`).join('') : '<p style="color:var(--text-muted);">No resources uploaded yet.</p>';
+        } else if (card.id === 'cardEvents') {
+            loadEventsModal();
+        } else if (card.id === 'cardFinance') {
+            if (!token) { alert('Log in with authorized credentials.'); openModal('loginModal'); return; }
+            document.getElementById('infoModalTitle').innerText = 'Financial Balance & Ledger';
+            openModal('infoModal');
+            const res = await fetch('/api/finance', { headers: { 'Authorization': 'Bearer ' + token } });
+            const data = await res.json();
+            if (!res.ok) { document.getElementById('infoModalContent').innerHTML = `<p style="color:#ef4444;">${data.error}</p>`; return; }
+            cachedFinanceRecords = data.records;
+            document.getElementById('infoModalContent').innerHTML = `
+                <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:14px;">
+                    <div style="background:var(--bg-main); border:1px solid var(--border-color); border-radius:10px; padding:10px;">
+                        <small style="color:var(--text-muted); font-size:0.72rem;">INCOME</small>
+                        <div style="color:#10b981; font-weight:700; font-size:0.9rem;">TZS ${Number(data.summary.totalIncome).toLocaleString()}</div>
+                    </div>
+                    <div style="background:var(--bg-main); border:1px solid var(--border-color); border-radius:10px; padding:10px;">
+                        <small style="color:var(--text-muted); font-size:0.72rem;">EXPENSES</small>
+                        <div style="color:#f59e0b; font-weight:700; font-size:0.9rem;">TZS ${Number(data.summary.totalExpense).toLocaleString()}</div>
+                    </div>
+                    <div style="background:var(--dark-green); border:1px solid #10b981; border-radius:10px; padding:10px; color:#fff;">
+                        <small style="color:#d1fae5; font-size:0.72rem;">BALANCE</small>
+                        <div style="font-weight:700; font-size:0.9rem;">TZS ${Number(data.summary.netBalance).toLocaleString()}</div>
+                    </div>
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
+                    <input type="text" id="searchFinanceInput" placeholder="Search code or description..." style="flex:1; min-width:160px; min-height:38px; padding:6px 10px; border-radius:8px; border:1px solid var(--border-color); background:var(--input-bg); color:var(--text-main);">
+                    <select id="filterFinanceType" style="min-height:38px; padding:6px 10px; border-radius:8px; border:1px solid var(--border-color); background:var(--input-bg); color:var(--text-main);">
+                        <option value="All">All</option>
+                        <option value="Income">Income</option>
+                        <option value="Expense">Expense</option>
+                    </select>
+                    <button type="button" id="btnExportFinanceCsv" class="btn-outline" style="min-height:38px; padding:6px 12px; font-size:0.8rem; border-color:#10b981; color:#10b981;">📥 CSV</button>
+                </div>
+                <div id="financeLedgerItems"></div>
+            `;
+            renderFinanceLedger();
+        }
+    });
+
+    document.getElementById('securitySettingsForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById('secSaveMsg');
+        const res = await fetch('/api/admin/security', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('mocusma_token') },
+            body: JSON.stringify({
+                min_password_length: document.getElementById('secMinPass').value,
+                allow_public_registration: document.getElementById('secAllowReg').value,
+                maintenance_mode: document.getElementById('secMaintMode').value
+            })
+        });
+        const data = await res.json();
+        msg.innerText = res.ok ? data.message : data.error;
+    });
+
+    document.getElementById('systemUpdateForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById('updMsg');
+        const ver = document.getElementById('updVersion').value;
+        const res = await fetch('/api/admin/updates', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('mocusma_token') },
+            body: JSON.stringify({ version: ver, title: document.getElementById('updTitle').value, notes: document.getElementById('updNotes').value })
+        });
+        if (res.ok) {
+            msg.innerText = 'System update deployed!';
+            document.getElementById('sysVersionBadge').innerText = ver;
+            document.getElementById('systemUpdateForm').reset();
+            loadAdminToolData('adminUpdatesModal');
+        }
+    });
+
+    document.getElementById('userSupportForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById('supMsg');
+        const res = await fetch('/api/support', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('mocusma_token') },
+            body: JSON.stringify({ subject: document.getElementById('supSubject').value, description: document.getElementById('supDesc').value })
+        });
+        const data = await res.json();
+        msg.innerText = res.ok ? `Ticket submitted! Tracking ID: ${data.ticket_code}` : data.error;
+        if (res.ok) document.getElementById('userSupportForm').reset();
+    });
+
+    document.getElementById('changePasswordForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById('passChangeMsg');
+        const res = await fetch('/api/me/password', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('mocusma_token') },
+            body: JSON.stringify({ current_password: document.getElementById('currPassword').value, new_password: document.getElementById('newPassword').value })
+        });
+        const data = await res.json();
+        msg.style.color = res.ok ? '#10b981' : '#ef4444';
+        msg.innerText = res.ok ? data.message : data.error;
+        if (res.ok) document.getElementById('changePasswordForm').reset();
+    });
+
+    document.getElementById('ownerRegisterForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById('ownerRegMsg');
+        const res = await fetch('/api/register-owner', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ full_name: document.getElementById('ownerName').value, email: document.getElementById('ownerEmail').value,
+                gender: document.getElementById('regGender')?.value || '',
+                phone_number: document.getElementById('regPhone')?.value.trim() || '', password: document.getElementById('ownerPassword').value, auth_code: document.getElementById('ownerAuthCode').value })
+        });
+        const data = await res.json();
+        msg.style.color = res.ok ? '#10b981' : '#ef4444';
+        msg.innerText = res.ok ? `Success! ID: ${data.user.membership_number}` : data.error;
+        if (res.ok) document.getElementById('ownerRegisterForm').reset();
+    });
+
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById('regMsg');
+        const emailVal = document.getElementById('regEmail').value.trim();
+        const res = await fetch('/api/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                full_name: document.getElementById('regName').value.trim(),
+                email: emailVal,
+                gender: document.getElementById('regGender')?.value || '',
+                phone_number: document.getElementById('regPhone')?.value.trim() || '',
+                registration_number: document.getElementById('regRegNo')?.value.trim() || '',
+                program: document.getElementById('regProgram').value.trim(),
+                year_of_study: parseInt(document.getElementById('regYear').value, 10) || 1,
+                password: document.getElementById('regPassword').value
+            })
+        });
+        const data = await res.json();
+        msg.style.color = res.ok ? '#10b981' : '#ef4444';
+        if (res.ok) {
+            const memNo = data.user?.membership_number || '';
+            msg.innerText = 'Registered! ID: ' + memNo + '. Redirecting to Sign In...';
+            document.getElementById('registerForm').reset();
+            setTimeout(() => {
+                const regModal = document.getElementById('registerModal');
+                const loginModal = document.getElementById('loginModal');
+                if (regModal) regModal.style.display = 'none';
+                if (loginModal) loginModal.style.display = 'flex';
+                const loginEmailInput = document.getElementById('loginEmail');
+                if (loginEmailInput) loginEmailInput.value = emailVal;
+                const loginMsg = document.getElementById('loginMsg');
+                if (loginMsg) {
+                    loginMsg.style.color = '#059669';
+                    loginMsg.innerText = 'Registration successful (' + memNo + '). Please enter your password to sign in.';
+                }
+            }, 900);
+        } else {
+            msg.innerText = data.error || 'Registration failed.';
+        }
+    });
 
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
         e.preventDefault();
