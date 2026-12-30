@@ -108,6 +108,7 @@ router.post(['/login', '/auth/login'], async (req, res) => {
         const valid = await argon2.verify(user.password_hash, password);
         if (!valid) return res.status(401).json({ error: 'Invalid email or password' });
 
+        await pool.query('UPDATE users SET last_login_at = CURRENT_TIMESTAMP WHERE id = $1', [user.id]).catch(() => {});
         const token = jwt.sign(
             { id: user.id, role: user.role, name: user.full_name },
             process.env.JWT_SECRET,
@@ -2361,7 +2362,7 @@ const ALL_MOCUSMA_ROLES = [
 router.get('/admin/roles-summary', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
     try {
         const [usersRes, handoversRes, logsRes] = await Promise.all([
-            pool.query('SELECT id, membership_number, full_name, email, username, role, status, department, phone_number, registration_number, created_at FROM users ORDER BY id ASC'),
+            pool.query('SELECT id, membership_number, full_name, email, username, role, status, department, phone_number, registration_number, gender, program, year_of_study, approval_reference, last_login_at, created_at FROM users ORDER BY id ASC'),
             pool.query('SELECT * FROM leadership_handovers ORDER BY created_at DESC LIMIT 20'),
             pool.query('SELECT id, actor_name, action, created_at FROM audit_logs ORDER BY created_at DESC LIMIT 25')
         ]);
@@ -2601,6 +2602,92 @@ router.post('/admin/system-updates', authenticateToken, authorizeRoles('Super Ad
         );
         await logAudit(req.user.id, req.user.full_name, `Published system maintenance update: ${title.trim()}`);
         res.status(201).json({ message: 'System update recorded.', update: created.rows[0] });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
+// Super Admin: Update Account Status with Constitutional Procedure Check
+router.put('/admin/users/:id/status', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    try {
+        const targetId = parseInt(req.params.id, 10);
+        const { status, approval_reference, reason } = req.body;
+        const allowedStatuses = ['Pending', 'Active', 'Suspended', 'Deactivated'];
+        if (!allowedStatuses.includes(status)) {
+            return res.status(400).json({ error: 'Invalid account status.' });
+        }
+        if (targetId === req.user.id && status !== 'Active') {
+            return res.status(400).json({ error: 'Super Admin cannot suspend or deactivate their own active account.' });
+        }
+
+        const existing = await pool.query('SELECT id, full_name, email, role, status FROM users WHERE id = $1', [targetId]);
+        if (existing.rows.length === 0) return res.status(404).json({ error: 'User account not found.' });
+        const user = existing.rows[0];
+
+        if (user.status === 'Pending' && status === 'Active' && !(approval_reference || '').trim()) {
+            return res.status(400).json({
+                error: 'Constitutional Procedure Required: Provide the authorized MoCUSMA Secretariat/Leadership approval reference before activating a Pending account.'
+            });
+        }
+
+        const updated = await pool.query(
+            'UPDATE users SET status = $1, approval_reference = COALESCE(NULLIF($2, ''), approval_reference) WHERE id = $3 RETURNING id, membership_number, full_name, email, status, approval_reference',
+            [status, (approval_reference || '').trim(), targetId]
+        );
+
+        await logAudit(
+            req.user.id,
+            req.user.full_name,
+            `Account status for ${user.full_name} (${user.email}) changed: ${user.status} -> ${status}${approval_reference ? ' [Ref: ' + approval_reference.trim() + ']' : ''}${reason ? ' (' + reason.trim() + ')' : ''}`
+        );
+
+        res.json({ message: `Account status updated to ${status} for ${user.full_name}.`, user: updated.rows[0] });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Super Admin: Initiate Technical Password Reset Procedure
+router.post('/admin/users/:id/reset-password', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    try {
+        const targetId = parseInt(req.params.id, 10);
+        const { temporary_password } = req.body;
+        if (!temporary_password || temporary_password.length < 6) {
+            return res.status(400).json({ error: 'Temporary password must be at least 6 characters long.' });
+        }
+
+        const existing = await pool.query('SELECT id, full_name, email FROM users WHERE id = $1', [targetId]);
+        if (existing.rows.length === 0) return res.status(404).json({ error: 'User account not found.' });
+        const user = existing.rows[0];
+
+        const hash = await argon2.hash(temporary_password, { type: argon2.argon2id });
+        await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [hash, targetId]);
+
+        await logAudit(req.user.id, req.user.full_name, `Initiated technical password reset for ${user.full_name} (${user.email})`);
+        res.json({ message: `Technical password reset completed for ${user.full_name}. Share the temporary password securely.` });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Super Admin: Review Specific User Account Activity History
+router.get('/admin/users/:id/activity', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    try {
+        const targetId = parseInt(req.params.id, 10);
+        const userRes = await pool.query(
+            'SELECT id, membership_number, full_name, email, username, role, status, department, phone_number, registration_number, gender, program, year_of_study, approval_reference, last_login_at, created_at FROM users WHERE id = $1',
+            [targetId]
+        );
+        if (userRes.rows.length === 0) return res.status(404).json({ error: 'User account not found.' });
+        const u = userRes.rows[0];
+
+        const logsRes = await pool.query(
+            'SELECT id, actor_name, action, created_at FROM audit_logs WHERE user_id = $1 OR action ILIKE $2 OR action ILIKE $3 ORDER BY created_at DESC LIMIT 30',
+            [targetId, '%' + u.email + '%', '%' + u.full_name + '%']
+        );
+
+        res.json({ user: u, activities: logsRes.rows });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
