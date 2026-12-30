@@ -29,10 +29,14 @@ app.use(express.json({ limit: '1mb' }));
 // Auto-initialize all MoCUSMA PostgreSQL tables on cloud startup
 async function initCloudDatabase() {
     try {
-        const schemaPath = path.join(__dirname, '../database/schema.sql');
-        if (fs.existsSync(schemaPath)) {
-            const sql = fs.readFileSync(schemaPath, 'utf8');
-            await pool.query(sql);
+        try {
+            const schemaPath = path.join(__dirname, '../database/schema.sql');
+            if (fs.existsSync(schemaPath)) {
+                const sql = fs.readFileSync(schemaPath, 'utf8');
+                await pool.query(sql);
+            }
+        } catch (schemaErr) {
+            console.log('[BASE SCHEMA SKIPPED]', schemaErr.message);
         }
         await pool.query(`
             CREATE TABLE IF NOT EXISTS system_settings (
