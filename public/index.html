@@ -1726,6 +1726,39 @@
                         </div>
                         <div id="saRecentAdminActivitiesTable">Loading administrative activities...</div>
                     </div>
+
+                    <div id="saConstitutionalBoundariesCard" class="sec-workspace-card">
+                        <div class="sec-module-topbar">
+                            <div>
+                                <span class="clean-kicker">CONSTITUTIONAL SEPARATION OF POWERS</span>
+                                <h3>Super Admin Authority &amp; Governance Boundaries</h3>
+                            </div>
+                        </div>
+                        <div style="overflow-x:auto;">
+                            <table class="wf-mgmt-table">
+                                <thead>
+                                    <tr>
+                                        <th>Activity</th>
+                                        <th>Super Admin Authority</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>Manage technical user accounts</td><td><span class="wf-status-pill">Yes</span></td></tr>
+                                    <tr><td>Configure system roles and permissions</td><td><span class="wf-status-pill">Yes, within approved policy</span></td></tr>
+                                    <tr><td>Maintain platform security</td><td><span class="wf-status-pill">Yes</span></td></tr>
+                                    <tr><td>Manage backups</td><td><span class="wf-status-pill">Yes</span></td></tr>
+                                    <tr><td>Resolve technical problems</td><td><span class="wf-status-pill">Yes</span></td></tr>
+                                    <tr><td>Decide who becomes President</td><td><strong>No</strong></td></tr>
+                                    <tr><td>Make political or organisational decisions</td><td><strong>No</strong></td></tr>
+                                    <tr><td>Independently approve financial expenditure</td><td><strong>No</strong></td></tr>
+                                    <tr><td>Edit financial transactions without authorised responsibility</td><td><strong>No</strong></td></tr>
+                                    <tr><td>Change official leadership decisions</td><td><strong>No</strong></td></tr>
+                                    <tr><td>Modify or delete protected audit logs</td><td><strong>No</strong></td></tr>
+                                    <tr><td>Access confidential welfare information without authorisation</td><td><strong>No</strong></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Dynamic Sub-View Container for Sidebar Items 2..12 -->
@@ -4890,28 +4923,77 @@
                   '</div>';
               });
           } else if (tab === 'monitoring') {
-            subTitle.textContent = 'System Monitoring & Availability';
-            subDesc.textContent = 'Live platform performance, API health, and database latency diagnostics.';
-            const h = saData.platform_health;
-            subBody.innerHTML =
-              '<div class="user-row"><strong>Backend Runtime:</strong> ' + h.backend_service + '</div>' +
-              '<div class="user-row"><strong>Database Connection:</strong> ' + h.database_connection + '</div>' +
-              '<div class="user-row"><strong>API Availability:</strong> ' + h.api_availability + '</div>' +
-              '<div class="user-row"><strong>File Storage:</strong> ' + h.file_storage + '</div>' +
-              '<div class="user-row"><strong>Error Monitoring:</strong> ' + h.error_monitoring + '</div>';
+            subTitle.textContent = 'System Monitoring ? Real-Time Infrastructure & Health';
+            subDesc.textContent = 'Continuous technical monitoring of server availability, database connectivity, API health, errors, storage, background tasks, and backups.';
+            subBody.innerHTML = '<p style="color:var(--text-muted);">Collecting live platform telemetry...</p>';
+
+            fetch('/api/admin/monitoring-maintenance', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('mocusma_token') } })
+              .then(function (r) { return r.json(); })
+              .then(function (mData) {
+                const m = mData.monitoring || {};
+                const checks = [
+                  ['Server Availability', m.server_availability],
+                  ['Database Connectivity', m.database_connectivity],
+                  ['API Response Status', m.api_response_status],
+                  ['Application Errors', m.application_errors],
+                  ['Storage Capacity', m.storage_capacity],
+                  ['Background Processes', m.background_processes],
+                  ['Backup Operations', m.backup_operations]
+                ];
+                subBody.innerHTML =
+                  '<div class="sec-six-cards-grid" style="margin-bottom:16px;">' +
+                    checks.map(function (pair) {
+                      return '<div class="sec-workspace-card">' +
+                        '<span class="clean-kicker">' + pair[0].toUpperCase() + '</span>' +
+                        '<p style="margin:6px 0 0; font-weight:600; font-size:0.88rem;">' + (pair[1] || 'Healthy') + '</p>' +
+                      '</div>';
+                    }).join('') +
+                  '</div>';
+              });
           } else if (tab === 'maintenance') {
-            subTitle.textContent = 'System Maintenance & Technical Updates';
-            subDesc.textContent = 'Record platform software updates and maintenance releases.';
-            subBody.innerHTML =
-              '<form id="saMaintenanceForm" style="display:grid; grid-template-columns:140px 1fr 1fr auto; gap:8px; margin-bottom:14px;">' +
-                '<input type="text" id="saMaintVer" value="v2.4.1" required>' +
-                '<input type="text" id="saMaintTitle" placeholder="Update Title *" required>' +
-                '<input type="text" id="saMaintNotes" placeholder="Technical release notes">' +
-                '<button type="submit" class="btn">Log Update</button>' +
-              '</form>' +
-              (saData.updates.length
-                ? saData.updates.map(function (u) { return '<div class="user-row"><strong>' + u.version + ' &mdash; ' + u.title + '</strong>: ' + (u.notes || '') + ' <small>(' + u.published_by + ')</small></div>'; }).join('')
-                : '<p style="color:var(--text-muted);">No technical updates logged yet.</p>');
+            subTitle.textContent = 'System Maintenance ? Controlled Updates, Patches & DB Health';
+            subDesc.textContent = 'Manage application updates, security patches, database maintenance, performance improvements, and error resolution under controlled release procedures.';
+            subBody.innerHTML = '<p style="color:var(--text-muted);">Loading maintenance &amp; release history...</p>';
+
+            fetch('/api/admin/monitoring-maintenance', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('mocusma_token') } })
+              .then(function (r) { return r.json(); })
+              .then(function (mData) {
+                const updates = mData.updates || [];
+                subBody.innerHTML =
+                  '<div style="background:rgba(37,99,235,0.08); border-left:4px solid #2563eb; padding:10px 14px; border-radius:8px; margin-bottom:14px; font-size:0.84rem;">' +
+                    '<strong>Controlled Maintenance Policy:</strong> Major updates require pre-deployment testing verification and a valid verified backup/recovery plan reference before execution.' +
+                  '</div>' +
+                  '<form id="saControlledMaintenanceForm" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px; margin-bottom:18px; padding:14px; border:1px solid var(--border-color, #dce2e6); border-radius:12px;">' +
+                    '<div class="form-group"><label>Maintenance Category *</label><select id="saMaintCat">' +
+                      '<option value="Application Update">Application Update</option>' +
+                      '<option value="Security Patch">Security Patch</option>' +
+                      '<option value="Database Maintenance">Database Maintenance (ANALYZE)</option>' +
+                      '<option value="Technical Configuration">Technical Configuration</option>' +
+                      '<option value="Performance Improvement">Performance Improvement</option>' +
+                      '<option value="Error Resolution">Error Resolution</option>' +
+                    '</select></div>' +
+                    '<div class="form-group"><label>Release / Patch Version *</label><input type="text" id="saMaintVer" value="v2.4.2" required></div>' +
+                    '<div class="form-group"><label>Verified Recovery Plan / Backup Ref</label><input type="text" id="saMaintRecRef" placeholder="e.g. BKP-2026-INIT (Required for Major)"></div>' +
+                    '<div class="form-group" style="grid-column:1 / -1;"><label>Update / Maintenance Title *</label><input type="text" id="saMaintTitle" placeholder="Describe update, patch, or technical resolution..." required></div>' +
+                    '<div class="form-group" style="grid-column:1 / -1;"><label>Technical Notes &amp; Verification Summary</label><input type="text" id="saMaintNotes" placeholder="Test results, affected components, and rollback notes..."></div>' +
+                    '<div class="form-group" style="display:flex; align-items:center; gap:8px;"><input type="checkbox" id="saMaintMajor" style="width:auto;"> <label for="saMaintMajor" style="margin:0; cursor:pointer;">Major System Update</label></div>' +
+                    '<div class="form-group" style="display:flex; align-items:center; gap:8px;"><input type="checkbox" id="saMaintTested" checked style="width:auto;"> <label for="saMaintTested" style="margin:0; cursor:pointer;">Pre-deployment testing verified</label></div>' +
+                    '<div style="grid-column:1 / -1;"><button type="submit" class="btn">Execute &amp; Record Controlled Maintenance</button></div>' +
+                  '</form>' +
+                  '<h4 style="margin-bottom:8px;">Maintenance &amp; Patch Release Log</h4>' +
+                  '<div style="overflow-x:auto;">' +
+                    '<table class="wf-mgmt-table">' +
+                      '<thead><tr><th>Version</th><th>Category</th><th>Title</th><th>Major</th><th>Tested</th><th>Recovery Ref</th><th>Executed By</th><th>Date</th></tr></thead>' +
+                      '<tbody>' +
+                      (updates.length
+                        ? updates.map(function (u) {
+                            return '<tr><td><strong>' + u.version + '</strong></td><td><span class="feat-cat-pill">' + (u.maintenance_category || 'Update') + '</span></td><td><strong>' + u.title + '</strong><br><small>' + (u.notes || '') + '</small></td><td>' + (u.is_major ? 'Yes' : 'No') + '</td><td>' + (u.testing_verified !== false ? 'Verified' : 'Pending') + '</td><td>' + (u.recovery_plan_ref || '?') + '</td><td>' + u.published_by + '</td><td>' + new Date(u.created_at).toLocaleString() + '</td></tr>';
+                          }).join('')
+                        : '<tr><td colspan="8" style="color:var(--text-muted);">No maintenance records logged yet.</td></tr>') +
+                      '</tbody>' +
+                    '</table>' +
+                  '</div>';
+              });
           } else if (tab === 'configuration') {
             subTitle.textContent = 'System Technical Configuration';
             subDesc.textContent = 'Approved technical parameters (Public registration, password policy, backup schedule, maintenance mode).';

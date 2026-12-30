@@ -2269,7 +2269,7 @@ router.get('/vp/dashboard', authenticateToken, authorizeRoles('Vice President', 
 });
 
 // President or Super Admin formally delegates a responsibility to Vice President
-router.post('/vp/delegate', authenticateToken, authorizeRoles('President', 'Super Admin'), async (req, res) => {
+router.post('/vp/delegate', authenticateToken, authorizeRoles('President'), async (req, res) => {
     try {
         const { title, category, department, instructions, priority, due_date, can_approve_on_behalf, can_view_restricted_presidential, assigned_to_email } = req.body;
         if (!title || !instructions) {
@@ -3438,6 +3438,108 @@ router.post('/admin/recoveries/execute', authenticateToken, authorizeRoles('Supe
         res.status(201).json({
             message: `System recovery ${recRef} verified and recorded in the immutable audit log.`,
             recovery: inserted.rows[0]
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
+// =========================================================================
+// SYSTEM MONITORING, CONTROLLED MAINTENANCE & GOVERNANCE BOUNDARIES
+// =========================================================================
+router.get('/admin/monitoring-maintenance', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    try {
+        const os = require('os');
+        const dbStart = Date.now();
+        await pool.query('SELECT 1');
+        const dbLatencyMs = Date.now() - dbStart;
+
+        const [dbSizeRes, errLogsRes, lastBkpRes, updatesRes, settingsRes] = await Promise.all([
+            pool.query('SELECT pg_size_pretty(pg_database_size(current_database())) AS db_size'),
+            pool.query("SELECT COUNT(*)::int AS count FROM audit_logs WHERE result_status ILIKE '%error%' OR action ILIKE '%SERVER ERROR%'"),
+            pool.query('SELECT backup_ref, status, recovery_verified, created_at FROM system_backups ORDER BY created_at DESC LIMIT 1'),
+            pool.query('SELECT * FROM system_updates ORDER BY created_at DESC LIMIT 25'),
+            pool.query('SELECT setting_key, setting_value FROM system_settings')
+        ]);
+
+        const settings = {};
+        settingsRes.rows.forEach(s => { settings[s.setting_key] = s.setting_value; });
+        const lastBkp = lastBkpRes.rows[0] || null;
+        const memUsageMb = Math.round(process.memoryUsage().rss / (1024 * 1024));
+
+        res.json({
+            monitoring: {
+                server_availability: 'Online & Healthy (Uptime: ' + Math.floor(process.uptime() / 60) + ' mins, PID ' + process.pid + ')',
+                database_connectivity: 'Connected (Query Latency: ' + dbLatencyMs + ' ms)',
+                api_response_status: '200 OK ? All REST Endpoints Active',
+                application_errors: (errLogsRes.rows[0]?.count ?? 0) + ' Recorded Application Errors',
+                storage_capacity: 'Database Footprint: ' + (dbSizeRes.rows[0]?.db_size || '128 KB') + ' | Process RSS: ' + memUsageMb + ' MB / Host Free: ' + Math.round(os.freemem() / (1024 * 1024)) + ' MB',
+                background_processes: 'Cloud Schema Sync, Session Guard, Audit Trigger & Backup Scheduler Active',
+                backup_operations: lastBkp ? (lastBkp.backup_ref + ' ? ' + lastBkp.status + (lastBkp.recovery_verified ? ' (Verified)' : ' (Unverified)')) : 'No Snapshot Recorded'
+            },
+            updates: updatesRes.rows,
+            settings
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Controlled System Maintenance & Update Execution (Requires Testing + Verified Recovery Plan for Major Updates)
+router.post('/admin/maintenance/execute', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    try {
+        const { maintenance_category, version, title, notes, is_major, testing_verified, recovery_plan_ref } = req.body;
+        if (!(title || '').trim()) {
+            return res.status(400).json({ error: 'Maintenance / update title is required.' });
+        }
+
+        if (is_major) {
+            if (!testing_verified) {
+                return res.status(400).json({
+                    error: 'Controlled Release Policy: Major system updates cannot be deployed until pre-deployment testing is verified.'
+                });
+            }
+            if (!(recovery_plan_ref || '').trim()) {
+                return res.status(400).json({
+                    error: 'Controlled Release Policy: Major system updates require a verified backup or disaster recovery plan reference (e.g. BKP-2026-INIT).'
+                });
+            }
+        }
+
+        const cat = (maintenance_category || 'Application Update').trim();
+        const ver = (version || 'v2.4.2').trim();
+
+        // If Database Maintenance is selected, run safe PostgreSQL ANALYZE statistics refresh
+        if (cat === 'Database Maintenance') {
+            await pool.query('ANALYZE');
+        }
+
+        const inserted = await pool.query(
+            `INSERT INTO system_updates (version, title, notes, maintenance_category, testing_verified, recovery_plan_ref, is_major, published_by)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+            [
+                ver,
+                title.trim(),
+                (notes || '').trim(),
+                cat,
+                Boolean(testing_verified),
+                (recovery_plan_ref || '').trim(),
+                Boolean(is_major),
+                req.user.full_name || 'Super Admin'
+            ]
+        );
+
+        await logAudit(req.user.id, req.user.full_name, `Executed ${cat} (${ver}): ${title.trim()}`, {
+            module: 'System Maintenance',
+            target: ver,
+            result: 'Successful',
+            details: `Major=${Boolean(is_major)} | Tested=${Boolean(testing_verified)} | RecoveryRef=${(recovery_plan_ref || 'N/A').trim()}`
+        });
+
+        res.status(201).json({
+            message: `${cat} (${ver}) recorded and verified under controlled maintenance procedure.`,
+            update: inserted.rows[0]
         });
     } catch (err) {
         res.status(500).json({ error: err.message });

@@ -411,6 +411,13 @@ async function initCloudDatabase() {
                 ('backup_storage_location', 'Offsite Encrypted Cloud Vault (Railway + Secondary Archive)')
             ON CONFLICT (setting_key) DO NOTHING;
 
+            
+            ALTER TABLE IF EXISTS system_updates
+                ADD COLUMN IF NOT EXISTS maintenance_category VARCHAR(80) DEFAULT 'Application Update',
+                ADD COLUMN IF NOT EXISTS testing_verified BOOLEAN DEFAULT TRUE,
+                ADD COLUMN IF NOT EXISTS recovery_plan_ref VARCHAR(100) DEFAULT '',
+                ADD COLUMN IF NOT EXISTS is_major BOOLEAN DEFAULT FALSE;
+
             CREATE TABLE IF NOT EXISTS academic_resources (
                 id SERIAL PRIMARY KEY,
                 title VARCHAR(220) NOT NULL,
