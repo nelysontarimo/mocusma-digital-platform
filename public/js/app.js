@@ -836,13 +836,44 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('registerForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const msg = document.getElementById('regMsg');
+        const emailVal = document.getElementById('regEmail').value.trim();
         const res = await fetch('/api/register', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ full_name: document.getElementById('regName').value, email: document.getElementById('regEmail').value,
+            body: JSON.stringify({
+                full_name: document.getElementById('regName').value.trim(),
+                email: emailVal,
                 gender: document.getElementById('regGender')?.value || '',
-                phone_number: document.getElementById('regPhone')?.value.trim() || '', program: document.getElementById('regProgram').value, year_of_study: parseInt(document.getElementById('regYear').value), password: document.getElementById('regPassword').value })
+                phone_number: document.getElementById('regPhone')?.value.trim() || '',
+                registration_number: document.getElementById('regRegNo')?.value.trim() || '',
+                program: document.getElementById('regProgram').value.trim(),
+                year_of_study: parseInt(document.getElementById('regYear').value, 10) || 1,
+                password: document.getElementById('regPassword').value
+            })
         });
+        const data = await res.json();
+        msg.style.color = res.ok ? '#10b981' : '#ef4444';
+        if (res.ok) {
+            const memNo = data.user?.membership_number || '';
+            msg.innerText = 'Registered! ID: ' + memNo + '. Redirecting to Sign In...';
+            document.getElementById('registerForm').reset();
+            setTimeout(() => {
+                const regModal = document.getElementById('registerModal');
+                const loginModal = document.getElementById('loginModal');
+                if (regModal) regModal.style.display = 'none';
+                if (loginModal) loginModal.style.display = 'flex';
+                const loginEmailInput = document.getElementById('loginEmail');
+                if (loginEmailInput) loginEmailInput.value = emailVal;
+                const loginMsg = document.getElementById('loginMsg');
+                if (loginMsg) {
+                    loginMsg.style.color = '#059669';
+                    loginMsg.innerText = 'Registration successful (' + memNo + '). Please enter your password to sign in.';
+                }
+            }, 900);
+        } else {
+            msg.innerText = data.error || 'Registration failed.';
+        }
+    });
         const data = await res.json();
         msg.style.color = res.ok ? '#10b981' : '#ef4444';
         msg.innerText = res.ok ? `Registered! ID: ${data.user.membership_number}` : data.error;
