@@ -3546,6 +3546,46 @@ router.post('/admin/maintenance/execute', authenticateToken, authorizeRoles('Sup
     }
 });
 
+
+// =========================================================================
+// SYSTEM ADMINISTRATION: TROUBLESHOOTING & DIAGNOSTICS ENDPOINTS
+// =========================================================================
+router.get('/admin/troubleshooting', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    try {
+        const [ticketsRes, errorsRes, tablesRes] = await Promise.all([
+            pool.query('SELECT * FROM support_tickets ORDER BY created_at DESC LIMIT 30'),
+            pool.query("SELECT id, actor_name, action, module_name, details, created_at FROM audit_logs WHERE result_status ILIKE '%error%' OR result_status ILIKE '%flagged%' OR action ILIKE '%failed%' ORDER BY created_at DESC LIMIT 20"),
+            pool.query("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name ASC")
+        ]);
+        res.json({
+            tickets: ticketsRes.rows,
+            recent_issues: errorsRes.rows,
+            active_tables: tablesRes.rows.map(r => r.table_name)
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.put('/admin/troubleshooting/tickets/:id', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    try {
+        const { status, admin_reply } = req.body;
+        const updated = await pool.query(
+            'UPDATE support_tickets SET status = $1, admin_reply = $2 WHERE id = $3 RETURNING *',
+            [(status || 'Resolved').trim(), (admin_reply || '').trim(), req.params.id]
+        );
+        if (updated.rows.length === 0) return res.status(404).json({ error: 'Technical ticket not found.' });
+        await logAudit(req.user.id, req.user.full_name, `Resolved technical troubleshooting ticket #${req.params.id} [${status || 'Resolved'}]`, {
+            module: 'System Administration',
+            target: 'Ticket #' + req.params.id,
+            result: 'Successful'
+        });
+        res.json({ message: 'Technical ticket updated and logged.', ticket: updated.rows[0] });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
 module.exports = router;
 
 

@@ -1769,6 +1769,75 @@
                 <!-- Dashboard Overview Tab: System Health Overview + Recent Administrative Activities -->
                 <div id="saTabDashboardView" style="display:flex; flex-direction:column; gap:16px;">
 
+                    <div id="saFiveAreasAndTripartiteCard" class="sec-workspace-card">
+                        <div class="sec-module-topbar">
+                            <div>
+                                <span class="clean-kicker">OPERATIONAL ARCHITECTURE</span>
+                                <h3>Five Major Super Admin Operational Areas</h3>
+                            </div>
+                        </div>
+                        <div style="overflow-x:auto; margin-bottom:18px;">
+                            <table class="wf-mgmt-table">
+                                <thead>
+                                    <tr>
+                                        <th>Operational Area</th>
+                                        <th>Main Purpose</th>
+                                        <th>Quick Access</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><strong>1. Platform Administration</strong></td>
+                                        <td>User accounts, roles and permissions</td>
+                                        <td style="display:flex; gap:6px; flex-wrap:wrap;">
+                                            <button type="button" class="btn-outline sa-nav-trigger" data-sa-tab="users" style="padding:3px 9px; min-height:28px; font-size:0.76rem;">Users</button>
+                                            <button type="button" class="btn-outline sa-nav-trigger" data-sa-tab="roles" style="padding:3px 9px; min-height:28px; font-size:0.76rem;">Roles</button>
+                                            <button type="button" class="btn-outline sa-nav-trigger" data-sa-tab="permissions" style="padding:3px 9px; min-height:28px; font-size:0.76rem;">Permissions</button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>2. Security Administration</strong></td>
+                                        <td>Account protection, security monitoring and incidents</td>
+                                        <td><button type="button" class="btn-outline sa-nav-trigger" data-sa-tab="security" style="padding:3px 9px; min-height:28px; font-size:0.76rem;">Security Center &rarr;</button></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>3. System Administration</strong></td>
+                                        <td>Configuration, updates and troubleshooting</td>
+                                        <td style="display:flex; gap:6px; flex-wrap:wrap;">
+                                            <button type="button" class="btn-outline sa-nav-trigger" data-sa-tab="configuration" style="padding:3px 9px; min-height:28px; font-size:0.76rem;">Config</button>
+                                            <button type="button" class="btn-outline sa-nav-trigger" data-sa-tab="maintenance" style="padding:3px 9px; min-height:28px; font-size:0.76rem;">Updates</button>
+                                            <button type="button" class="btn-outline sa-nav-trigger" data-sa-tab="troubleshooting" style="padding:3px 9px; min-height:28px; font-size:0.76rem;">Troubleshoot</button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>4. Data Protection &amp; Recovery</strong></td>
+                                        <td>Backups, recovery and protected audit records</td>
+                                        <td style="display:flex; gap:6px; flex-wrap:wrap;">
+                                            <button type="button" class="btn-outline sa-nav-trigger" data-sa-tab="backups" style="padding:3px 9px; min-height:28px; font-size:0.76rem;">Backups &amp; Recovery</button>
+                                            <button type="button" class="btn-outline sa-nav-trigger" data-sa-tab="audit-logs" style="padding:3px 9px; min-height:28px; font-size:0.76rem;">Audit Logs</button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>5. System Monitoring</strong></td>
+                                        <td>Platform health, performance and technical activity</td>
+                                        <td><button type="button" class="btn-outline sa-nav-trigger" data-sa-tab="monitoring" style="padding:3px 9px; min-height:28px; font-size:0.76rem;">System Health &rarr;</button></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div style="background:rgba(16,185,129,0.08); border-left:4px solid #10b981; padding:12px 16px; border-radius:10px;">
+                            <span class="clean-kicker">CONSTITUTIONAL GOVERNANCE PILLAR</span>
+                            <h4 style="margin:4px 0 8px;">Tripartite Separation of Authority</h4>
+                            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; font-size:0.84rem;">
+                                <div><strong>System Owner:</strong> Owns the platform on behalf of MoCUSMA and oversees policies, budgets and major changes.</div>
+                                <div><strong>Super Admin:</strong> Manages the technical operation and security of the platform.</div>
+                                <div><strong>President:</strong> Provides organisational leadership and exercises approvals within the authority granted by the MoCUSMA constitution.</div>
+                            </div>
+                        </div>
+                    </div>
+
+
                     <div id="saOperatingWorkflowsCard" class="sec-workspace-card">
                         <div class="sec-module-topbar">
                             <div>
@@ -4243,25 +4312,57 @@
           const nav = document.getElementById('dynamicSidebarNav');
           if (!nav) return;
 
-          const items = [
-            ['dashboard', 'Dashboard'],
-            ['users', 'User Management'],
-            ['roles', 'Role Management'],
-            ['permissions', 'Permission Management'],
-            ['leadership', 'Leadership Management'],
-            ['security', 'System Security'],
-            ['audit-logs', 'Audit Logs'],
-            ['backups', 'Backup & Recovery'],
-            ['monitoring', 'System Monitoring'],
-            ['maintenance', 'System Maintenance'],
-            ['configuration', 'System Configuration'],
-            ['notifications', 'Notifications']
+          const groups = [
+            {
+              label: 'OVERVIEW',
+              items: [['dashboard', 'Dashboard']]
+            },
+            {
+              label: '1. PLATFORM ADMINISTRATION',
+              items: [
+                ['users', 'User Accounts'],
+                ['roles', 'System Roles'],
+                ['permissions', 'Access Permissions'],
+                ['leadership', 'Leadership Transitions']
+              ]
+            },
+            {
+              label: '2. SECURITY ADMINISTRATION',
+              items: [
+                ['security', 'Account Protection & Incidents'],
+                ['notifications', 'Security Alerts']
+              ]
+            },
+            {
+              label: '3. SYSTEM ADMINISTRATION',
+              items: [
+                ['configuration', 'System Configuration'],
+                ['maintenance', 'Updates & Patches'],
+                ['troubleshooting', 'Troubleshooting']
+              ]
+            },
+            {
+              label: '4. DATA PROTECTION & RECOVERY',
+              items: [
+                ['backups', 'Backups & Recovery'],
+                ['audit-logs', 'Protected Audit Logs']
+              ]
+            },
+            {
+              label: '5. SYSTEM MONITORING',
+              items: [
+                ['monitoring', 'Health & Performance']
+              ]
+            }
           ];
 
           nav.innerHTML =
-            '<div class="sidebar-group-label">SUPER ADMIN OPERATIONS</div>' +
-            items.map(function (pair, idx) {
-              return '<button type="button" class="sidebar-link' + (idx === 0 ? ' active' : '') + ' sa-nav-trigger" data-sa-tab="' + pair[0] + '">' + pair[1] + '</button>';
+            groups.map(function (grp, gIdx) {
+              return '<div class="sidebar-group-label">' + grp.label + '</div>' +
+                grp.items.map(function (pair, iIdx) {
+                  const isFirst = gIdx === 0 && iIdx === 0;
+                  return '<button type="button" class="sidebar-link' + (isFirst ? ' active' : '') + ' sa-nav-trigger" data-sa-tab="' + pair[0] + '">' + pair[1] + '</button>';
+                }).join('');
             }).join('') +
             '<div class="sidebar-group-label">ADMINISTRATOR</div>' +
             '<button type="button" class="sidebar-link" data-open-account-settings="1">Account Settings</button>' +
@@ -5104,6 +5205,43 @@
                       '</tbody>' +
                     '</table>' +
                   '</div>';
+              });
+          } else if (tab === 'troubleshooting') {
+            subTitle.textContent = 'System Administration ? Troubleshooting & Diagnostics';
+            subDesc.textContent = 'Investigate technical errors, verify active database tables, and resolve user technical support tickets.';
+            subBody.innerHTML = '<p style="color:var(--text-muted);">Loading technical diagnostics &amp; support queue...</p>';
+
+            fetch('/api/admin/troubleshooting', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('mocusma_token') } })
+              .then(function (r) { return r.json(); })
+              .then(function (tData) {
+                const tickets = tData.tickets || [];
+                const issues = tData.recent_issues || [];
+                const tables = tData.active_tables || [];
+
+                subBody.innerHTML =
+                  '<div class="sec-workspace-card" style="margin-bottom:14px;">' +
+                    '<span class="clean-kicker">DATABASE SCHEMA DIAGNOSTICS</span>' +
+                    '<h4 style="margin:4px 0 6px;">Verified Active PostgreSQL Relations (' + tables.length + ')</h4>' +
+                    '<p style="font-size:0.82rem; color:var(--text-muted);">' + tables.join(', ') + '</p>' +
+                  '</div>' +
+                  '<h4 style="margin-bottom:8px;">Technical Support &amp; Troubleshooting Tickets</h4>' +
+                  '<div style="overflow-x:auto; margin-bottom:16px;">' +
+                    '<table class="wf-mgmt-table">' +
+                      '<thead><tr><th>Ref</th><th>Member</th><th>Subject</th><th>Details</th><th>Status</th><th>Technical Resolution</th></tr></thead>' +
+                      '<tbody>' +
+                      (tickets.length
+                        ? tickets.map(function (t) {
+                            return '<tr><td><strong>' + (t.ticket_ref || 'TCK-' + t.id) + '</strong></td><td>' + (t.member_name || 'User') + '</td><td>' + t.subject + '</td><td>' + t.details + '</td><td><span class="wf-status-pill">' + t.status + '</span></td>' +
+                              '<td><button type="button" class="btn sa-resolve-ticket-btn" data-id="' + t.id + '" style="padding:4px 9px; min-height:30px; font-size:0.76rem;">Resolve &amp; Reply</button></td></tr>';
+                          }).join('')
+                        : '<tr><td colspan="6" style="color:var(--text-muted);">No open technical support tickets.</td></tr>') +
+                      '</tbody>' +
+                    '</table>' +
+                  '</div>' +
+                  '<h4 style="margin-bottom:8px;">Recent Flagged Events &amp; Errors</h4>' +
+                  (issues.length
+                    ? issues.map(function (iss) { return '<div class="user-row" style="font-size:0.83rem;"><strong>' + new Date(iss.created_at).toLocaleString() + '</strong> [' + (iss.module_name || 'System') + '] ' + iss.action + '</div>'; }).join('')
+                    : '<p style="color:var(--text-muted); font-size:0.84rem;">Zero unresolved system errors detected.</p>');
               });
           } else if (tab === 'configuration') {
             subTitle.textContent = 'System Technical Configuration';
