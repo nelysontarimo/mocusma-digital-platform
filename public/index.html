@@ -3578,6 +3578,49 @@
       })();
     </script>
 
+
+    <script id="mcPublicStatsLoader">
+      (function () {
+        async function hydratePublicStats() {
+          try {
+            const res = await fetch('/api/public-stats?t=' + Date.now());
+            if (!res.ok) return;
+            const data = await res.json();
+
+            // Match by common IDs or by walking the label text ("Active Members", "Events Conducted", "Member Satisfaction")
+            const byIdMembers = document.getElementById('statActiveMembers') || document.getElementById('pubActiveMembers');
+            const byIdEvents  = document.getElementById('statEventsConducted') || document.getElementById('pubEventsConducted');
+            const byIdSat     = document.getElementById('statMemberSatisfaction') || document.getElementById('pubMemberSatisfaction');
+
+            if (byIdMembers) byIdMembers.textContent = data.active_members;
+            if (byIdEvents) byIdEvents.textContent = data.events_conducted;
+            if (byIdSat) byIdSat.textContent = data.member_satisfaction;
+
+            // Fallback: update any stat card whose label matches Active Members / Events Conducted / Member Satisfaction
+            document.querySelectorAll('div, span, p, small, h3, h4').forEach(function (el) {
+              if (el.children.length > 0) return;
+              const txt = (el.textContent || '').trim();
+              if (txt === 'Active Members' && el.previousElementSibling) {
+                el.previousElementSibling.textContent = String(data.active_members);
+              } else if (txt === 'Events Conducted' && el.previousElementSibling) {
+                el.previousElementSibling.textContent = String(data.events_conducted);
+              } else if (txt === 'Member Satisfaction' && el.previousElementSibling) {
+                el.previousElementSibling.textContent = String(data.member_satisfaction);
+              }
+            });
+          } catch (e) {
+            console.warn('Public stats fetch warning:', e.message);
+          }
+        }
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', hydratePublicStats);
+        } else {
+          hydratePublicStats();
+        }
+      })();
+    </script>
+
 </body>
 </html>
 
