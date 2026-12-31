@@ -672,9 +672,11 @@ async function initCloudDatabase() {
 
 const limiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 300,
+    max: 50,
     standardHeaders: true,
-    legacyHeaders: false
+    legacyHeaders: false,
+    skip: (req) => req.path.startsWith('/live-stats') || req.path === '/auth/refresh-role' || req.path === '/health',
+    message: { error: 'Too many login or API attempts from this network. Please wait 1 minute and try again.' }
 });
 app.use('/api/', limiter);
 
