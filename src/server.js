@@ -664,6 +664,7 @@ app.get('/api/health', async (req, res) => {
 
 // High-Speed In-Memory Micro-Cache for GET /api/* (Auto-invalidated on any write)
 const mcApiMicroCache = new Map();
+global.clearMocusmaMicroCache = () => mcApiMicroCache.clear();
 const MC_CACHE_TTL_MS = 15000;
 
 app.use('/api', (req, res, next) => {
@@ -672,7 +673,7 @@ app.use('/api', (req, res, next) => {
         mcApiMicroCache.clear();
         return next();
     }
-    if (req.path === '/health') return next();
+    if (req.path === '/health' || req.path === '/live-stats/stream' || req.path === '/live-stats') return next();
 
     const authKey = (req.headers['authorization'] || 'public').slice(-24);
     const cacheKey = authKey + ':' + req.originalUrl;

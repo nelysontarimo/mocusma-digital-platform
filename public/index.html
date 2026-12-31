@@ -4424,6 +4424,7 @@
             '</tbody></table>';
         }
 
+        window.refreshSaLiveData = loadSuperAdminCommandCenter;
         async function loadSuperAdminCommandCenter() {
           const token = localStorage.getItem('mocusma_token');
           const role = localStorage.getItem('mocusma_role');
@@ -5571,7 +5572,7 @@
           const urlStr = typeof input === 'string' ? input : (input && input.url) || '';
           const method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
 
-          if (!urlStr.includes('/api/')) {
+          if (!urlStr.includes('/api/') || urlStr.includes('/live-stats') || urlStr.includes('/public-stats') || urlStr.includes('/command-center')) {
             return nativeFetch(input, init);
           }
 
@@ -5713,6 +5714,92 @@
             URL.revokeObjectURL(url);
           }
         });
+      })();
+    </script>
+
+
+    <script id="mcRealtimeLeadershipSync">
+      (function () {
+        async function syncAllLeadershipCounters() {
+          const token = localStorage.getItem('mocusma_token');
+          const role = localStorage.getItem('mocusma_role') || '';
+
+          try {
+            const pubRes = await fetch('/api/public-stats?t=' + Date.now());
+            if (pubRes.ok) {
+              const p = await pubRes.json();
+              document.querySelectorAll('div, span, p, small, h3, h4').forEach(function (el) {
+                if (el.children.length > 0) return;
+                const txt = (el.textContent || '').trim();
+                if (txt === 'Active Members' && el.previousElementSibling) {
+                  el.previousElementSibling.textContent = String(p.active_members);
+                } else if (txt === 'Events Conducted' && el.previousElementSibling) {
+                  el.previousElementSibling.textContent = String(p.events_conducted);
+                }
+              });
+            }
+          } catch (_) {}
+
+          if (!token || !role || role === 'Member') return;
+
+          try {
+            const res = await fetch('/api/live-stats?t=' + Date.now(), {
+              headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (!res.ok) return;
+            const stats = await res.json();
+
+            const idMap = {
+              saCardTotalUsers: stats.total_users,
+              saCardActiveUsers: stats.active_users,
+              saCardPendingUsers: stats.pending_users,
+              saCardSuspendedUsers: stats.suspended_users,
+              saCardLeadership: stats.active_leadership,
+              saMetricTotalUsers: stats.total_users,
+              saMetricActiveLeaders: stats.active_leadership
+            };
+            Object.keys(idMap).forEach(function (id) {
+              const el = document.getElementById(id);
+              if (el) el.textContent = String(idMap[id]);
+            });
+
+            document.querySelectorAll('.kpi-card').forEach(function (card) {
+              const lbl = (card.querySelector('.kpi-label')?.textContent || '').trim().toLowerCase();
+              const valEl = card.querySelector('.kpi-value');
+              if (!valEl) return;
+              if (lbl === 'total members' || lbl === 'registered members' || lbl === 'total registered users') {
+                valEl.textContent = String(stats.total_users);
+              } else if (lbl === 'active members' || lbl === 'active accounts') {
+                valEl.textContent = String(stats.active_users);
+              }
+            });
+
+            if (role === 'Super Admin' && typeof window.refreshSaLiveData === 'function') {
+              window.refreshSaLiveData();
+            }
+          } catch (_) {}
+        }
+
+        function startLiveStatsStream() {
+          if (typeof EventSource === 'undefined') return;
+          try {
+            const es = new EventSource('/api/live-stats/stream');
+            es.addEventListener('user_registered', syncAllLeadershipCounters);
+            es.addEventListener('user_updated', syncAllLeadershipCounters);
+          } catch (_) {}
+        }
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', function () {
+            syncAllLeadershipCounters();
+            startLiveStatsStream();
+          });
+        } else {
+          syncAllLeadershipCounters();
+          startLiveStatsStream();
+        }
+
+        setInterval(syncAllLeadershipCounters, 12000);
       })();
     </script>
 

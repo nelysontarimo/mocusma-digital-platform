@@ -6,6 +6,75 @@ const { authenticateToken, authorizeRoles } = require('../middleware/auth');
 
 const router = express.Router();
 
+// Real-Time Cross-Device User Statistics Broadcaster (SSE)
+const liveStatsClients = new Set();
+
+function broadcastLiveStatsEvent(eventType, payload = {}) {
+    if (typeof global.clearMocusmaMicroCache === 'function') {
+        global.clearMocusmaMicroCache();
+    }
+    const frame = `event: ${eventType}\ndata: ${JSON.stringify({ type: eventType, ts: Date.now(), ...payload })}\n\n`;
+    for (const clientRes of liveStatsClients) {
+        try {
+            clientRes.write(frame);
+        } catch (_) {
+            liveStatsClients.delete(clientRes);
+        }
+    }
+}
+
+router.get('/live-stats/stream', (req, res) => {
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    if (typeof res.flushHeaders === 'function') res.flushHeaders();
+
+    res.write(`event: connected\ndata: ${JSON.stringify({ ok: true, ts: Date.now() })}\n\n`);
+    liveStatsClients.add(res);
+
+    const heartbeat = setInterval(() => {
+        try { res.write(': ping\n\n'); } catch (_) {}
+    }, 20000);
+
+    req.on('close', () => {
+        clearInterval(heartbeat);
+        liveStatsClients.delete(res);
+    });
+});
+
+router.get('/live-stats', authenticateToken, authorizeRoles('System Owner', 'Super Admin', 'President', 'Vice President', 'General Secretary', 'Treasurer', 'Minister', 'Welfare', 'Audit Committee'), async (req, res) => {
+    try {
+        const [usersRes, eventsRes, latestRes] = await Promise.all([
+            pool.query(`
+                SELECT
+                    COUNT(*)::int AS total_users,
+                    COUNT(*) FILTER (WHERE COALESCE(status, 'Active') = 'Active')::int AS active_users,
+                    COUNT(*) FILTER (WHERE status IN ('Pending', 'Unverified'))::int AS pending_users,
+                    COUNT(*) FILTER (WHERE status IN ('Suspended', 'Deactivated'))::int AS suspended_users,
+                    COUNT(*) FILTER (WHERE role IS NOT NULL AND role <> 'Member' AND COALESCE(status, 'Active') = 'Active')::int AS active_leadership
+                FROM users
+            `),
+            pool.query('SELECT COUNT(*)::int AS count FROM events'),
+            pool.query('SELECT id, membership_number, full_name, role, status, created_at FROM users ORDER BY id DESC LIMIT 1')
+        ]);
+
+        const u = usersRes.rows[0] || {};
+        res.json({
+            total_users: u.total_users ?? 0,
+            active_users: u.active_users ?? 0,
+            pending_users: u.pending_users ?? 0,
+            suspended_users: u.suspended_users ?? 0,
+            active_leadership: u.active_leadership ?? 0,
+            events_conducted: eventsRes.rows[0]?.count ?? 0,
+            latest_user: latestRes.rows[0] || null
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
 // Verify user account is still Active and session token_version has not been revoked
 router.use(async (req, res, next) => {
     const authHeader = req.headers['authorization'];
@@ -146,7 +215,20 @@ router.post(['/register', '/auth/register'], async (req, res) => {
             [memNumber, (first_name || '').trim(), (middle_name || '').trim(), (last_name || '').trim(), resolvedFullName, email.trim().toLowerCase(), (gender || '').trim(), (phone_number || '').trim(), (registration_number || '').trim(), (program || 'Health Records and Information Technology').trim(), yearVal, hash, 'Member', 'Active']
         );
         await logAudit(result.rows[0].id, resolvedFullName, `Registered as Member (${memNumber})`);
-        res.status(201).json({ message: 'Member registered successfully', user: result.rows[0] });
+        const newUser = result.rows[0];
+        const leaders = await pool.query("SELECT id FROM users WHERE role IN ('Super Admin', 'President', 'General Secretary')");
+        for (const ldr of leaders.rows) {
+            await pool.query('INSERT INTO notifications (user_id, message) VALUES ($1, $2)', [
+                ldr.id,
+                `New member registered: ${newUser.full_name} (${newUser.membership_number})`
+            ]).catch(() => {});
+        }
+        broadcastLiveStatsEvent('user_registered', {
+            membership_number: newUser.membership_number,
+            full_name: newUser.full_name,
+            role: newUser.role
+        });
+        res.status(201).json({ message: 'Member registered successfully', user: newUser });
     } catch (err) {
         if (err.code === '23505') {
             return res.status(409).json({ error: 'An account with this email already exists.' });
@@ -2638,6 +2720,7 @@ router.post('/admin/users/create', authenticateToken, authorizeRoles('Super Admi
             [memNumber, full_name.trim(), email.trim().toLowerCase(), (username || '').trim() || null, role || 'Member', (department || 'General').trim(), status || 'Active', hash]
         );
         await logAudit(req.user.id, req.user.full_name, `Created user account ${email.trim().toLowerCase()} with role ${role || 'Member'}`);
+        broadcastLiveStatsEvent('user_updated', { action: 'created' });
         res.status(201).json({ message: 'User account created successfully.', user: created.rows[0] });
     } catch (err) {
         if (err.code === '23505') return res.status(409).json({ error: 'Email or username already exists.' });
@@ -2732,6 +2815,7 @@ router.put('/admin/users/:id/status', authenticateToken, authorizeRoles('Super A
             `Account status for ${user.full_name} (${user.email}) changed: ${user.status} -> ${status}${approval_reference ? ' [Ref: ' + approval_reference.trim() + ']' : ''}${reason ? ' (' + reason.trim() + ')' : ''}`
         );
 
+        broadcastLiveStatsEvent('user_updated', { action: 'status_changed' });
         res.json({ message: `Account status updated to ${status} for ${user.full_name}.`, user: updated.rows[0] });
     } catch (err) {
         res.status(500).json({ error: err.message });
