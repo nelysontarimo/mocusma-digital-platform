@@ -2721,6 +2721,7 @@ router.post('/admin/users/create', authenticateToken, authorizeRoles('Super Admi
         );
         await logAudit(req.user.id, req.user.full_name, `Created user account ${email.trim().toLowerCase()} with role ${role || 'Member'}`);
         broadcastLiveStatsEvent('user_updated', { action: 'created' });
+        broadcastLiveStatsEvent('user_updated', { action: 'created' });
         res.status(201).json({ message: 'User account created successfully.', user: created.rows[0] });
     } catch (err) {
         if (err.code === '23505') return res.status(409).json({ error: 'Email or username already exists.' });
@@ -2815,6 +2816,7 @@ router.put('/admin/users/:id/status', authenticateToken, authorizeRoles('Super A
             `Account status for ${user.full_name} (${user.email}) changed: ${user.status} -> ${status}${approval_reference ? ' [Ref: ' + approval_reference.trim() + ']' : ''}${reason ? ' (' + reason.trim() + ')' : ''}`
         );
 
+        broadcastLiveStatsEvent('user_updated', { action: 'status_changed' });
         broadcastLiveStatsEvent('user_updated', { action: 'status_changed' });
         res.json({ message: `Account status updated to ${status} for ${user.full_name}.`, user: updated.rows[0] });
     } catch (err) {
