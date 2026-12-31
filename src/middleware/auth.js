@@ -1,7 +1,5 @@
 const crypto = require('crypto');
-const RESOLVED_JWT_SECRET = (RESOLVED_JWT_SECRET && RESOLVED_JWT_SECRET.trim())
-    ? RESOLVED_JWT_SECRET.trim()
-    : crypto.createHash('sha256').update(String(process.env.DATABASE_URL || 'mocusma-mocu-2026-stable-secret')).digest('hex');
+const RESOLVED_JWT_SECRET = (process.env['JWT_SECRET'] && process.env['JWT_SECRET'].trim()) ? process.env['JWT_SECRET'].trim() : crypto.createHash('sha256').update(String(process.env['DATABASE_URL'] || 'mocusma-mocu-2026-stable-secret')).digest('hex');
 
 ﻿const jwt = require('jsonwebtoken');
 
