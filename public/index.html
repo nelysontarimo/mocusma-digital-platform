@@ -1969,6 +1969,29 @@
                         <div id="saRecentAdminActivitiesTable">Loading administrative activities...</div>
                     </div>
 
+                    
+                    <div id="saAdminSafetyMatrixCard" class="sec-workspace-card">
+                        <div class="sec-module-topbar">
+                            <div>
+                                <span class="clean-kicker">ADMINISTRATIVE SAFEGUARDS</span>
+                                <h3>Active Administrative Safety Controls</h3>
+                            </div>
+                        </div>
+                        <div style="overflow-x:auto;">
+                            <table class="wf-mgmt-table">
+                                <thead><tr><th>Sensitive Operation</th><th>Enforced Protection</th></tr></thead>
+                                <tbody>
+                                    <tr><td><strong>Suspend account</strong></td><td>Confirmation dialog, mandatory documented reason &amp; immediate session revocation</td></tr>
+                                    <tr><td><strong>Change user role</strong></td><td>Permission check, policy approval reference for executive offices &amp; audit record</td></tr>
+                                    <tr><td><strong>Change permissions</strong></td><td>Strong confirmation (type CONFIRM) &amp; immutable RBAC audit record</td></tr>
+                                    <tr><td><strong>Revoke sessions</strong></td><td>Explicit confirmation &amp; security activity logging</td></tr>
+                                    <tr><td><strong>Restore backup</strong></td><td>Restricted access, mandatory recovery verification check &amp; procedure reference</td></tr>
+                                    <tr><td><strong>Change system configuration</strong></td><td>Input validation &amp; before/after change history</td></tr>
+                                    <tr><td><strong>Perform emergency security action</strong></td><td>Restricted Super Admin authority, incident recording &amp; leadership notification</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
                     <div id="saConstitutionalBoundariesCard" class="sec-workspace-card">
                         <div class="sec-module-topbar">
                             <div>
@@ -5350,12 +5373,39 @@
                     : '<p style="color:var(--text-muted); font-size:0.84rem;">Zero unresolved system errors detected.</p>');
               });
           } else if (tab === 'configuration') {
-            subTitle.textContent = 'System Technical Configuration';
-            subDesc.textContent = 'Approved technical parameters (Public registration, password policy, backup schedule, maintenance mode).';
+            subTitle.textContent = 'System Configuration ? Validated Settings & Change History';
+            subDesc.textContent = 'Modify approved technical settings with input validation, policy safeguards, and automatic before/after audit logging.';
             const keys = Object.keys(saData.settings || {});
-            subBody.innerHTML = keys.map(function (k) {
-              return '<div class="user-row"><strong>' + k + ':</strong> ' + saData.settings[k] + '</div>';
-            }).join('');
+            const cfgLogs = (saData.recent_activities || []).filter(function (l) {
+              return /configuration change|setting/i.test(l.action || '');
+            });
+
+            subBody.innerHTML =
+              '<div style="background:rgba(234,179,8,0.1); border-left:4px solid #eab308; padding:10px 14px; border-radius:8px; margin-bottom:14px; font-size:0.84rem;">' +
+                '<strong>Configuration Safety Rule:</strong> All setting updates are validated before saving and logged with previous and new values. Enabling maintenance shutdown requires an authorised MoCUSMA policy reference.' +
+              '</div>' +
+              '<div style="overflow-x:auto; margin-bottom:18px;">' +
+                '<table class="wf-mgmt-table">' +
+                  '<thead><tr><th>Setting Key</th><th>Current Value</th><th>New Value</th><th>Policy Approval Ref (If Sensitive)</th><th>Action</th></tr></thead>' +
+                  '<tbody>' +
+                  keys.map(function (k) {
+                    return '<tr data-cfg-key="' + k + '">' +
+                      '<td><strong>' + k + '</strong></td>' +
+                      '<td><span class="feat-cat-pill">' + saData.settings[k] + '</span></td>' +
+                      '<td><input type="text" class="sa-cfg-val-input" value="' + saData.settings[k] + '" style="min-height:34px;"></td>' +
+                      '<td><input type="text" class="sa-cfg-ref-input" placeholder="Optional / Required for lock" style="min-height:34px;"></td>' +
+                      '<td><button type="button" class="btn sa-save-cfg-btn" data-key="' + k + '" style="padding:4px 10px; min-height:32px; font-size:0.78rem;">Validate &amp; Save</button></td>' +
+                    '</tr>';
+                  }).join('') +
+                  '</tbody>' +
+                '</table>' +
+              '</div>' +
+              '<h4 style="margin-bottom:8px;">Configuration Change History</h4>' +
+              (cfgLogs.length
+                ? cfgLogs.map(function (c) {
+                    return '<div class="user-row" style="font-size:0.83rem;"><strong>' + new Date(c.created_at).toLocaleString() + '</strong> (' + (c.actor_name || 'Super Admin') + ') &mdash; ' + c.action + '</div>';
+                  }).join('')
+                : '<p style="color:var(--text-muted); font-size:0.84rem;">No configuration changes recorded yet.</p>');
           }
         }
 
@@ -6072,6 +6122,187 @@
           hideDuplicateAdminNodes();
         }
         setTimeout(hideDuplicateAdminNodes, 300);
+      })();
+    </script>
+
+
+    <!-- ADMINISTRATIVE SAFETY CONTROL CONFIRMATION MODAL -->
+    <div id="mcAdminSafetyConfirmModal" class="modal-overlay" style="z-index: 10050;">
+        <div class="modal-box" style="max-width: 500px; border-top: 4px solid #eab308;">
+            <div class="modal-header">
+                <h3 id="mcSafetyTitle">Confirm Administrative Operation</h3>
+                <button type="button" class="close-btn" id="mcSafetyCancelX">&times;</button>
+            </div>
+            <p id="mcSafetyDesc" style="font-size: 0.86rem; margin-bottom: 12px;"></p>
+            <div id="mcSafetyReasonWrap" class="form-group" style="display:none;">
+                <label id="mcSafetyReasonLabel" for="mcSafetyReasonInput">Justification / Reason *</label>
+                <input type="text" id="mcSafetyReasonInput" placeholder="Enter documented reason...">
+            </div>
+            <div id="mcSafetyPolicyWrap" class="form-group" style="display:none;">
+                <label id="mcSafetyPolicyLabel" for="mcSafetyPolicyInput">MoCUSMA Policy / Authorisation Reference *</label>
+                <input type="text" id="mcSafetyPolicyInput" placeholder="e.g. MOCU-EXEC-2026-01">
+            </div>
+            <div id="mcSafetyStrongWrap" class="form-group" style="display:none;">
+                <label for="mcSafetyStrongInput">Type <strong>CONFIRM</strong> to authorise this high-impact change *</label>
+                <input type="text" id="mcSafetyStrongInput" placeholder="Type CONFIRM">
+            </div>
+            <div id="mcSafetyErr" class="alert-msg" style="color:#ef4444; margin-bottom:8px;"></div>
+            <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:10px;">
+                <button type="button" class="btn-outline" id="mcSafetyCancelBtn">Cancel</button>
+                <button type="button" class="btn" id="mcSafetyProceedBtn">Confirm &amp; Log Action</button>
+            </div>
+        </div>
+    </div>
+
+
+    <script id="mcAdminSafetyController">
+      (function () {
+        window.mcConfirmSafetyAction = function (opts) {
+          return new Promise(function (resolve) {
+            const modal = document.getElementById('mcAdminSafetyConfirmModal');
+            const titleEl = document.getElementById('mcSafetyTitle');
+            const descEl = document.getElementById('mcSafetyDesc');
+            const reasonWrap = document.getElementById('mcSafetyReasonWrap');
+            const reasonInp = document.getElementById('mcSafetyReasonInput');
+            const policyWrap = document.getElementById('mcSafetyPolicyWrap');
+            const policyInp = document.getElementById('mcSafetyPolicyInput');
+            const strongWrap = document.getElementById('mcSafetyStrongWrap');
+            const strongInp = document.getElementById('mcSafetyStrongInput');
+            const errEl = document.getElementById('mcSafetyErr');
+            const proceedBtn = document.getElementById('mcSafetyProceedBtn');
+            const cancelBtn = document.getElementById('mcSafetyCancelBtn');
+            const cancelX = document.getElementById('mcSafetyCancelX');
+
+            if (!modal) return resolve({ confirmed: true, reason: '', policyRef: '' });
+
+            titleEl.textContent = opts.title || 'Confirm Administrative Operation';
+            descEl.textContent = opts.description || 'Please confirm this protected administrative action.';
+            errEl.textContent = '';
+
+            reasonInp.value = '';
+            policyInp.value = '';
+            strongInp.value = '';
+
+            reasonWrap.style.display = opts.requireReason ? 'block' : 'none';
+            policyWrap.style.display = opts.requirePolicyRef ? 'block' : 'none';
+            strongWrap.style.display = opts.requireStrongConfirm ? 'block' : 'none';
+
+            modal.style.display = 'flex';
+
+            function cleanup(result) {
+              modal.style.display = 'none';
+              proceedBtn.onclick = null;
+              cancelBtn.onclick = null;
+              cancelX.onclick = null;
+              resolve(result);
+            }
+
+            cancelBtn.onclick = function () { cleanup({ confirmed: false }); };
+            cancelX.onclick = function () { cleanup({ confirmed: false }); };
+
+            proceedBtn.onclick = function () {
+              if (opts.requireReason && !reasonInp.value.trim()) {
+                errEl.textContent = 'Please enter a documented reason for this operation.';
+                return;
+              }
+              if (opts.requirePolicyRef && !policyInp.value.trim()) {
+                errEl.textContent = 'Please provide the authorised MoCUSMA policy or approval reference.';
+                return;
+              }
+              if (opts.requireStrongConfirm && strongInp.value.trim().toUpperCase() !== 'CONFIRM') {
+                errEl.textContent = 'Please type CONFIRM in the box to authorise this permission change.';
+                return;
+              }
+              cleanup({
+                confirmed: true,
+                reason: reasonInp.value.trim(),
+                policyRef: policyInp.value.trim()
+              });
+            };
+          });
+        };
+
+        // Capture-phase safeguards for sensitive Super Admin buttons
+        document.addEventListener('click', async function (e) {
+          const token = localStorage.getItem('mocusma_token');
+          const msg = document.getElementById('saSubActionMsg');
+
+          // 1. Save validated System Configuration
+          const cfgBtn = e.target.closest('.sa-save-cfg-btn');
+          if (cfgBtn) {
+            const key = cfgBtn.getAttribute('data-key');
+            const row = cfgBtn.closest('tr');
+            const val = row.querySelector('.sa-cfg-val-input')?.value.trim() || '';
+            const ref = row.querySelector('.sa-cfg-ref-input')?.value.trim() || '';
+
+            const check = await window.mcConfirmSafetyAction({
+              title: 'Confirm System Configuration Change',
+              description: 'Update setting "' + key + '" to "' + val + '"? Previous and new values will be recorded in the audit log.',
+              requirePolicyRef: key === 'maintenance_mode' && val === 'true'
+            });
+            if (!check.confirmed) return;
+
+            const res = await fetch('/api/admin/configuration/update', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+              body: JSON.stringify({ setting_key: key, setting_value: val, policy_approval_ref: check.policyRef || ref })
+            });
+            const data = await res.json();
+            if (msg) { msg.style.color = res.ok ? '#10b981' : '#ef4444'; msg.textContent = data.message || data.error; }
+            if (res.ok && window.refreshSaLiveData) {
+              await window.refreshSaLiveData();
+              openSuperAdminTab('configuration');
+            }
+            return;
+          }
+
+          // 2. Strong confirmation before saving RBAC Action/Scope Permissions
+          const actPermBtn = e.target.closest('.sa-save-actperm-btn');
+          if (actPermBtn && !actPermBtn.dataset.mcSafeguardPassed) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            const check = await window.mcConfirmSafetyAction({
+              title: 'Strong Confirmation: Change Role Permissions',
+              description: 'Modifying RBAC module permissions immediately changes backend API access for all users holding this role.',
+              requireStrongConfirm: true
+            });
+            if (!check.confirmed) return;
+            actPermBtn.dataset.mcSafeguardPassed = '1';
+            actPermBtn.click();
+            delete actPermBtn.dataset.mcSafeguardPassed;
+            return;
+          }
+
+          // 3. Safeguard for Role Assignment / Revocation
+          const roleBtn = e.target.closest('.sa-inline-role-save, .sa-inline-end-term');
+          if (roleBtn && !roleBtn.dataset.mcSafeguardPassed) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            const row = roleBtn.closest('tr');
+            const nextRole = roleBtn.classList.contains('sa-inline-end-term') ? 'Member' : (row.querySelector('.sa-inline-role-sel')?.value || 'Member');
+            const elevated = ['System Owner', 'Super Admin', 'President', 'Treasurer', 'Audit Committee'].includes(nextRole);
+
+            const check = await window.mcConfirmSafetyAction({
+              title: 'Confirm User Role Change (' + nextRole + ')',
+              description: 'Assign role "' + nextRole + '" to this account? This permission change will be permanently audited.',
+              requirePolicyRef: elevated
+            });
+            if (!check.confirmed) return;
+
+            const uid = roleBtn.getAttribute('data-id');
+            const res = await fetch('/api/admin/users/' + uid + '/assign-role', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+              body: JSON.stringify({ role: nextRole, policy_approval_ref: check.policyRef })
+            });
+            const data = await res.json();
+            if (msg) { msg.style.color = res.ok ? '#10b981' : '#ef4444'; msg.textContent = data.message || data.error; }
+            if (res.ok && window.refreshSaLiveData) {
+              await window.refreshSaLiveData();
+              openSuperAdminTab('roles');
+            }
+          }
+        }, true);
       })();
     </script>
 

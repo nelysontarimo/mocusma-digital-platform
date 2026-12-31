@@ -2573,6 +2573,12 @@ router.put('/admin/users/:id/assign-role', authenticateToken, authorizeRoles('Su
             return res.status(400).json({ error: 'Super Admin cannot demote their own active session.' });
         }
 
+        const ELEVATED_POLICY_ROLES = ['System Owner', 'Super Admin', 'President', 'Treasurer', 'Audit Committee'];
+        if (ELEVATED_POLICY_ROLES.includes(role) && !(req.body.policy_approval_ref || '').trim()) {
+            return res.status(400).json({
+                error: 'Policy Safeguard: Assigning "' + role + '" requires an authorised MoCUSMA policy/election approval reference.'
+            });
+        }
         const existing = await pool.query('SELECT id, full_name, email, role, status FROM users WHERE id = $1', [targetId]);
         if (existing.rows.length === 0) {
             return res.status(404).json({ error: 'User account not found.' });
@@ -2799,6 +2805,9 @@ router.put('/admin/users/:id/status', authenticateToken, authorizeRoles('Super A
         if (existing.rows.length === 0) return res.status(404).json({ error: 'User account not found.' });
         const user = existing.rows[0];
 
+        if ((status === 'Suspended' || status === 'Deactivated') && !(reason || '').trim()) {
+            return res.status(400).json({ error: 'Administrative Safety Control: A documented reason is required before suspending or deactivating an account.' });
+        }
         if (user.status === 'Pending' && status === 'Active' && !(approval_reference || '').trim()) {
             return res.status(400).json({
                 error: 'Constitutional Procedure Required: Provide the authorized MoCUSMA Secretariat/Leadership approval reference before activating a Pending account.'
@@ -3701,6 +3710,72 @@ router.put('/member/profile-update', authenticateToken, async (req, res) => {
         });
 
         res.json({ message: 'Permitted profile information & picture updated successfully!', user: updated.rows[0] });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
+// Administrative Safety Control: Validated System Configuration with Before/After Change History
+router.put('/admin/configuration/update', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    try {
+        const { setting_key, setting_value, policy_approval_ref } = req.body;
+        const allowedKeys = [
+            'allow_public_registration',
+            'min_password_length',
+            'require_strong_password',
+            'backup_frequency',
+            'backup_encryption',
+            'backup_storage_location',
+            'maintenance_mode',
+            'platform_version'
+        ];
+
+        if (!allowedKeys.includes(setting_key)) {
+            return res.status(400).json({ error: 'Invalid or restricted configuration key.' });
+        }
+
+        const val = String(setting_value ?? '').trim();
+        if (!val) {
+            return res.status(400).json({ error: 'Configuration value cannot be empty.' });
+        }
+
+        if (setting_key === 'min_password_length') {
+            const num = parseInt(val, 10);
+            if (Number.isNaN(num) || num < 6 || num > 32) {
+                return res.status(400).json({ error: 'Validation Error: Minimum password length must be between 6 and 32 characters.' });
+            }
+        }
+
+        if (['allow_public_registration', 'require_strong_password', 'maintenance_mode'].includes(setting_key) && !['true', 'false'].includes(val)) {
+            return res.status(400).json({ error: 'Validation Error: Boolean setting must be "true" or "false".' });
+        }
+
+        if (setting_key === 'maintenance_mode' && val === 'true' && !(policy_approval_ref || '').trim()) {
+            return res.status(400).json({ error: 'MoCUSMA Policy Safeguard: Enabling maintenance shutdown requires an approved emergency authorization reference.' });
+        }
+
+        const prevRes = await pool.query('SELECT setting_value FROM system_settings WHERE setting_key = $1', [setting_key]);
+        const oldVal = prevRes.rows.length > 0 ? prevRes.rows[0].setting_value : '(unset)';
+
+        await pool.query(
+            'INSERT INTO system_settings (setting_key, setting_value) VALUES ($1, $2) ON CONFLICT (setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value',
+            [setting_key, val]
+        );
+
+        await logAudit(
+            req.user.id,
+            req.user.full_name,
+            `Configuration change [${setting_key}]: "${oldVal}" -> "${val}"${policy_approval_ref ? ' [Policy Ref: ' + policy_approval_ref.trim() + ']' : ''}`,
+            {
+                module: 'System Configuration',
+                target: setting_key,
+                result: 'Successful',
+                details: `Previous: ${oldVal} | New: ${val}`
+            }
+        );
+
+        res.json({ message: `Configuration "${setting_key}" validated, saved, and recorded in change history.` });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
