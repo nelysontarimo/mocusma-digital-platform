@@ -3845,8 +3845,30 @@ router.post('/auth/refresh-role', authenticateToken, async (req, res) => {
 // =========================================================================
 // UNIVERSAL ACCOUNT SETTINGS & LEADER-APPROVED REGISTRY CHANGE ENDPOINTS
 // =========================================================================
+
+async function ensureProfileChangeRequestsTable() {
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS profile_change_requests (
+            id SERIAL PRIMARY KEY,
+            request_ref VARCHAR(60) UNIQUE NOT NULL,
+            user_id INTEGER NOT NULL,
+            current_full_name VARCHAR(150) NOT NULL,
+            current_email VARCHAR(150) NOT NULL,
+            current_role VARCHAR(80) DEFAULT 'Member',
+            requested_changes JSONB NOT NULL,
+            reason TEXT DEFAULT '',
+            status VARCHAR(40) DEFAULT 'Pending Leader Approval',
+            reviewed_by VARCHAR(150) DEFAULT '',
+            review_notes TEXT DEFAULT '',
+            reviewed_at TIMESTAMP,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+    `);
+}
+
 router.get('/account/full-registry', authenticateToken, async (req, res) => {
     try {
+        await ensureProfileChangeRequestsTable();
         const [uRes, reqRes] = await Promise.all([
             pool.query(
                 'SELECT id, membership_number, full_name, email, username, role, status, department, phone_number, registration_number, gender, program, year_of_study, avatar_url, created_at, last_login_at FROM users WHERE id = $1',
@@ -3869,6 +3891,7 @@ router.get('/account/full-registry', authenticateToken, async (req, res) => {
 // - Core registry identity fields (full_name, registration_number, gender, program, department) queue for assigned leader approval
 router.post('/account/registry-update', authenticateToken, async (req, res) => {
     try {
+        await ensureProfileChangeRequestsTable();
         const {
             username, phone_number, year_of_study, avatar_url,
             full_name, registration_number, gender, program, department, change_reason
@@ -3986,6 +4009,7 @@ router.post('/account/registry-update', authenticateToken, async (req, res) => {
 // Leadership Queue: View Pending & Reviewed Registry Change Requests
 router.get('/admin/registry-requests', authenticateToken, authorizeRoles('Super Admin', 'President', 'General Secretary'), async (req, res) => {
     try {
+        await ensureProfileChangeRequestsTable();
         const result = await pool.query('SELECT * FROM profile_change_requests ORDER BY created_at DESC LIMIT 50');
         res.json(result.rows);
     } catch (err) {
@@ -3996,6 +4020,7 @@ router.get('/admin/registry-requests', authenticateToken, authorizeRoles('Super 
 // Leadership Action: Approve or Reject Registry Change Request
 router.put('/admin/registry-requests/:id', authenticateToken, authorizeRoles('Super Admin', 'President', 'General Secretary'), async (req, res) => {
     try {
+        await ensureProfileChangeRequestsTable();
         const { decision, review_notes } = req.body;
         if (!['Approved', 'Rejected'].includes(decision)) {
             return res.status(400).json({ error: 'Decision must be Approved or Rejected.' });
