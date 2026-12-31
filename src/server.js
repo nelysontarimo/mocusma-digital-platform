@@ -451,6 +451,23 @@ async function initCloudDatabase() {
             CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON notifications (user_id, created_at DESC);
             CREATE INDEX IF NOT EXISTS idx_leadership_appt_user ON leadership_appointments (user_id, status);
 
+            
+            CREATE TABLE IF NOT EXISTS profile_change_requests (
+                id SERIAL PRIMARY KEY,
+                request_ref VARCHAR(60) UNIQUE NOT NULL,
+                user_id INTEGER NOT NULL,
+                current_full_name VARCHAR(150) NOT NULL,
+                current_email VARCHAR(150) NOT NULL,
+                current_role VARCHAR(80) DEFAULT 'Member',
+                requested_changes JSONB NOT NULL,
+                reason TEXT DEFAULT '',
+                status VARCHAR(40) DEFAULT 'Pending Leader Approval',
+                reviewed_by VARCHAR(150) DEFAULT '',
+                review_notes TEXT DEFAULT '',
+                reviewed_at TIMESTAMP,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+
             CREATE TABLE IF NOT EXISTS academic_resources (
                 id SERIAL PRIMARY KEY,
                 title VARCHAR(220) NOT NULL,

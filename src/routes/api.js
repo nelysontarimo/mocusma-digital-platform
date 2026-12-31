@@ -3839,6 +3839,215 @@ router.post('/auth/refresh-role', authenticateToken, async (req, res) => {
     }
 });
 
+
+// =========================================================================
+// UNIVERSAL ACCOUNT SETTINGS & LEADER-APPROVED REGISTRY CHANGE ENDPOINTS
+// =========================================================================
+router.get('/account/full-registry', authenticateToken, async (req, res) => {
+    try {
+        const [uRes, reqRes] = await Promise.all([
+            pool.query(
+                'SELECT id, membership_number, full_name, email, username, role, status, department, phone_number, registration_number, gender, program, year_of_study, avatar_url, created_at, last_login_at FROM users WHERE id = $1',
+                [req.user.id]
+            ),
+            pool.query(
+                'SELECT * FROM profile_change_requests WHERE user_id = $1 ORDER BY created_at DESC LIMIT 10',
+                [req.user.id]
+            )
+        ]);
+        if (uRes.rows.length === 0) return res.status(404).json({ error: 'Account not found.' });
+        res.json({ user: uRes.rows[0], requests: reqRes.rows });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Submit universal account update:
+// - Username, phone, study year, and avatar apply immediately
+// - Core registry identity fields (full_name, registration_number, gender, program, department) queue for assigned leader approval
+router.post('/account/registry-update', authenticateToken, async (req, res) => {
+    try {
+        const {
+            username, phone_number, year_of_study, avatar_url,
+            full_name, registration_number, gender, program, department, change_reason
+        } = req.body;
+
+        const currentRes = await pool.query('SELECT * FROM users WHERE id = $1', [req.user.id]);
+        if (currentRes.rows.length === 0) return res.status(404).json({ error: 'User not found.' });
+        const cur = currentRes.rows[0];
+
+        // 1. Apply immediate permitted updates (username, phone, study year, photo/avatar)
+        let cleanUsername = cur.username;
+        if (username !== undefined && String(username).trim() !== '' && String(username).trim() !== (cur.username || '')) {
+            const candidate = String(username).trim();
+            if (!/^[a-zA-Z0-9._]{3,30}$/.test(candidate)) {
+                return res.status(400).json({ error: 'Username must be 3 to 30 characters (letters, numbers, dots, underscores).' });
+            }
+            const dup = await pool.query(
+                'SELECT id FROM users WHERE (LOWER(username) = LOWER($1) OR LOWER(email) = LOWER($1)) AND id <> $2',
+                [candidate, req.user.id]
+            );
+            if (dup.rows.length > 0) {
+                return res.status(409).json({ error: 'That username is already in use. Choose another.' });
+            }
+            cleanUsername = candidate;
+        }
+
+        const parsedYr = (year_of_study !== undefined && year_of_study !== null && String(year_of_study).trim() !== '')
+            ? parseInt(String(year_of_study).replace(/[^0-9]/g, ''), 10)
+            : null;
+        const safeYr = Number.isNaN(parsedYr) ? null : parsedYr;
+
+        await pool.query(
+            `UPDATE users SET
+                username = $1,
+                phone_number = COALESCE(NULLIF($2::text, ''), phone_number),
+                year_of_study = COALESCE($3::integer, year_of_study),
+                avatar_url = COALESCE(NULLIF($4::text, ''), avatar_url)
+             WHERE id = $5`,
+            [
+                cleanUsername,
+                phone_number !== undefined ? String(phone_number).trim() : '',
+                safeYr,
+                avatar_url !== undefined ? String(avatar_url).trim() : '',
+                req.user.id
+            ]
+        );
+
+        // 2. Detect core registry identity changes requiring assigned leader approval
+        const proposedRegistry = {};
+        const checkField = (key, newVal) => {
+            if (newVal === undefined) return;
+            const trimmed = String(newVal).trim();
+            if (trimmed && trimmed !== String(cur[key] || '').trim()) {
+                proposedRegistry[key] = { from: cur[key] || '(empty)', to: trimmed };
+            }
+        };
+
+        checkField('full_name', full_name);
+        checkField('registration_number', registration_number);
+        checkField('gender', gender);
+        checkField('program', program);
+        checkField('department', department);
+
+        let createdRequest = null;
+        if (Object.keys(proposedRegistry).length > 0) {
+            const reqRef = 'REG-CHG-' + Date.now().toString().slice(-5);
+            const ins = await pool.query(
+                `INSERT INTO profile_change_requests
+                (request_ref, user_id, current_full_name, current_email, current_role, requested_changes, reason, status)
+                VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, 'Pending Leader Approval') RETURNING *`,
+                [
+                    reqRef,
+                    cur.id,
+                    cur.full_name,
+                    cur.email,
+                    cur.role,
+                    JSON.stringify(proposedRegistry),
+                    String(change_reason || 'Member/Officer registry information update').trim()
+                ]
+            );
+            createdRequest = ins.rows[0];
+
+            const approvers = await pool.query("SELECT id FROM users WHERE role IN ('President', 'General Secretary', 'Super Admin')");
+            for (const ldr of approvers.rows) {
+                await pool.query('INSERT INTO notifications (user_id, message) VALUES ($1, $2)', [
+                    ldr.id,
+                    `Registry Change Request (${reqRef}) submitted by ${cur.full_name} (${cur.role}) awaiting leader approval.`
+                ]).catch(() => {});
+            }
+
+            await logAudit(cur.id, cur.full_name, `Submitted registry change request ${reqRef} for leader approval`, {
+                module: 'Membership',
+                target: reqRef,
+                result: 'Pending Approval'
+            });
+        } else {
+            await logAudit(cur.id, cur.full_name, 'Updated permitted account settings & profile photo', {
+                module: 'Membership',
+                target: cur.email,
+                result: 'Successful'
+            });
+        }
+
+        res.json({
+            message: createdRequest
+                ? `Permitted settings saved! Core registry changes (${createdRequest.request_ref}) have been submitted to assigned leadership for approval.`
+                : 'Account settings, username, and profile picture updated successfully!',
+            request: createdRequest
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Leadership Queue: View Pending & Reviewed Registry Change Requests
+router.get('/admin/registry-requests', authenticateToken, authorizeRoles('Super Admin', 'President', 'General Secretary'), async (req, res) => {
+    try {
+        const result = await pool.query('SELECT * FROM profile_change_requests ORDER BY created_at DESC LIMIT 50');
+        res.json(result.rows);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Leadership Action: Approve or Reject Registry Change Request
+router.put('/admin/registry-requests/:id', authenticateToken, authorizeRoles('Super Admin', 'President', 'General Secretary'), async (req, res) => {
+    try {
+        const { decision, review_notes } = req.body;
+        if (!['Approved', 'Rejected'].includes(decision)) {
+            return res.status(400).json({ error: 'Decision must be Approved or Rejected.' });
+        }
+
+        const existing = await pool.query('SELECT * FROM profile_change_requests WHERE id = $1', [req.params.id]);
+        if (existing.rows.length === 0) return res.status(404).json({ error: 'Registry request not found.' });
+        const item = existing.rows[0];
+
+        if (decision === 'Approved') {
+            const chg = item.requested_changes || {};
+            await pool.query(
+                `UPDATE users SET
+                    full_name = COALESCE($1, full_name),
+                    registration_number = COALESCE($2, registration_number),
+                    gender = COALESCE($3, gender),
+                    program = COALESCE($4, program),
+                    department = COALESCE($5, department)
+                 WHERE id = $6`,
+                [
+                    chg.full_name ? chg.full_name.to : null,
+                    chg.registration_number ? chg.registration_number.to : null,
+                    chg.gender ? chg.gender.to : null,
+                    chg.program ? chg.program.to : null,
+                    chg.department ? chg.department.to : null,
+                    item.user_id
+                ]
+            );
+        }
+
+        const updated = await pool.query(
+            `UPDATE profile_change_requests
+             SET status = $1, reviewed_by = $2, review_notes = $3, reviewed_at = CURRENT_TIMESTAMP
+             WHERE id = $4 RETURNING *`,
+            [decision, req.user.full_name || req.user.role, String(review_notes || '').trim(), item.id]
+        );
+
+        await pool.query('INSERT INTO notifications (user_id, message) VALUES ($1, $2)', [
+            item.user_id,
+            `Your Registry Change Request (${item.request_ref}) was ${decision} by ${req.user.full_name || req.user.role}.`
+        ]).catch(() => {});
+
+        await logAudit(req.user.id, req.user.full_name, `${decision} registry change request ${item.request_ref} for ${item.current_full_name}`, {
+            module: 'Membership',
+            target: item.request_ref,
+            result: decision
+        });
+
+        res.json({ message: `Registry change request ${item.request_ref} ${decision.toLowerCase()}.`, request: updated.rows[0] });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
 module.exports = router;
 
 

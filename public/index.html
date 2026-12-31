@@ -4765,111 +4765,101 @@
             };
             window.renderSaUserDirectory();
           } else if (tab === 'roles') {
-            subTitle.textContent = tab === 'roles' ? 'Role Management ? Constitutional Roles & Terms' : 'Leadership Management ? Term Assignments & Handovers';
-            subDesc.textContent = 'Manage all 9 approved MoCUSMA roles, leadership validity periods, role status, and authorised role assignments/revocations.';
-            subBody.innerHTML = '<p style="color:var(--text-muted);">Loading constitutional roles and assignments...</p>';
+            subTitle.textContent = 'System Roles, Content Scope & Registry Approvals';
+            subDesc.textContent = 'Visual constitutional role directory, role assignment studio, and leader approval queue for member/officer registry changes.';
+            subBody.innerHTML = '<p style="color:var(--text-muted);">Loading constitutional role studio &amp; registry approvals...</p>';
 
-            fetch('/api/admin/system-roles', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('mocusma_token') } })
-              .then(function (r) { return r.json(); })
-              .then(function (roleData) {
-                const roles = roleData.roles || [];
-                const perms = roleData.permissions || [];
-                const users = roleData.users || [];
+            Promise.all([
+              fetch('/api/admin/system-roles', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('mocusma_token') } }).then(function (r) { return r.json(); }),
+              fetch('/api/admin/registry-requests', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('mocusma_token') } }).then(function (r) { return r.ok ? r.json() : []; })
+            ]).then(function (results) {
+              const roleData = results[0] || {};
+              const regRequests = Array.isArray(results[1]) ? results[1] : [];
+              const roles = roleData.roles || [];
+              const users = roleData.users || [];
 
-                const permSummaryFor = function (roleKey) {
-                  const p = perms.find(function (x) { return x.role_name === roleKey; });
-                  if (!p) return 'Standard RBAC Scope';
-                  return [
-                    'Dashboard: ' + (p.perm_dashboard || 'Yes'),
-                    'Membership: ' + (p.perm_membership || 'No'),
-                    'Finance: ' + (p.perm_finance || 'No'),
-                    'Dept: ' + (p.perm_department || 'No'),
-                    'Welfare: ' + (p.perm_welfare || 'No'),
-                    'Audit: ' + (p.perm_audit || 'No')
-                  ].join(' | ');
-                };
+              const pendingReqs = regRequests.filter(function (rq) { return rq.status === 'Pending Leader Approval'; });
 
-                subBody.innerHTML =
-                  
-                  '<div id="saAllRolesContentExplanationCard" class="sec-workspace-card" style="margin-bottom:18px;">' +
-                    '<span class="clean-kicker">ALL ROLES &amp; CONTENT ACCESS EXPLANATION</span>' +
-                    '<h4 style="margin:4px 0 8px;">How Each Constitutional Role Controls Content</h4>' +
-                    '<div style="overflow-x:auto;">' +
-                      '<table class="wf-mgmt-table">' +
-                        '<thead><tr><th>Role</th><th>Controlled Workspace &amp; Contents</th><th>Allowed Operations</th><th>Constitutional Restriction</th></tr></thead>' +
-                        '<tbody>' +
-                          '<tr><td><strong>System Owner / Club</strong></td><td>Institutional ownership, policies, budget oversight &amp; major platform changes</td><td>Oversight &amp; policy authorization</td><td>Does not perform routine technical administration</td></tr>' +
-                          '<tr><td><strong>Super Admin</strong></td><td>Technical operations, user accounts, RBAC permissions, security, backups &amp; audit logs</td><td>Technical management &amp; system maintenance</td><td>Cannot make political decisions, approve budgets, or edit audit logs</td></tr>' +
-                          '<tr><td><strong>President</strong></td><td>Executive dashboard, inter-departmental oversight, budget approvals &amp; VP delegations</td><td>Approve/reject budgets &amp; delegate duties</td><td>Cannot alter audit findings or modify raw audit logs</td></tr>' +
-                          '<tr><td><strong>Vice President</strong></td><td>Presidential support, formally delegated responsibilities, task tracking &amp; progress reports</td><td>Execute delegated tasks &amp; submit reports</td><td>No automatic inheritance of full Presidential or Treasury powers</td></tr>' +
-                          '<tr><td><strong>General Secretary</strong></td><td>Secretariat workspace, announcements, events, meetings, minutes &amp; member registry</td><td>Create/manage notices, events &amp; registry</td><td>Cannot approve or disburse financial funds</td></tr>' +
-                          '<tr><td><strong>Treasurer</strong></td><td>Finance &amp; Treasury desk, income/expenditure entries, vouchers &amp; budget reviews</td><td>Manage assigned financial functions</td><td>Cannot audit own financial entries or override presidential limits</td></tr>' +
-                          '<tr><td><strong>Ministers / Dept Heads</strong></td><td>Assigned ministry dashboard, departmental activities, budget requests &amp; academic resources</td><td>Manage own department content &amp; plans</td><td>Scoped strictly to own ministry; cannot approve own budgets</td></tr>' +
-                          '<tr><td><strong>Audit Committee</strong></td><td>Independent audit desk, transaction verification, discrepancy flags &amp; audit reports</td><td>Inspect &amp; verify financial records</td><td>Read-only on financial entries; cannot alter treasury transactions</td></tr>' +
-                          '<tr><td><strong>Members</strong></td><td>Personal profile, digital ID, public/member notices, academic resources &amp; welfare requests</td><td>View approved content &amp; submit own requests</td><td>Cannot view other members private records or administrative panels</td></tr>' +
-                        '</tbody>' +
-                      '</table>' +
-                    '</div>' +
-                  '</div>' +
-                  '<h4 style="margin-bottom:10px;">1. Approved MoCUSMA Roles Directory (9 Constitutional Roles)</h4>' +
-                  '<div style="overflow-x:auto; margin-bottom:22px;">' +
-                    '<table class="wf-mgmt-table">' +
-                      '<thead><tr>' +
-                        '<th>Role Name</th>' +
-                        '<th>Role Description</th>' +
-                        '<th>Assigned Users</th>' +
-                        '<th>Available Permissions</th>' +
-                        '<th>Role Status</th>' +
-                        '<th>Leadership Term / Validity</th>' +
-                        '<th>Configure</th>' +
-                      '</tr></thead>' +
-                      '<tbody>' +
-                      roles.map(function (r) {
-                        const assigned = users.filter(function (u) { return u.role === r.role_key; });
-                        const assignedNames = assigned.length
-                          ? assigned.map(function (u) { return u.full_name; }).join(', ')
-                          : 'Unassigned';
-                        return '<tr data-sys-role="' + r.role_key + '">' +
-                          '<td><strong>' + r.display_name + '</strong></td>' +
-                          '<td style="max-width:240px; font-size:0.83rem;">' + r.description + '</td>' +
-                          '<td><strong>' + assigned.length + '</strong><br><small style="color:var(--text-muted);">' + assignedNames + '</small></td>' +
-                          '<td style="max-width:250px; font-size:0.8rem; color:var(--text-muted);">' + permSummaryFor(r.role_key) + '</td>' +
-                          '<td><select class="sa-sysrole-status" style="min-height:34px; padding:4px 8px;">' +
+              subBody.innerHTML =
+                (pendingReqs.length
+                  ? '<div class="sec-workspace-card" style="margin-bottom:18px; border-left:4px solid #eab308;">' +
+                      '<span class="clean-kicker">LEADER APPROVAL QUEUE (' + pendingReqs.length + ' PENDING)</span>' +
+                      '<h4 style="margin:4px 0 8px;">Registry Information Change Requests</h4>' +
+                      '<div style="overflow-x:auto;"><table class="wf-mgmt-table"><thead><tr><th>Ref</th><th>Applicant</th><th>Requested Registry Changes</th><th>Reason</th><th>Decision</th></tr></thead><tbody>' +
+                      pendingReqs.map(function (rq) {
+                        const chg = rq.requested_changes || {};
+                        const summary = Object.keys(chg).map(function (k) {
+                          return '<strong>' + k + ':</strong> ' + chg[k].from + ' &rarr; ' + chg[k].to;
+                        }).join('<br>');
+                        return '<tr>' +
+                          '<td><strong>' + rq.request_ref + '</strong></td>' +
+                          '<td><strong>' + rq.current_full_name + '</strong><br><small>' + rq.current_role + '</small></td>' +
+                          '<td style="font-size:0.82rem;">' + summary + '</td>' +
+                          '<td style="font-size:0.82rem;">' + (rq.reason || '?') + '</td>' +
+                          '<td style="display:flex; gap:6px;">' +
+                            '<button type="button" class="btn sa-review-reg-btn" data-id="' + rq.id + '" data-decision="Approved" style="padding:4px 10px; min-height:30px; font-size:0.76rem;">Approve</button>' +
+                            '<button type="button" class="btn-outline sa-review-reg-btn" data-id="' + rq.id + '" data-decision="Rejected" style="padding:4px 10px; min-height:30px; font-size:0.76rem;">Reject</button>' +
+                          '</td></tr>';
+                      }).join('') +
+                      '</tbody></table></div></div>'
+                  : '') +
+
+                '<h4 style="margin-bottom:10px;">1. Constitutional Role Cards (9 Approved Offices)</h4>' +
+                '<div class="sec-six-cards-grid" style="margin-bottom:20px;">' +
+                  roles.map(function (r) {
+                    const holders = users.filter(function (u) { return u.role === r.role_key; });
+                    return '<div class="sec-workspace-card" style="display:flex; flex-direction:column; justify-content:space-between; border-top:3px solid #10b981;">' +
+                      '<div>' +
+                        '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">' +
+                          '<span class="feat-cat-pill">' + r.role_status + '</span>' +
+                          '<strong style="font-size:0.82rem;">' + holders.length + ' Assigned</strong>' +
+                        '</div>' +
+                        '<h4 style="margin:2px 0 6px;">' + r.display_name + '</h4>' +
+                        '<p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:8px;">' + r.description + '</p>' +
+                        '<div style="font-size:0.78rem; margin-bottom:8px;"><strong>Holders:</strong> ' + (holders.length ? holders.map(function (h) { return h.full_name; }).join(', ') : '<em>Unassigned</em>') + '</div>' +
+                      '</div>' +
+                      '<div style="display:grid; gap:6px; padding-top:8px; border-top:1px solid var(--border-color, #dce2e6);">' +
+                        '<input type="text" class="sa-sysrole-term" data-role-key="' + r.role_key + '" value="' + (r.term_period || '') + '" style="min-height:32px; font-size:0.78rem;">' +
+                        '<div style="display:flex; gap:6px;">' +
+                          '<select class="sa-sysrole-status" data-role-key="' + r.role_key + '" style="min-height:32px; font-size:0.78rem; flex:1;">' +
                             '<option value="Active"' + (r.role_status === 'Active' ? ' selected' : '') + '>Active</option>' +
                             '<option value="Inactive"' + (r.role_status === 'Inactive' ? ' selected' : '') + '>Inactive</option>' +
-                          '</select></td>' +
-                          '<td><input type="text" class="sa-sysrole-term" value="' + (r.term_period || '') + '" style="min-height:34px; min-width:170px;"></td>' +
-                          '<td><button type="button" class="btn sa-save-sysrole-btn" data-role-key="' + r.role_key + '" style="padding:4px 10px; min-height:32px; font-size:0.78rem;">Save</button></td>' +
-                        '</tr>';
-                      }).join('') +
-                      '</tbody>' +
-                    '</table>' +
-                  '</div>' +
-                  '<h4 style="margin-bottom:10px;">2. Assign or Revoke User Roles (According to Approved Authority)</h4>' +
-                  '<div style="overflow-x:auto;">' +
-                    '<table class="wf-mgmt-table">' +
-                      '<thead><tr><th>Account Holder</th><th>Current Role</th><th>Select Role (9 Approved)</th><th>Actions</th></tr></thead>' +
-                      '<tbody>' +
-                      users.map(function (u) {
-                        const opts = roles.map(function (r) {
-                          return '<option value="' + r.role_key + '"' + (u.role === r.role_key ? ' selected' : '') + '>' + r.display_name + '</option>';
-                        }).join('');
-                        return '<tr>' +
-                          '<td><strong>' + u.full_name + '</strong><br><small style="color:var(--text-muted);">' + u.email + '</small></td>' +
-                          '<td><span class="feat-cat-pill">' + u.role + '</span></td>' +
-                          '<td><select class="sa-inline-role-sel" style="min-height:34px;">' + opts + '</select></td>' +
-                          '<td style="display:flex; gap:6px; flex-wrap:wrap;">' +
-                            '<button type="button" class="btn sa-inline-role-save" data-id="' + u.id + '" style="padding:4px 10px; min-height:32px; font-size:0.78rem;">Assign Role</button>' +
-                            (u.role !== 'Member' && u.role !== 'Super Admin'
-                              ? '<button type="button" class="btn-outline sa-inline-end-term" data-id="' + u.id + '" style="padding:4px 10px; min-height:32px; font-size:0.78rem;">Revoke / End Term</button>'
-                              : '') +
-                          '</td>' +
-                        '</tr>';
-                      }).join('') +
-                      '</tbody>' +
-                    '</table>' +
-                  '</div>';
-              });
+                          '</select>' +
+                          '<button type="button" class="btn sa-save-sysrole-btn" data-role-key="' + r.role_key + '" style="padding:4px 10px; min-height:32px; font-size:0.76rem;">Save</button>' +
+                        '</div>' +
+                      '</div>' +
+                    '</div>';
+                  }).join('') +
+                '</div>' +
+
+                '<div class="sec-module-topbar" style="margin-bottom:10px;">' +
+                  '<div><span class="clean-kicker">ROLE ASSIGNMENT STUDIO</span><h4>2. Assign or Revoke User Roles</h4></div>' +
+                  '<input type="text" id="saRoleAssignSearch" placeholder="Filter accounts by name, email, or role..." style="min-width:230px;">' +
+                '</div>' +
+                '<div style="overflow-x:auto;">' +
+                  '<table class="wf-mgmt-table" id="saRoleAssignTable">' +
+                    '<thead><tr><th>Account Holder</th><th>Current Role</th><th>Select New Role</th><th>Actions</th></tr></thead>' +
+                    '<tbody>' +
+                    users.map(function (u) {
+                      const opts = roles.map(function (r) {
+                        return '<option value="' + r.role_key + '"' + (u.role === r.role_key ? ' selected' : '') + '>' + r.display_name + '</option>';
+                      }).join('');
+                      return '<tr data-search="' + [u.full_name, u.email, u.role].join(' ').toLowerCase() + '">' +
+                        '<td><strong>' + u.full_name + '</strong><br><small style="color:var(--text-muted);">' + u.email + '</small></td>' +
+                        '<td><span class="feat-cat-pill">' + u.role + '</span></td>' +
+                        '<td><select class="sa-inline-role-sel" style="min-height:34px;">' + opts + '</select></td>' +
+                        '<td style="display:flex; gap:6px; flex-wrap:wrap;">' +
+                          '<button type="button" class="btn sa-inline-role-save" data-id="' + u.id + '" style="padding:4px 10px; min-height:32px; font-size:0.78rem;">Assign Role</button>' +
+                          (u.role !== 'Member' && u.role !== 'Super Admin'
+                            ? '<button type="button" class="btn-outline sa-inline-end-term" data-id="' + u.id + '" style="padding:4px 10px; min-height:32px; font-size:0.78rem;">Revoke / End Term</button>'
+                            : '') +
+                        '</td>' +
+                      '</tr>';
+                    }).join('') +
+                    '</tbody>' +
+                  '</table>' +
+                '</div>';
+            });
           } else if (tab === 'permissions') {
             subTitle.textContent = 'Permission Management ? Granular Actions & Scope RBAC';
             subDesc.textContent = 'Configure backend-enforced permissions (view, create, edit, delete, approve, reject, export, manage) and data scope per role.';
@@ -6048,94 +6038,7 @@
         obs.observe(document.body, { childList: true, subtree: true });
       })();
     </script>
-
-
-    <script id="mcSaViewButtonDirectFix">
-      (function () {
-        document.addEventListener('click', function (e) {
-          if (e.target && (e.target.id === 'saCloseUserModalBtn' || e.target.id === 'saUserDetailModal')) {
-            const m = document.getElementById('saUserDetailModal');
-            if (m) m.style.display = 'none';
-            return;
-          }
-
-          const btn = e.target.closest('.sa-dir-inspect-btn');
-          if (!btn) return;
-          e.preventDefault();
-          e.stopImmediatePropagation();
-
-          const uid = Number(btn.getAttribute('data-id'));
-          const modal = document.getElementById('saUserDetailModal');
-          const body = document.getElementById('saModalUserBody');
-          const titleEl = document.getElementById('saModalUserTitle');
-          if (!modal || !body) return;
-
-          const allUsers = Array.isArray(window.saFilteredUsers) ? window.saFilteredUsers : [];
-          const u = allUsers.find(function (x) { return Number(x.id) === uid; });
-
-          if (titleEl) {
-            titleEl.textContent = u ? (u.full_name + ' (' + (u.membership_number || 'USR-' + u.id) + ')') : ('User Account #' + uid);
-          }
-
-          const uStatus = u ? (u.status || 'Active') : 'Active';
-          body.innerHTML = u
-            ? '<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:8px; font-size:0.86rem; margin-bottom:14px;">' +
-                '<div><strong>Full Name:</strong> ' + (u.full_name || '?') + '</div>' +
-                '<div><strong>Username:</strong> ' + (u.username ? '@' + u.username : 'Not set') + '</div>' +
-                '<div><strong>Email:</strong> ' + (u.email || '?') + '</div>' +
-                '<div><strong>Assigned Role:</strong> <span class="feat-cat-pill">' + (u.role || 'Member') + '</span></div>' +
-                '<div><strong>Account Status:</strong> <span class="wf-status-pill">' + uStatus + '</span></div>' +
-                '<div><strong>Phone Number:</strong> ' + (u.phone_number || '?') + '</div>' +
-                '<div><strong>Reg. Number:</strong> ' + (u.registration_number || '?') + '</div>' +
-                '<div><strong>Gender:</strong> ' + (u.gender || '?') + '</div>' +
-                '<div><strong>Program:</strong> ' + (u.program || '?') + '</div>' +
-                '<div><strong>Year of Study:</strong> ' + (u.year_of_study || '?') + '</div>' +
-                '<div><strong>Registered:</strong> ' + (u.created_at ? new Date(u.created_at).toLocaleString() : '?') + '</div>' +
-                '<div><strong>Last Login:</strong> ' + (u.last_login_at ? new Date(u.last_login_at).toLocaleString() : 'Never') + '</div>' +
-              '</div>' +
-              '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; padding-top:10px; border-top:1px solid var(--border-color, #dce2e6);">' +
-                (uStatus !== 'Active'
-                  ? '<button type="button" class="btn sa-dir-status-btn" data-id="' + u.id + '" data-prev="' + uStatus + '" data-status="Active" style="padding:5px 12px; min-height:32px; font-size:0.8rem;">Approve &amp; Activate</button>'
-                  : '') +
-                (uStatus !== 'Suspended' && u.role !== 'Super Admin'
-                  ? '<button type="button" class="btn-outline sa-dir-status-btn" data-id="' + u.id + '" data-prev="' + uStatus + '" data-status="Suspended" style="padding:5px 12px; min-height:32px; font-size:0.8rem;">Suspend Account</button>'
-                  : '') +
-                (uStatus !== 'Deactivated' && u.role !== 'Super Admin'
-                  ? '<button type="button" class="btn-outline sa-dir-status-btn" data-id="' + u.id + '" data-prev="' + uStatus + '" data-status="Deactivated" style="padding:5px 12px; min-height:32px; font-size:0.8rem;">Deactivate</button>'
-                  : '') +
-                '<button type="button" class="btn-outline sa-dir-reset-btn" data-id="' + u.id + '" data-name="' + u.full_name + '" style="padding:5px 12px; min-height:32px; font-size:0.8rem;">Reset Password</button>' +
-              '</div>' +
-              '<h5 style="margin-bottom:8px;">Account Activity History</h5>' +
-              '<div id="saModalUserActivityList" style="max-height:190px; overflow-y:auto; font-size:0.83rem; color:var(--text-muted);">Loading activity records...</div>'
-            : '<p style="color:var(--text-muted);">Loading user profile...</p>';
-
-          modal.style.display = 'flex';
-
-          const token = localStorage.getItem('mocusma_token');
-          fetch('/api/admin/users/' + uid + '/activity', {
-            headers: { 'Authorization': 'Bearer ' + token }
-          })
-            .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (actData) {
-              const actBox = document.getElementById('saModalUserActivityList');
-              if (!actBox) return;
-              const logs = (actData && Array.isArray(actData.activities)) ? actData.activities : [];
-              actBox.innerHTML = logs.length
-                ? logs.map(function (a) {
-                    return '<div class="user-row"><strong>' + new Date(a.created_at).toLocaleString() + '</strong> &mdash; ' + a.action + '</div>';
-                  }).join('')
-                : 'No activity records logged for this account yet.';
-            })
-            .catch(function () {
-              const actBox = document.getElementById('saModalUserActivityList');
-              if (actBox) actBox.textContent = 'Activity log unavailable offline.';
-            });
-        }, true);
-      })();
-    </script>
-
-
-    <script id="mcCleanRoleMatrixGuard">
+<script id="mcCleanRoleMatrixGuard">
       (function () {
         function hideDuplicateAdminNodes() {
           if (localStorage.getItem('mocusma_role') !== 'Super Admin') return;
@@ -7253,6 +7156,377 @@
           const targetTab = btn.getAttribute('data-sa-tab');
           if (targetTab) {
             activateDominantModuleMode(targetTab);
+          }
+        }, true);
+      })();
+    </script>
+
+
+    <div id="mcUniversalRegistryModal" class="modal-overlay" style="z-index: 10040;">
+        <div class="modal-box" style="max-width: 680px;">
+            <div class="modal-header">
+                <h3>Account Settings &amp; Registry Profile</h3>
+                <button type="button" class="close-btn" id="mcCloseUniversalRegistryBtn">&times;</button>
+            </div>
+            <div id="mcUniversalRegistryBody">Loading account settings...</div>
+        </div>
+    </div>
+
+    <script id="mcUniversalUserAndRegistrySuite">
+      (function () {
+        const AVATAR_CHOICES = [
+          { label: 'MoCUSMA Emblem', url: '/images/mocusma-logo.png' },
+          { label: 'Emerald Crest', url: 'https://dicebear.com' },
+          { label: 'Academic Shield', url: 'https://dicebear.com' }
+        ];
+
+        function compressAvatarPhoto(file) {
+          return new Promise(function (resolve, reject) {
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+              const img = new Image();
+              img.onload = function () {
+                const maxSide = 320;
+                const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.round(img.width * scale);
+                canvas.height = Math.round(img.height * scale);
+                canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                resolve(canvas.toDataURL('image/jpeg', 0.82));
+              };
+              img.onerror = reject;
+              img.src = ev.target.result;
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+        }
+
+        // 1. Open Universal Account Settings & Registry Update Studio (for ALL 9 roles)
+        window.openUniversalAccountRegistryModal = async function () {
+          const token = localStorage.getItem('mocusma_token');
+          const modal = document.getElementById('mcUniversalRegistryModal');
+          const body = document.getElementById('mcUniversalRegistryBody');
+          if (!token || !modal || !body) return;
+
+          modal.style.display = 'flex';
+          body.innerHTML = '<p style="color:var(--text-muted);">Loading your account &amp; registry profile...</p>';
+
+          try {
+            const res = await fetch('/api/account/full-registry', {
+              headers: { 'Authorization': 'Bearer ' + token }
+            });
+            const data = await res.json();
+            if (!res.ok) {
+              body.innerHTML = '<p style="color:#ef4444;">' + (data.error || 'Could not load profile.') + '</p>';
+              return;
+            }
+            const u = data.user || {};
+            const reqs = data.requests || [];
+            const avatarSrc = u.avatar_url || '/images/mocusma-logo.png';
+
+            body.innerHTML =
+              '<div style="display:flex; align-items:center; gap:14px; padding:12px; border:1px solid var(--border-color, #dce2e6); border-radius:12px; margin-bottom:14px;">' +
+                '<img id="mcRegAvatarPreview" src="' + avatarSrc + '" alt="Profile Picture" style="width:68px; height:68px; border-radius:50%; object-fit:cover; border:2px solid #10b981;">' +
+                '<div>' +
+                  '<span class="feat-cat-pill">' + (u.role || 'Member') + '</span> ' +
+                  '<span class="wf-status-pill">' + (u.membership_number || '') + '</span>' +
+                  '<h4 style="margin:4px 0 2px;">' + (u.full_name || '') + '</h4>' +
+                  '<small style="color:var(--text-muted);">' + (u.email || '') + ' &bull; Username: ' + (u.username ? '@' + u.username : 'Not set') + '</small>' +
+                '</div>' +
+              '</div>' +
+
+              '<form id="mcUniversalRegistryForm" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">' +
+                '<div class="form-group" style="grid-column:1 / -1;">' +
+                  '<label>Profile Picture (Upload Real Photo or Select Avatar)</label>' +
+                  '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">' +
+                    '<input type="file" id="mcRegPhotoFile" accept="image/*" style="flex:1; min-width:190px;">' +
+                    AVATAR_CHOICES.map(function (a) {
+                      return '<button type="button" class="btn-outline mc-reg-preset-btn" data-url="' + a.url + '" style="padding:4px 9px; min-height:30px; font-size:0.75rem;">' + a.label + '</button>';
+                    }).join('') +
+                  '</div>' +
+                  '<input type="hidden" id="mcRegAvatarUrl" value="' + (u.avatar_url || '') + '">' +
+                '</div>' +
+
+                '<div class="form-group"><label>Login Username (Immediate)</label><input type="text" id="mcRegUsername" value="' + (u.username || '') + '" placeholder="3-30 characters"></div>' +
+                '<div class="form-group"><label>Phone Number (Immediate)</label><input type="text" id="mcRegPhone" value="' + (u.phone_number || '') + '"></div>' +
+                '<div class="form-group"><label>Year of Study (Immediate)</label><select id="mcRegYear">' +
+                  '<option value="">-- Select Year --</option>' +
+                  [1, 2, 3, 4].map(function (yr) {
+                    return '<option value="' + yr + '"' + (Number(u.year_of_study) === yr ? ' selected' : '') + '>Year ' + yr + '</option>';
+                  }).join('') +
+                '</select></div>' +
+
+                '<div class="form-group" style="grid-column:1 / -1; margin-top:4px; padding-top:10px; border-top:1px solid var(--border-color, #dce2e6);">' +
+                  '<span class="clean-kicker">OFFICIAL REGISTRY INFORMATION (REQUIRES ASSIGNED LEADER APPROVAL)</span>' +
+                '</div>' +
+
+                '<div class="form-group"><label>Full Registered Name</label><input type="text" id="mcRegFullName" value="' + (u.full_name || '') + '"></div>' +
+                '<div class="form-group"><label>University Registration Number</label><input type="text" id="mcRegRegNo" value="' + (u.registration_number || '') + '"></div>' +
+                '<div class="form-group"><label>Gender</label><select id="mcRegGender">' +
+                  '<option value="">-- Select --</option>' +
+                  ['Male', 'Female'].map(function (g) {
+                    return '<option value="' + g + '"' + (u.gender === g ? ' selected' : '') + '>' + g + '</option>';
+                  }).join('') +
+                '</select></div>' +
+                '<div class="form-group"><label>Academic Program</label><input type="text" id="mcRegProgram" value="' + (u.program || '') + '"></div>' +
+                '<div class="form-group"><label>Ministry / Department</label><input type="text" id="mcRegDept" value="' + (u.department || '') + '"></div>' +
+                '<div class="form-group"><label>Reason for Registry Change</label><input type="text" id="mcRegReason" placeholder="Required if modifying official registry fields"></div>' +
+
+                '<div style="grid-column:1 / -1;">' +
+                  '<button type="submit" class="btn" style="width:100%;">Save Account &amp; Submit Registry Changes</button>' +
+                  '<div id="mcRegSubmitMsg" class="alert-msg" style="margin-top:8px;"></div>' +
+                '</div>' +
+              '</form>' +
+
+              (reqs.length
+                ? '<div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border-color, #dce2e6);">' +
+                    '<h5 style="margin-bottom:6px;">Your Registry Change Requests</h5>' +
+                    reqs.map(function (rq) {
+                      return '<div class="user-row" style="font-size:0.82rem;"><strong>' + rq.request_ref + '</strong> &mdash; <span class="wf-status-pill">' + rq.status + '</span>' +
+                        (rq.reviewed_by ? ' (Reviewed by ' + rq.reviewed_by + ')' : '') + '</div>';
+                    }).join('') +
+                  '</div>'
+                : '');
+          } catch (err) {
+            body.innerHTML = '<p style="color:#ef4444;">Error loading profile: ' + err.message + '</p>';
+          }
+        };
+
+        // 2. Guaranteed User Management "View / Review" Lifecycle Modal
+        window.openSaUserLifecycleModal = function (uid) {
+          const modal = document.getElementById('saUserDetailModal');
+          const body = document.getElementById('saModalUserBody');
+          const titleEl = document.getElementById('saModalUserTitle');
+          if (!modal || !body) return;
+
+          const list = Array.isArray(window.saFilteredUsers) ? window.saFilteredUsers : [];
+          const u = list.find(function (item) { return Number(item.id) === Number(uid); });
+          if (!u) return;
+
+          const uStatus = u.status || 'Active';
+          if (titleEl) titleEl.textContent = u.full_name + ' (' + (u.membership_number || 'USR-' + u.id) + ')';
+
+          body.innerHTML =
+            '<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:8px; font-size:0.85rem; margin-bottom:14px;">' +
+              '<div><strong>Full Name:</strong> ' + (u.full_name || '?') + '</div>' +
+              '<div><strong>Username:</strong> ' + (u.username ? '@' + u.username : 'Not set') + '</div>' +
+              '<div><strong>Email:</strong> ' + (u.email || '?') + '</div>' +
+              '<div><strong>Assigned Role:</strong> <span class="feat-cat-pill">' + (u.role || 'Member') + '</span></div>' +
+              '<div><strong>Account Status:</strong> <span class="wf-status-pill">' + uStatus + '</span></div>' +
+              '<div><strong>Phone:</strong> ' + (u.phone_number || '?') + '</div>' +
+              '<div><strong>Reg. Number:</strong> ' + (u.registration_number || '?') + '</div>' +
+              '<div><strong>Program:</strong> ' + (u.program || '?') + '</div>' +
+              '<div><strong>Registered:</strong> ' + (u.created_at ? new Date(u.created_at).toLocaleString() : '?') + '</div>' +
+              '<div><strong>Last Login:</strong> ' + (u.last_login_at ? new Date(u.last_login_at).toLocaleString() : 'Never') + '</div>' +
+            '</div>' +
+
+            '<div style="padding:12px; border:1px solid var(--border-color, #dce2e6); border-radius:10px; margin-bottom:14px;">' +
+              '<span class="clean-kicker">AUTHORISED ACCOUNT LIFECYCLE CONTROLS</span>' +
+              '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">' +
+                '<button type="button" class="btn sa-modal-lifecycle-btn" data-action="activate" data-id="' + u.id + '" data-prev="' + uStatus + '" data-name="' + u.full_name + '" style="padding:6px 12px; min-height:34px; font-size:0.8rem;">Approve &amp; Activate</button>' +
+                '<button type="button" class="btn-outline sa-modal-lifecycle-btn" data-action="suspend" data-id="' + u.id + '" data-prev="' + uStatus + '" data-name="' + u.full_name + '" style="padding:6px 12px; min-height:34px; font-size:0.8rem;">Suspend Account</button>' +
+                '<button type="button" class="btn-outline sa-modal-lifecycle-btn" data-action="deactivate" data-id="' + u.id + '" data-prev="' + uStatus + '" data-name="' + u.full_name + '" style="padding:6px 12px; min-height:34px; font-size:0.8rem;">Deactivate</button>' +
+                '<button type="button" class="btn-outline sa-modal-lifecycle-btn" data-action="reset-password" data-id="' + u.id + '" data-prev="' + uStatus + '" data-name="' + u.full_name + '" style="padding:6px 12px; min-height:34px; font-size:0.8rem;">Reset Password</button>' +
+              '</div>' +
+              '<div id="saModalLifecycleFeedback" class="alert-msg" style="margin-top:8px;"></div>' +
+            '</div>' +
+
+            '<h5 style="margin-bottom:6px;">Account Activity History</h5>' +
+            '<div id="saModalUserActivityList" style="max-height:170px; overflow-y:auto; font-size:0.82rem; color:var(--text-muted);">Loading activity records...</div>';
+
+          modal.style.display = 'flex';
+
+          fetch('/api/admin/users/' + u.id + '/activity', {
+            headers: { 'Authorization': 'Bearer ' + localStorage.getItem('mocusma_token') }
+          })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (actData) {
+              const box = document.getElementById('saModalUserActivityList');
+              if (!box) return;
+              const logs = (actData && Array.isArray(actData.activities)) ? actData.activities : [];
+              box.innerHTML = logs.length
+                ? logs.map(function (a) {
+                    return '<div class="user-row"><strong>' + new Date(a.created_at).toLocaleString() + '</strong> &mdash; ' + a.action + '</div>';
+                  }).join('')
+                : 'No activity records logged yet.';
+            })
+            .catch(function () {});
+        };
+
+        // 3. Global Capture-Phase Click & Change Handlers
+        document.addEventListener('click', async function (e) {
+          // Close modals
+          if (e.target.id === 'mcCloseUniversalRegistryBtn' || e.target.id === 'mcUniversalRegistryModal') {
+            document.getElementById('mcUniversalRegistryModal').style.display = 'none';
+            return;
+          }
+          if (e.target.id === 'saCloseUserModalBtn' || e.target.id === 'saUserDetailModal') {
+            const m = document.getElementById('saUserDetailModal');
+            if (m) m.style.display = 'none';
+            return;
+          }
+
+          // Open Universal Account Settings & Registry Modal from any role
+          if (e.target.closest('[data-open-account-settings], #btnOpenProfile, #presQuickProfileBtn, #audQuickProfileBtn, #vpQuickProfileBtn, #vpSideAccountBtn')) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            window.openUniversalAccountRegistryModal();
+            return;
+          }
+
+          // Avatar preset inside Universal Registry Modal
+          const presetBtn = e.target.closest('.mc-reg-preset-btn');
+          if (presetBtn) {
+            const url = presetBtn.getAttribute('data-url');
+            const prev = document.getElementById('mcRegAvatarPreview');
+            const hid = document.getElementById('mcRegAvatarUrl');
+            if (prev) prev.src = url;
+            if (hid) hid.value = url;
+            return;
+          }
+
+          // View / Review button in User Management
+          const inspectBtn = e.target.closest('.sa-dir-inspect-btn');
+          if (inspectBtn) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            window.openSaUserLifecycleModal(inspectBtn.getAttribute('data-id'));
+            return;
+          }
+
+          // Lifecycle Action Buttons inside User Profile Modal (Approve & Activate, Suspend, Deactivate, Reset Password)
+          const lifeBtn = e.target.closest('.sa-modal-lifecycle-btn');
+          if (lifeBtn) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            const action = lifeBtn.getAttribute('data-action');
+            const uid = lifeBtn.getAttribute('data-id');
+            const prevStatus = lifeBtn.getAttribute('data-prev');
+            const fullName = lifeBtn.getAttribute('data-name');
+            const token = localStorage.getItem('mocusma_token');
+            const fb = document.getElementById('saModalLifecycleFeedback');
+
+            if (action === 'reset-password') {
+              const tempPass = window.prompt('Initiate Password Reset for ' + fullName + '.\nEnter new temporary password (minimum 6 characters):');
+              if (!tempPass) return;
+              const res = await fetch('/api/admin/users/' + uid + '/reset-password', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                body: JSON.stringify({ temporary_password: tempPass })
+              });
+              const data = await res.json();
+              if (fb) { fb.style.color = res.ok ? '#10b981' : '#ef4444'; fb.textContent = data.message || data.error; }
+              return;
+            }
+
+            const statusMap = { activate: 'Active', suspend: 'Suspended', deactivate: 'Deactivated' };
+            const nextStatus = statusMap[action];
+            let approvalRef = '';
+            let reason = '';
+
+            if (action === 'activate' && prevStatus === 'Pending') {
+              approvalRef = window.prompt('Enter authorised MoCUSMA Membership Approval Reference to activate ' + fullName + ':') || '';
+              if (!approvalRef.trim()) {
+                if (fb) { fb.style.color = '#ef4444'; fb.textContent = 'Authorised approval reference is required.'; }
+                return;
+              }
+            } else if (action === 'suspend' || action === 'deactivate') {
+              reason = window.prompt('Enter documented reason to ' + action + ' ' + fullName + ':') || '';
+              if (!reason.trim()) {
+                if (fb) { fb.style.color = '#ef4444'; fb.textContent = 'Documented reason is required.'; }
+                return;
+              }
+            }
+
+            const res = await fetch('/api/admin/users/' + uid + '/status', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+              body: JSON.stringify({ status: nextStatus, approval_reference: approvalRef, reason: reason })
+            });
+            const data = await res.json();
+            if (fb) { fb.style.color = res.ok ? '#10b981' : '#ef4444'; fb.textContent = data.message || data.error; }
+            if (res.ok && typeof window.refreshSaLiveData === 'function') {
+              await window.refreshSaLiveData();
+              if (typeof window.openSuperAdminTab === 'function') {
+                await window.openSuperAdminTab('users');
+              }
+            }
+            return;
+          }
+
+          // Leader Approve / Reject Registry Change Request
+          const revRegBtn = e.target.closest('.sa-review-reg-btn');
+          if (revRegBtn) {
+            const reqId = revRegBtn.getAttribute('data-id');
+            const decision = revRegBtn.getAttribute('data-decision');
+            const notes = window.prompt('Enter leader review note for ' + decision + ':') || '';
+            const res = await fetch('/api/admin/registry-requests/' + reqId, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('mocusma_token') },
+              body: JSON.stringify({ decision: decision, review_notes: notes })
+            });
+            const data = await res.json();
+            const msg = document.getElementById('saSubActionMsg');
+            if (msg) { msg.style.color = res.ok ? '#10b981' : '#ef4444'; msg.textContent = data.message || data.error; }
+            if (res.ok && typeof window.openSuperAdminTab === 'function') {
+              window.openSuperAdminTab('roles');
+            }
+          }
+        }, true);
+
+        // Photo file upload compression inside Universal Registry Modal
+        document.addEventListener('change', async function (e) {
+          if (e.target && e.target.id === 'mcRegPhotoFile') {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const compressed = await compressAvatarPhoto(file);
+            const prev = document.getElementById('mcRegAvatarPreview');
+            const hid = document.getElementById('mcRegAvatarUrl');
+            if (prev) prev.src = compressed;
+            if (hid) hid.value = compressed;
+          }
+        });
+
+        // Search filter inside Visual Role Assignment Studio
+        document.addEventListener('input', function (e) {
+          if (e.target && e.target.id === 'saRoleAssignSearch') {
+            const q = e.target.value.trim().toLowerCase();
+            document.querySelectorAll('#saRoleAssignTable tbody tr').forEach(function (tr) {
+              const hay = tr.getAttribute('data-search') || '';
+              tr.style.display = (!q || hay.includes(q)) ? '' : 'none';
+            });
+          }
+        });
+
+        // Submit Universal Account & Registry Update Form
+        document.addEventListener('submit', async function (e) {
+          if (!e.target || e.target.id !== 'mcUniversalRegistryForm') return;
+          e.preventDefault();
+          const msg = document.getElementById('mcRegSubmitMsg');
+          const token = localStorage.getItem('mocusma_token');
+          if (msg) { msg.style.color = '#059669'; msg.textContent = 'Saving account settings & checking registry changes...'; }
+
+          const res = await fetch('/api/account/registry-update', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({
+              username: document.getElementById('mcRegUsername').value.trim(),
+              phone_number: document.getElementById('mcRegPhone').value.trim(),
+              year_of_study: document.getElementById('mcRegYear').value,
+              avatar_url: document.getElementById('mcRegAvatarUrl').value.trim(),
+              full_name: document.getElementById('mcRegFullName').value.trim(),
+              registration_number: document.getElementById('mcRegRegNo').value.trim(),
+              gender: document.getElementById('mcRegGender').value,
+              program: document.getElementById('mcRegProgram').value.trim(),
+              department: document.getElementById('mcRegDept').value.trim(),
+              change_reason: document.getElementById('mcRegReason').value.trim()
+            })
+          });
+          const data = await res.json();
+          if (msg) {
+            msg.style.color = res.ok ? '#10b981' : '#ef4444';
+            msg.textContent = data.message || data.error;
           }
         }, true);
       })();
