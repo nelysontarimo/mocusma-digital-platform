@@ -545,6 +545,30 @@
         }
     </style>
 
+
+    <style id="mcModalZIndexAndDarkInputCss">
+        #saUserDetailModal,
+        #mcUniversalRegistryModal,
+        #mcAdminSafetyConfirmModal,
+        .modal-overlay {
+            z-index: 10060 !important;
+        }
+        html:not([data-theme="light"]) #dashboardSection input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+        html:not([data-theme="light"]) #dashboardSection select,
+        html:not([data-theme="light"]) #dashboardSection textarea,
+        html:not([data-theme="light"]) .modal-box input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+        html:not([data-theme="light"]) .modal-box select,
+        html:not([data-theme="light"]) .modal-box textarea {
+            background: rgba(11, 46, 35, 0.85) !important;
+            color: #ecfdf5 !important;
+            border: 1px solid rgba(52, 211, 153, 0.35) !important;
+        }
+        html:not([data-theme="light"]) #dashboardSection input::placeholder,
+        html:not([data-theme="light"]) .modal-box input::placeholder {
+            color: rgba(209, 250, 229, 0.65) !important;
+        }
+    </style>
+
 </head>
 <body class="is-public-mode">
 
@@ -6035,7 +6059,7 @@
           }
 
           if (e.target && e.target.id === 'saExportUsersCsvBtn') {
-            const list = Array.isArray(window.saFilteredUsers) ? window.saFilteredUsers : [];
+            const list = (Array.isArray(window.saFilteredUsers) && window.saFilteredUsers.length) ? window.saFilteredUsers : ((saData && Array.isArray(saData.users)) ? saData.users : []);
             const headers = ['User ID', 'Full Name', 'Username', 'Email', 'Role', 'Status', 'Registered'];
             const lines = [headers.join(',')].concat(
               list.map(function (u) {
