@@ -427,6 +427,23 @@ async function initCloudDatabase() {
                 ADD COLUMN IF NOT EXISTS recovery_plan_ref VARCHAR(100) DEFAULT '',
                 ADD COLUMN IF NOT EXISTS is_major BOOLEAN DEFAULT FALSE;
 
+            
+            DO $
+            DECLARE
+                c_name text;
+            BEGIN
+                ALTER TABLE users ALTER COLUMN role TYPE VARCHAR(80) USING role::text;
+                ALTER TABLE users ALTER COLUMN role SET DEFAULT 'Member';
+                FOR c_name IN
+                    SELECT conname FROM pg_constraint
+                    WHERE conrelid = 'users'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) ILIKE '%role%'
+                LOOP
+                    EXECUTE format('ALTER TABLE users DROP CONSTRAINT IF EXISTS %I', c_name);
+                END LOOP;
+            EXCEPTION WHEN others THEN
+                NULL;
+            END $;
+
             CREATE TABLE IF NOT EXISTS academic_resources (
                 id SERIAL PRIMARY KEY,
                 title VARCHAR(220) NOT NULL,

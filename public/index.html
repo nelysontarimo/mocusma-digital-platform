@@ -6623,6 +6623,75 @@
       })();
     </script>
 
+
+    <script id="mcLeadershipSubmitDirectFix">
+      (function () {
+        document.addEventListener('submit', async function (e) {
+          if (!e.target || e.target.id !== 'saLeadershipTransitionForm') return;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+
+          const token = localStorage.getItem('mocusma_token');
+          const msg = document.getElementById('saSubActionMsg');
+          const submitBtn = e.target.querySelector('button[type="submit"]');
+
+          if (msg) {
+            msg.style.color = '#059669';
+            msg.textContent = 'Executing authorised leadership transition...';
+          }
+          if (submitBtn) submitBtn.disabled = true;
+
+          try {
+            const res = await fetch('/api/admin/leadership-appointments', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+              },
+              body: JSON.stringify({
+                user_id: document.getElementById('saLdrUserId').value,
+                office_role: document.getElementById('saLdrOffice').value,
+                department: document.getElementById('saLdrDept').value.trim(),
+                approval_reference: document.getElementById('saLdrRef').value.trim(),
+                start_date: document.getElementById('saLdrStart').value,
+                end_date: document.getElementById('saLdrEnd').value,
+                revoke_previous: document.getElementById('saLdrRevokePrev').checked
+              })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+              if (msg) {
+                msg.style.color = '#ef4444';
+                msg.textContent = data.error || 'Leadership transition failed.';
+              }
+              return;
+            }
+            if (data.summary && typeof window.applyLiveKpiSummaryImmediately === 'function') {
+              window.applyLiveKpiSummaryImmediately(data.summary);
+            }
+            if (typeof window.refreshSaLiveData === 'function') {
+              await window.refreshSaLiveData();
+            }
+            if (typeof openSuperAdminTab === 'function') {
+              openSuperAdminTab('leadership');
+            }
+            const refreshedMsg = document.getElementById('saSubActionMsg');
+            if (refreshedMsg) {
+              refreshedMsg.style.color = '#10b981';
+              refreshedMsg.textContent = data.message;
+            }
+          } catch (err) {
+            if (msg) {
+              msg.style.color = '#ef4444';
+              msg.textContent = 'Network error: ' + err.message;
+            }
+          } finally {
+            if (submitBtn) submitBtn.disabled = false;
+          }
+        }, true);
+      })();
+    </script>
+
 </body>
 </html>
 
