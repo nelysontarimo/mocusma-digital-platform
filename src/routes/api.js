@@ -3045,22 +3045,49 @@ router.get('/admin/leadership-appointments', authenticateToken, authorizeRoles('
 // Execute Authorised Leadership Transition (Revokes outgoing holder, activates incoming holder, records dates & audit log)
 router.post('/admin/leadership-appointments', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
     try {
-        const { user_id, office_role, department, approval_reference, start_date, end_date, revoke_previous, notes } = req.body;
-        const leadershipRoles = ['President', 'Vice President', 'General Secretary', 'Treasurer', 'Minister', 'Welfare', 'Audit Committee'];
+        // Ensure schema & role column are ready before executing transition
+        await pool.query(`
+            DO $ BEGIN
+                ALTER TABLE users ALTER COLUMN role TYPE VARCHAR(80) USING role::text;
+            EXCEPTION WHEN others THEN NULL; END $;
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS approval_reference VARCHAR(100) DEFAULT '';
+            CREATE TABLE IF NOT EXISTS leadership_appointments (
+                id SERIAL PRIMARY KEY,
+                appointment_ref VARCHAR(60) UNIQUE NOT NULL,
+                office_role VARCHAR(80) NOT NULL,
+                department VARCHAR(120) DEFAULT 'Executive',
+                user_id INTEGER NOT NULL,
+                leader_name VARCHAR(150) NOT NULL,
+                leader_email VARCHAR(150) NOT NULL,
+                previous_leader_name VARCHAR(150) DEFAULT '',
+                approval_reference VARCHAR(120) NOT NULL,
+                start_date DATE NOT NULL,
+                end_date DATE,
+                status VARCHAR(40) DEFAULT 'Active',
+                notes TEXT DEFAULT '',
+                executed_by VARCHAR(150) NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        `);
 
-        if (!user_id || !leadershipRoles.includes(office_role)) {
-            return res.status(400).json({ error: 'Select a valid user and approved leadership office.' });
+        const { user_id, office_role, department, approval_reference, start_date, end_date, revoke_previous, notes } = req.body;
+        const leadershipRoles = ['System Owner', 'President', 'Vice President', 'General Secretary', 'Treasurer', 'Minister', 'Welfare', 'Audit Committee'];
+        const targetUserId = parseInt(user_id, 10);
+
+        if (!targetUserId || Number.isNaN(targetUserId) || !leadershipRoles.includes(office_role)) {
+            return res.status(400).json({ error: 'Select a valid user account and approved leadership office.' });
         }
         if (!(approval_reference || '').trim()) {
             return res.status(400).json({
-                error: 'Constitutional Requirement: Super Admin cannot independently decide leadership. Enter the authorised MoCUSMA election/appointment confirmation reference.'
+                error: 'Constitutional Requirement: Enter the authorised MoCUSMA election or appointment confirmation reference.'
             });
         }
         if (!start_date) {
             return res.status(400).json({ error: 'Effective leadership start date is required.' });
         }
 
-        const incomingRes = await pool.query('SELECT id, full_name, email, role FROM users WHERE id = $1', [user_id]);
+        const incomingRes = await pool.query('SELECT id, full_name, email, role FROM users WHERE id = $1', [targetUserId]);
         if (incomingRes.rows.length === 0) return res.status(404).json({ error: 'Selected user account not found.' });
         const incoming = incomingRes.rows[0];
 
@@ -3079,18 +3106,19 @@ router.post('/admin/leadership-appointments', authenticateToken, authorizeRoles(
                 await pool.query(
                     "UPDATE leadership_appointments SET status = 'Completed (Term Ended)', end_date = COALESCE(end_date, $1::date), updated_at = CURRENT_TIMESTAMP WHERE user_id = $2 AND office_role = $3 AND status = 'Active'",
                     [start_date, prev.id, office_role]
-                );
+                ).catch(() => {});
                 await logAudit(
                     req.user.id,
                     req.user.full_name,
-                    `Leadership Handover: Revoked ${office_role} operational permissions from outgoing officer ${prev.full_name} (${prev.email}) effective ${start_date} [Ref: ${approval_reference.trim()}]`
+                    `Leadership Handover: Revoked ${office_role} operational permissions from outgoing officer ${prev.full_name} (${prev.email}) effective ${start_date} [Ref: ${approval_reference.trim()}]`,
+                    { module: 'Role & Leadership', target: prev.email, result: 'Successful' }
                 );
             }
         }
 
         const deptVal = (department || 'Executive').trim();
-        await pool.query(
-            "UPDATE users SET role = $1, status = 'Active', department = $2, approval_reference = $3 WHERE id = $4",
+        const updatedUserRes = await pool.query(
+            "UPDATE users SET role = $1, status = 'Active', department = $2, approval_reference = $3 WHERE id = $4 RETURNING id, membership_number, full_name, email, username, role, status, department",
             [office_role, deptVal, approval_reference.trim(), incoming.id]
         );
 
@@ -3118,21 +3146,34 @@ router.post('/admin/leadership-appointments', authenticateToken, authorizeRoles(
         await pool.query(
             'INSERT INTO leadership_handovers (academic_term, office, incoming_member, executed_by) VALUES ($1, $2, $3, $4)',
             [`${start_date} to ${end_date || 'End of Term'}`, office_role, incoming.full_name, req.user.full_name || 'Super Admin']
-        );
+        ).catch(() => {});
+
+        await pool.query('INSERT INTO notifications (user_id, message) VALUES ($1, $2)', [
+            incoming.id,
+            `Authorised Leadership Appointment (${apptRef}): You have been assigned the office of ${office_role} effective ${start_date}.`
+        ]).catch(() => {});
 
         await logAudit(
             req.user.id,
             req.user.full_name,
-            `Assigned authorised leadership role ${office_role} to ${incoming.full_name} (${incoming.email}) effective ${start_date} [Ref: ${approval_reference.trim()}]`
+            `Assigned authorised leadership role ${office_role} to ${incoming.full_name} (${incoming.email}) effective ${start_date} [Ref: ${approval_reference.trim()}]`,
+            { module: 'Role & Leadership', target: incoming.email, result: 'Successful' }
         );
 
         const summary = await getLiveAdminSummaryCounts();
         if (typeof broadcastLiveStatsEvent === 'function') {
-            broadcastLiveStatsEvent('user_updated', { action: 'leadership_transition', office_role, summary });
+            broadcastLiveStatsEvent('user_updated', {
+                action: 'leadership_transition',
+                user_id: incoming.id,
+                office_role,
+                summary
+            });
         }
+
         res.status(201).json({
-            message: `Leadership transition completed (${apptRef}): ${incoming.full_name} is now active as ${office_role}.`,
+            message: `Leadership transition completed (${apptRef}): ${incoming.full_name} account is now updated to ${office_role}.`,
             appointment: inserted.rows[0],
+            user: updatedUserRes.rows[0],
             summary
         });
     } catch (err) {
@@ -3817,6 +3858,26 @@ router.put('/admin/configuration/update', authenticateToken, authorizeRoles('Sup
         );
 
         res.json({ message: `Configuration "${setting_key}" validated, saved, and recorded in change history.` });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
+router.post('/auth/refresh-role', authenticateToken, async (req, res) => {
+    try {
+        const uRes = await pool.query(
+            'SELECT id, membership_number, full_name, email, username, role, status, department, COALESCE(token_version, 1) AS token_version FROM users WHERE id = $1',
+            [req.user.id]
+        );
+        if (uRes.rows.length === 0) return res.status(404).json({ error: 'Account not found.' });
+        const user = uRes.rows[0];
+        const freshToken = jwt.sign(
+            { id: user.id, role: user.role, full_name: user.full_name, token_version: user.token_version },
+            process.env.JWT_SECRET,
+            { expiresIn: '12h' }
+        );
+        res.json({ token: freshToken, user });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }

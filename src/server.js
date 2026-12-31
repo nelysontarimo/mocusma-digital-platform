@@ -165,6 +165,15 @@ async function initCloudDatabase() {
             );
 
             
+            
+            DO $
+            BEGIN
+                ALTER TABLE users ALTER COLUMN role TYPE VARCHAR(80) USING role::text;
+                ALTER TABLE users ALTER COLUMN role SET DEFAULT 'Member';
+            EXCEPTION WHEN others THEN
+                NULL;
+            END $;
+
             CREATE TABLE IF NOT EXISTS system_roles (
                 role_key VARCHAR(80) PRIMARY KEY,
                 display_name VARCHAR(120) NOT NULL,

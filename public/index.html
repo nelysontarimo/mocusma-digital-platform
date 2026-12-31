@@ -6591,6 +6591,38 @@
       })();
     </script>
 
+
+    <script id="mcLiveRoleSessionSync">
+      (function () {
+        async function checkMyUpdatedRole() {
+          const token = localStorage.getItem('mocusma_token');
+          const currentRole = localStorage.getItem('mocusma_role');
+          if (!token || !currentRole) return;
+          try {
+            const res = await fetch('/api/auth/refresh-role', {
+              method: 'POST',
+              headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data.user && data.user.role && data.user.role !== currentRole) {
+              localStorage.setItem('mocusma_token', data.token);
+              localStorage.setItem('mocusma_role', data.user.role);
+              if (data.user.full_name) localStorage.setItem('mocusma_name', data.user.full_name);
+              window.location.reload();
+            }
+          } catch (_) {}
+        }
+
+        if (typeof EventSource !== 'undefined') {
+          try {
+            const es = new EventSource('/api/live-stats/stream');
+            es.addEventListener('user_updated', checkMyUpdatedRole);
+          } catch (_) {}
+        }
+      })();
+    </script>
+
 </body>
 </html>
 
