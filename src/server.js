@@ -784,7 +784,7 @@ app.get('/', (req, res) => {
 });
 
 const PORT = parseInt(process.env.PORT, 10) || 5000;
-const httpServer = const httpServer = app.listen(PORT, '0.0.0.0', () => {
+const httpServer = app.listen(PORT, '0.0.0.0', () => {
     console.log(`High-Speed MoCUSMA Server running on 0.0.0.0:${PORT}`);
     initCloudDatabase();
 });
