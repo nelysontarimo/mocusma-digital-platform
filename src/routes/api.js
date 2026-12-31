@@ -2252,7 +2252,7 @@ router.put('/member/profile', authenticateToken, async (req, res) => {
              SET full_name = COALESCE(NULLIF($1, ''), full_name),
                  phone_number = $2,
                  programme = COALESCE(NULLIF($3, ''), programme),
-                 year_of_study = COALESCE(NULLIF($4, ''), year_of_study),
+                 year_of_study = COALESCE(NULLIF($4::text, '')::integer, year_of_study),
                  registration_number = $5,
                  avatar_url = $6
              WHERE id = $7
@@ -3659,6 +3659,48 @@ router.put('/admin/troubleshooting/tickets/:id', authenticateToken, authorizeRol
             result: 'Successful'
         });
         res.json({ message: 'Technical ticket updated and logged.', ticket: updated.rows[0] });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
+router.put('/member/profile-update', authenticateToken, async (req, res) => {
+    try {
+        const { phone_number, program, year_of_study, gender, registration_number, avatar_url } = req.body;
+        const parsedYear = (year_of_study !== undefined && year_of_study !== null && String(year_of_study).trim() !== '')
+            ? parseInt(String(year_of_study).replace(/[^0-9]/g, ''), 10)
+            : null;
+        const safeYear = Number.isNaN(parsedYear) ? null : parsedYear;
+
+        const updated = await pool.query(
+            `UPDATE users SET
+                phone_number = COALESCE(NULLIF($1::text, ''), phone_number),
+                program = COALESCE(NULLIF($2::text, ''), program),
+                year_of_study = COALESCE($3::integer, year_of_study),
+                gender = COALESCE(NULLIF($4::text, ''), gender),
+                registration_number = COALESCE(NULLIF($5::text, ''), registration_number),
+                avatar_url = COALESCE(NULLIF($6::text, ''), avatar_url)
+             WHERE id = $7
+             RETURNING id, membership_number, full_name, email, username, role, phone_number, program, year_of_study, gender, registration_number, avatar_url`,
+            [
+                phone_number !== undefined ? String(phone_number).trim() : '',
+                program !== undefined ? String(program).trim() : '',
+                safeYear,
+                gender !== undefined ? String(gender).trim() : '',
+                registration_number !== undefined ? String(registration_number).trim() : '',
+                avatar_url !== undefined ? String(avatar_url).trim() : '',
+                req.user.id
+            ]
+        );
+
+        await logAudit(req.user.id, req.user.full_name, 'Updated permitted member profile & avatar/photo', {
+            module: 'Membership',
+            target: req.user.email,
+            result: 'Successful'
+        });
+
+        res.json({ message: 'Permitted profile information & picture updated successfully!', user: updated.rows[0] });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
