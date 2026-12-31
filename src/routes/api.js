@@ -1,5 +1,8 @@
 const crypto = require('crypto');
-const RESOLVED_JWT_SECRET = process.env.JWT_SECRET || crypto.createHash('sha256').update(String(process.env.DATABASE_URL || 'mocusma-mocu-2026-stable-secret')).digest('hex');
+const RESOLVED_JWT_SECRET = (RESOLVED_JWT_SECRET && RESOLVED_JWT_SECRET.trim())
+    ? RESOLVED_JWT_SECRET.trim()
+    : crypto.createHash('sha256').update(String(process.env.DATABASE_URL || 'mocusma-mocu-2026-stable-secret')).digest('hex');
+
 ﻿const express = require('express');
 const argon2 = require('argon2');
 const jwt = require('jsonwebtoken');
@@ -316,7 +319,7 @@ router.post(['/login', '/auth/login'], async (req, res) => {
         const token = jwt.sign(
             { id: user.id, role: user.role, name: user.full_name },
             RESOLVED_JWT_SECRET,
-            { expiresIn: '5m' }
+            { expiresIn: '30d' }
         );
 
         await logAudit(user.id, user.full_name, `Logged into platform (${user.role})`);
@@ -3822,18 +3825,42 @@ router.put('/admin/configuration/update', authenticateToken, authorizeRoles('Sup
 });
 
 
-router.post('/auth/refresh-role', authenticateToken, async (req, res) => {
+router.post('/auth/refresh-role', async (req, res) => {
     try {
+        const authHeader = req.headers['authorization'] || '';
+        const rawToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+        if (!rawToken) return res.status(401).json({ error: 'No session token provided.' });
+
+        let decoded;
+        try {
+            decoded = jwt.verify(rawToken, RESOLVED_JWT_SECRET, { ignoreExpiration: true });
+        } catch (_) {
+            return res.status(401).json({ error: 'Invalid session signature. Please sign in.' });
+        }
+
+        // Allow silent renewal up to 24 hours past expiry if user is active, while strictly checking DB status & token_version
+        if (decoded.exp && (Math.floor(Date.now() / 1000) - Number(decoded.exp)) > 86400) {
+            return res.status(401).json({ error: 'Session timed out after prolonged inactivity. Please sign in.' });
+        }
+
         const uRes = await pool.query(
             'SELECT id, membership_number, full_name, email, username, role, status, department, COALESCE(token_version, 1) AS token_version FROM users WHERE id = $1',
-            [req.user.id]
+            [decoded.id]
         );
         if (uRes.rows.length === 0) return res.status(404).json({ error: 'Account not found.' });
         const user = uRes.rows[0];
+
+        if (user.status === 'Suspended' || user.status === 'Deactivated') {
+            return res.status(403).json({ error: 'Account access has been suspended or deactivated.' });
+        }
+        if (decoded.token_version && Number(decoded.token_version) !== Number(user.token_version)) {
+            return res.status(401).json({ error: 'Session revoked by Security Administration.' });
+        }
+
         const freshToken = jwt.sign(
             { id: user.id, role: user.role, full_name: user.full_name, token_version: user.token_version },
             RESOLVED_JWT_SECRET,
-            { expiresIn: '7d' }
+            { expiresIn: '30d' }
         );
         res.json({ token: freshToken, user });
     } catch (err) {

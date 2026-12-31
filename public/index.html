@@ -569,6 +569,95 @@
         }
     </style>
 
+
+    <style id="mcCenteredAuthModalsCss">
+        /* Centered, Compact, Executive Login & Registration Modals (Never Full-Screen) */
+        #loginModal,
+        #registerModal {
+            position: fixed !important;
+            inset: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            padding: 20px !important;
+            align-items: center !important;
+            justify-content: center !important;
+            background: rgba(4, 22, 16, 0.72) !important;
+            backdrop-filter: blur(8px) !important;
+            -webkit-backdrop-filter: blur(8px) !important;
+            z-index: 10080 !important;
+        }
+        #loginModal .modal-box {
+            width: 100% !important;
+            max-width: 430px !important;
+            margin: auto !important;
+            padding: 28px 28px 24px !important;
+            border-radius: 18px !important;
+            border: 1px solid rgba(52, 211, 153, 0.35) !important;
+            border-top: 4px solid #10b981 !important;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48) !important;
+        }
+        #registerModal .modal-box {
+            width: 100% !important;
+            max-width: 580px !important;
+            margin: auto !important;
+            padding: 26px 28px 22px !important;
+            border-radius: 18px !important;
+            border: 1px solid rgba(52, 211, 153, 0.35) !important;
+            border-top: 4px solid #10b981 !important;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48) !important;
+        }
+        #loginModal .modal-header,
+        #registerModal .modal-header {
+            padding-bottom: 12px !important;
+            margin-bottom: 16px !important;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.2) !important;
+        }
+        #loginModal .modal-header h3,
+        #registerModal .modal-header h3 {
+            font-size: 1.2rem !important;
+            font-weight: 800 !important;
+        }
+        #loginModal .form-group,
+        #registerModal .form-group {
+            margin-bottom: 12px !important;
+        }
+        #loginModal button[type="submit"],
+        #registerModal button[type="submit"] {
+            min-height: 44px !important;
+            font-size: 0.94rem !important;
+            font-weight: 700 !important;
+            border-radius: 11px !important;
+            margin-top: 6px !important;
+        }
+        .mc-pass-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .mc-pass-wrap input {
+            padding-right: 64px !important;
+        }
+        .mc-pass-eye {
+            position: absolute;
+            right: 8px;
+            background: transparent !important;
+            border: none !important;
+            color: #10b981 !important;
+            font-size: 0.76rem !important;
+            font-weight: 700 !important;
+            cursor: pointer !important;
+            padding: 4px 8px !important;
+            min-height: auto !important;
+        }
+        @media (max-width: 540px) {
+            #loginModal .modal-box,
+            #registerModal .modal-box {
+                padding: 20px 18px !important;
+                border-radius: 14px !important;
+            }
+        }
+    </style>
+
 </head>
 <body class="is-public-mode">
 
@@ -6475,114 +6564,7 @@
         }, true);
       })();
     </script>
-
-
-    <script id="mcSessionExpiryLoginLock">
-      (function () {
-        let sessionPromptOpen = false;
-
-        function forceOpenRoleDashboard() {
-          const token = localStorage.getItem('mocusma_token');
-          if (!token) return;
-
-          document.documentElement.classList.add('mc-is-authenticated');
-          document.body.classList.add('logged-in-mode');
-
-          const pub = document.getElementById('publicLandingSection');
-          const dash = document.getElementById('dashboardSection');
-          const loginModal = document.getElementById('loginModal');
-          const regModal = document.getElementById('registerModal');
-
-          if (pub) pub.style.display = 'none';
-          if (dash) dash.style.display = 'block';
-          if (loginModal) loginModal.style.display = 'none';
-          if (regModal) regModal.style.display = 'none';
-
-          // Strip any public landing anchor (#home, #about, #contact)
-          if (window.location.hash && !window.location.hash.startsWith('#page=')) {
-            history.replaceState(null, '', window.location.pathname);
-          }
-
-          // Re-initialize active role workspace immediately
-          const role = localStorage.getItem('mocusma_role') || 'Member';
-          if (role === 'Super Admin' && typeof window.refreshSaLiveData === 'function') {
-            window.refreshSaLiveData();
-          }
-          window.scrollTo({ top: 0, behavior: 'instant' });
-        }
-
-        function handleExpiredSessionInPlace(reasonText) {
-          if (sessionPromptOpen) return;
-          sessionPromptOpen = true;
-
-          // Clear stale expired token without navigating to public landing page
-          localStorage.removeItem('mocusma_token');
-          sessionStorage.setItem('mc_reauth_pending', '1');
-
-          const pub = document.getElementById('publicLandingSection');
-          const dash = document.getElementById('dashboardSection');
-          const loginModal = document.getElementById('loginModal');
-          const loginMsg = document.getElementById('loginMsg');
-          const loginEmail = document.getElementById('loginEmail');
-
-          // Keep dashboard backdrop visible behind login modal instead of dropping to public landing page
-          if (pub) pub.style.display = 'none';
-          if (dash) dash.style.display = 'block';
-          if (loginModal) loginModal.style.display = 'flex';
-          if (loginEmail && !loginEmail.value) {
-            loginEmail.value = localStorage.getItem('mocusma_email') || localStorage.getItem('mocusma_username') || '';
-          }
-          if (loginMsg) {
-            loginMsg.style.color = '#eab308';
-            loginMsg.textContent = reasonText || 'Your session expired. Sign in again to continue directly in your dashboard.';
-          }
-        }
-
-        // Intercept any 401 expired-token API response (except /login and /register)
-        const prevFetch = window.fetch.bind(window);
-        window.fetch = function (input, init) {
-          const urlStr = typeof input === 'string' ? input : (input && input.url) || '';
-          return prevFetch(input, init).then(function (res) {
-            if (
-              res &&
-              res.status === 401 &&
-              urlStr.includes('/api/') &&
-              !urlStr.includes('/login') &&
-              !urlStr.includes('/register')
-            ) {
-              handleExpiredSessionInPlace('Session expired. Enter your password to return straight to your dashboard.');
-            }
-            return res;
-          });
-        };
-
-        // Immediately route straight to dashboard once new token is saved on re-login
-        const origSet = localStorage.setItem.bind(localStorage);
-        localStorage.setItem = function (k, v) {
-          origSet(k, v);
-          if (k === 'mocusma_token' && v) {
-            sessionPromptOpen = false;
-            sessionStorage.removeItem('mc_reauth_pending');
-            setTimeout(forceOpenRoleDashboard, 20);
-            setTimeout(forceOpenRoleDashboard, 250);
-          }
-        };
-
-        // Block any accidental scroll/navigation back to public landing while authenticated
-        document.addEventListener('click', function (e) {
-          if (!localStorage.getItem('mocusma_token')) return;
-          const pubLink = e.target.closest('a[href="#home"], a[href="#about"], a[href="#contact"], a[href="#features"], #pubLoginBtn, #heroJoinBtn');
-          if (pubLink) {
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            forceOpenRoleDashboard();
-          }
-        }, true);
-      })();
-    </script>
-
-
-    <script id="mcZeroResetKpiGuard">
+<script id="mcZeroResetKpiGuard">
       (function () {
         const KPI_STORE_KEY = 'mc_last_live_kpis_v1';
 
@@ -7764,35 +7746,142 @@
       })();
     </script>
 
-
-    <script id="mcSlidingSessionKeepAlive">
+    <script id="mcTransparentSilentSessionController">
       (function () {
-        let lastUserActivity = Date.now();
-        ['click', 'keydown', 'mousemove', 'touchstart'].forEach(function (evt) {
-          window.addEventListener(evt, function () { lastUserActivity = Date.now(); }, { passive: true });
+        let lastUserInteraction = Date.now();
+        let activeRefreshPromise = null;
+        let loginPromptOpen = false;
+
+        ['click', 'keydown', 'input', 'scroll', 'touchstart'].forEach(function (ev) {
+          window.addEventListener(ev, function () { lastUserInteraction = Date.now(); }, { passive: true });
         });
 
-        async function renewActiveSessionToken() {
-          const token = localStorage.getItem('mocusma_token');
-          if (!token) return;
-          // Renew silently whenever user has been active within the last 30 minutes
-          if ((Date.now() - lastUserActivity) > 30 * 60 * 1000) return;
-          try {
-            const res = await fetch('/api/auth/refresh-role', {
-              method: 'POST',
-              headers: { 'Authorization': 'Bearer ' + token }
-            });
-            if (!res.ok) return;
-            const data = await res.json();
-            if (data && data.token) {
-              localStorage.setItem('mocusma_token', data.token);
-            }
-          } catch (_) {}
+        const baseFetch = window.fetch.bind(window);
+
+        async function silentlyRenewSessionToken() {
+          const curToken = localStorage.getItem('mocusma_token');
+          if (!curToken) return null;
+          if (activeRefreshPromise) return activeRefreshPromise;
+
+          activeRefreshPromise = baseFetch('/api/auth/refresh-role', {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + curToken }
+          })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+              if (data && data.token) {
+                localStorage.setItem('mocusma_token', data.token);
+                if (data.user && data.user.role) localStorage.setItem('mocusma_role', data.user.role);
+                return data.token;
+              }
+              return null;
+            })
+            .catch(function () { return null; })
+            .finally(function () { activeRefreshPromise = null; });
+
+          return activeRefreshPromise;
         }
 
-        // Renew shortly after load and every 10 minutes while active
-        setTimeout(renewActiveSessionToken, 5000);
-        setInterval(renewActiveSessionToken, 10 * 60 * 1000);
+        // Proactively renew token every 3 minutes whenever user is active
+        setInterval(function () {
+          if (localStorage.getItem('mocusma_token') && (Date.now() - lastUserInteraction) < 45 * 60 * 1000) {
+            silentlyRenewSessionToken();
+          }
+        }, 3 * 60 * 1000);
+
+        // Transparently intercept any 401 on protected /api/* routes, renew token silently, and retry automatically
+        window.fetch = async function (input, init) {
+          const urlStr = typeof input === 'string' ? input : (input && input.url) || '';
+          const res = await baseFetch(input, init);
+
+          if (
+            res &&
+            res.status === 401 &&
+            urlStr.includes('/api/') &&
+            !urlStr.includes('/login') &&
+            !urlStr.includes('/register') &&
+            !urlStr.includes('/refresh-role') &&
+            localStorage.getItem('mocusma_token')
+          ) {
+            const renewedToken = await silentlyRenewSessionToken();
+            if (renewedToken) {
+              const retryInit = Object.assign({}, init || {});
+              const nextHeaders = new Headers(retryInit.headers || (input && input.headers) || {});
+              nextHeaders.set('Authorization', 'Bearer ' + renewedToken);
+              retryInit.headers = nextHeaders;
+              return baseFetch(input, retryInit);
+            }
+
+            // Only show centered sign-in modal if token genuinely cannot be renewed
+            if (!loginPromptOpen) {
+              loginPromptOpen = true;
+              localStorage.removeItem('mocusma_token');
+              const lm = document.getElementById('loginModal');
+              const msg = document.getElementById('loginMsg');
+              if (lm) lm.style.display = 'flex';
+              if (msg) {
+                msg.style.color = '#eab308';
+                msg.textContent = 'Session timed out after inactivity. Sign in to resume directly in your dashboard.';
+              }
+            }
+          }
+          return res;
+        };
+
+        // Route directly to dashboard when signed in + add Show/Hide password toggles inside Login & Registration modals
+        const origSet = localStorage.setItem.bind(localStorage);
+        localStorage.setItem = function (k, v) {
+          origSet(k, v);
+          if (k === 'mocusma_token' && v) {
+            loginPromptOpen = false;
+            document.documentElement.classList.add('mc-is-authenticated');
+            document.body.classList.add('logged-in-mode');
+            const pub = document.getElementById('publicLandingSection');
+            const dash = document.getElementById('dashboardSection');
+            const lm = document.getElementById('loginModal');
+            const rm = document.getElementById('registerModal');
+            if (pub) pub.style.display = 'none';
+            if (dash) dash.style.display = 'block';
+            if (lm) lm.style.display = 'none';
+            if (rm) rm.style.display = 'none';
+          }
+        };
+
+        function attachAuthModalEnhancements() {
+          ['loginModal', 'registerModal'].forEach(function (modalId) {
+            const modal = document.getElementById(modalId);
+            if (!modal) return;
+            modal.querySelectorAll('input[type="password"]').forEach(function (inp) {
+              if (inp.dataset.mcEyeReady === '1') return;
+              inp.dataset.mcEyeReady = '1';
+              const wrap = document.createElement('div');
+              wrap.className = 'mc-pass-wrap';
+              inp.parentNode.insertBefore(wrap, inp);
+              wrap.appendChild(inp);
+
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'mc-pass-eye';
+              btn.textContent = 'Show';
+              btn.addEventListener('click', function () {
+                const isHidden = inp.type === 'password';
+                inp.type = isHidden ? 'text' : 'password';
+                btn.textContent = isHidden ? 'Hide' : 'Show';
+              });
+              wrap.appendChild(btn);
+            });
+          });
+        }
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', function () {
+            attachAuthModalEnhancements();
+            if (localStorage.getItem('mocusma_token')) silentlyRenewSessionToken();
+          });
+        } else {
+          attachAuthModalEnhancements();
+          if (localStorage.getItem('mocusma_token')) silentlyRenewSessionToken();
+        }
       })();
     </script>
 
