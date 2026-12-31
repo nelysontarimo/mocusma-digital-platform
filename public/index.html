@@ -337,6 +337,214 @@
         }
     </style>
 
+
+    <style id="mcSystemWideLayoutHarmonizerCss">
+        /* =====================================================================
+           MOCUSMA SYSTEM-WIDE CARD, GRID, TYPOGRAPHY & INPUT HARMONIZATION
+           ===================================================================== */
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        /* 1. Systematic Card Spacing & Zero-Overlap Guarantee Across All Roles */
+        #dashboardSection .kpi-card,
+        #dashboardSection .sec-workspace-card,
+        #dashboardSection .vp-card,
+        #dashboardSection .pres-card,
+        #dashboardSection .gs-card,
+        #dashboardSection .tr-card,
+        #dashboardSection .min-card,
+        #dashboardSection .wf-card,
+        #dashboardSection .aud-card,
+        #dashboardSection .mem-card,
+        .modal-box {
+            position: relative;
+            min-width: 0;
+            max-width: 100%;
+            overflow-wrap: break-word;
+            word-wrap: break-word;
+            border-radius: 14px;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+        }
+
+        /* Prevent adjacent cards or grids from colliding vertically or horizontally */
+        #dashboardSection .sec-six-cards-grid,
+        #dashboardSection .sa-unified-kpi-grid,
+        #dashboardSection .sa-telemetry-3col,
+        #dashboardSection .sa-ops-2col,
+        #dashboardSection .sa-sop-grid {
+            display: grid;
+            gap: 16px;
+            align-items: stretch;
+            margin-bottom: 18px;
+        }
+
+        #dashboardSection .sec-six-cards-grid > *,
+        #dashboardSection .sa-unified-kpi-grid > *,
+        #dashboardSection .sa-telemetry-3col > *,
+        #dashboardSection .sa-ops-2col > * {
+            min-width: 0;
+            margin: 0;
+        }
+
+        /* 2. Consistent Typography & Text Containment */
+        #dashboardSection h1,
+        #dashboardSection h2,
+        #dashboardSection h3,
+        #dashboardSection h4,
+        #dashboardSection h5,
+        .modal-box h3,
+        .modal-box h4 {
+            line-height: 1.3;
+            letter-spacing: -0.01em;
+            margin-top: 0;
+        }
+
+        #dashboardSection p,
+        #dashboardSection li,
+        #dashboardSection td,
+        #dashboardSection th,
+        .modal-box p,
+        .user-row {
+            line-height: 1.5;
+            overflow-wrap: break-word;
+        }
+
+        /* High-contrast readable text in Light Mode while preserving dark-green branding */
+        html[data-theme="light"] #dashboardSection .kpi-card h2,
+        html[data-theme="light"] #dashboardSection .kpi-card h3,
+        html[data-theme="light"] #dashboardSection .kpi-value,
+        html[data-theme="light"] #dashboardSection .sec-workspace-card h3,
+        html[data-theme="light"] #dashboardSection .sec-workspace-card h4,
+        body.light-mode #dashboardSection .kpi-value,
+        body.light-mode #dashboardSection .sec-workspace-card h3,
+        body.light-mode #dashboardSection .sec-workspace-card h4 {
+            color: #0b2e23;
+        }
+
+        html[data-theme="light"] #dashboardSection .clean-kicker,
+        body.light-mode #dashboardSection .clean-kicker {
+            color: #047857;
+            font-weight: 800;
+        }
+
+        /* 3. Unified System Styling for All Inputs, Selects, File Uploads & Textareas */
+        #dashboardSection input[type="text"],
+        #dashboardSection input[type="email"],
+        #dashboardSection input[type="password"],
+        #dashboardSection input[type="number"],
+        #dashboardSection input[type="date"],
+        #dashboardSection input[type="tel"],
+        #dashboardSection input[type="url"],
+        #dashboardSection select,
+        #dashboardSection textarea,
+        .modal-box input[type="text"],
+        .modal-box input[type="email"],
+        .modal-box input[type="password"],
+        .modal-box input[type="number"],
+        .modal-box input[type="date"],
+        .modal-box input[type="tel"],
+        .modal-box input[type="url"],
+        .modal-box select,
+        .modal-box textarea {
+            width: 100%;
+            min-height: 40px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color, rgba(16, 185, 129, 0.32));
+            background: var(--input-bg, rgba(255, 255, 255, 0.06));
+            color: var(--text-main, inherit);
+            font-family: inherit;
+            font-size: 0.88rem;
+            outline: none;
+            transition: border-color 0.16s ease, box-shadow 0.16s ease;
+        }
+
+        html[data-theme="light"] #dashboardSection input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+        html[data-theme="light"] #dashboardSection select,
+        html[data-theme="light"] #dashboardSection textarea,
+        html[data-theme="light"] .modal-box input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+        html[data-theme="light"] .modal-box select,
+        html[data-theme="light"] .modal-box textarea,
+        body.light-mode #dashboardSection input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+        body.light-mode #dashboardSection select,
+        body.light-mode #dashboardSection textarea,
+        body.light-mode .modal-box input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+        body.light-mode .modal-box select,
+        body.light-mode .modal-box textarea {
+            background: #f8fafc;
+            color: #0f172a;
+            border-color: #cbd5e1;
+        }
+
+        #dashboardSection input:focus,
+        #dashboardSection select:focus,
+        #dashboardSection textarea:focus,
+        .modal-box input:focus,
+        .modal-box select:focus,
+        .modal-box textarea:focus {
+            border-color: #10b981 !important;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18) !important;
+        }
+
+        /* File input styling aligned with MoCUSMA emerald theme */
+        input[type="file"] {
+            padding: 6px 10px;
+            border-radius: 10px;
+            border: 1px dashed rgba(16, 185, 129, 0.45);
+            font-size: 0.82rem;
+            cursor: pointer;
+        }
+        input[type="file"]::file-selector-button {
+            padding: 5px 12px;
+            margin-right: 10px;
+            border-radius: 8px;
+            border: 1px solid #10b981;
+            background: #0f3d2e;
+            color: #ecfdf5;
+            font-weight: 600;
+            font-size: 0.78rem;
+            cursor: pointer;
+        }
+
+        /* Form group label alignment */
+        #dashboardSection .form-group label,
+        .modal-box .form-group label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+            letter-spacing: 0.01em;
+        }
+
+        /* Clean, non-overlapping responsive tables */
+        #dashboardSection .wf-mgmt-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        #dashboardSection .wf-mgmt-table th,
+        #dashboardSection .wf-mgmt-table td {
+            padding: 10px 12px;
+            text-align: left;
+            vertical-align: middle;
+            border-bottom: 1px solid var(--border-color, rgba(148, 163, 184, 0.2));
+        }
+
+        /* Modal stacking & vertical scroll safety so modals never clip off-screen */
+        .modal-overlay {
+            padding: 16px;
+            overflow-y: auto;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-box {
+            max-height: 90vh;
+            overflow-y: auto;
+            margin: auto;
+        }
+    </style>
+
 </head>
 <body class="is-public-mode">
 
