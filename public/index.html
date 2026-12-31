@@ -249,6 +249,68 @@
         }
     </style>
 
+
+    <style id="mcModernSuperAdminGridCss">
+        /* Modern, de-duplicated Super Admin Command Center layout */
+        #mcSuperAdminUpgradeContainer {
+            display: none !important;
+        }
+        #saCommandCenterRoot {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+        #saCommandCenterRoot .sa-unified-kpi-grid {
+            display: grid !important;
+            grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+            gap: 14px !important;
+        }
+        #saCommandCenterRoot .sa-unified-kpi-grid .kpi-card {
+            padding: 16px 18px !important;
+            border-radius: 14px !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: space-between !important;
+            transition: transform 0.16s ease, box-shadow 0.16s ease !important;
+        }
+        #saCommandCenterRoot .sa-unified-kpi-grid .kpi-card:hover {
+            transform: translateY(-2px) !important;
+            box-shadow: 0 10px 24px rgba(15, 61, 46, 0.14) !important;
+        }
+        #saCommandCenterRoot .sa-telemetry-3col {
+            display: grid !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            gap: 16px !important;
+            align-items: stretch !important;
+        }
+        #saCommandCenterRoot .sa-telemetry-3col > .sec-workspace-card {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            margin: 0 !important;
+        }
+        #saCommandCenterRoot .sa-ops-2col {
+            display: grid !important;
+            grid-template-columns: 1.25fr 1fr !important;
+            gap: 16px !important;
+            align-items: start !important;
+        }
+        @media (max-width: 1100px) {
+            #saCommandCenterRoot .sa-unified-kpi-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            }
+            #saCommandCenterRoot .sa-telemetry-3col,
+            #saCommandCenterRoot .sa-ops-2col {
+                grid-template-columns: 1fr !important;
+            }
+        }
+        @media (max-width: 640px) {
+            #saCommandCenterRoot .sa-unified-kpi-grid {
+                grid-template-columns: 1fr !important;
+            }
+        }
+    </style>
+
 </head>
 <body class="is-public-mode">
 
@@ -1723,7 +1785,7 @@
                 </div>
 
                 <!-- 8 Live Database-Driven Summary Cards -->
-                <div class="sec-six-cards-grid" style="margin-bottom: 18px;">
+                <div id="saUnifiedKpiStrip" class="sa-unified-kpi-grid">
                     <div class="kpi-card sa-nav-trigger" data-sa-tab="users" style="cursor:pointer;">
                         <div class="kpi-label">Total Registered Users</div>
                         <div class="kpi-value" id="saCardTotalUsers">0</div>
@@ -5985,6 +6047,31 @@
               if (actBox) actBox.textContent = 'Activity log unavailable offline.';
             });
         }, true);
+      })();
+    </script>
+
+
+    <script id="mcCleanRoleMatrixGuard">
+      (function () {
+        function hideDuplicateAdminNodes() {
+          if (localStorage.getItem('mocusma_role') !== 'Super Admin') return;
+          const dup = document.getElementById('mcSuperAdminUpgradeContainer');
+          if (dup) dup.remove();
+          const sec = document.getElementById('roleMatrixSection');
+          if (sec) {
+            Array.from(sec.children).forEach(function (el) {
+              if (el.id !== 'saCommandCenterRoot') {
+                el.style.display = 'none';
+              }
+            });
+          }
+        }
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', hideDuplicateAdminNodes);
+        } else {
+          hideDuplicateAdminNodes();
+        }
+        setTimeout(hideDuplicateAdminNodes, 300);
       })();
     </script>
 
