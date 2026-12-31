@@ -6932,7 +6932,7 @@
             const meta = labels[tabName] || [tabName, 'Super Admin Module'];
             if (subTitle) subTitle.textContent = meta[0];
             if (subDesc) subDesc.textContent = meta[1];
-            subBody.innerHTML = '<p style="color:var(--text-muted);">Loading module workspace...</p>';
+            if (typeof window.openSuperAdminTab === 'function') { await window.openSuperAdminTab(tabName); }
             if (typeof window.refreshSaLiveData === 'function') {
               await window.refreshSaLiveData();
               if (typeof window.openSuperAdminTab === 'function') {
@@ -7911,6 +7911,107 @@
         } else {
           attachAuthModalEnhancements();
           if (localStorage.getItem('mocusma_token')) silentlyRenewSessionToken();
+        }
+      })();
+    </script>
+
+
+    <script id="mcZeroMsModuleAccelerator">
+      (function () {
+        const SWR_PREFIX = 'mc_fast_mod_v2:';
+        const SWR_MAX_AGE = 1000 * 60 * 60; // 1 hour offline/instant retention
+        const upperFetch = window.fetch.bind(window);
+
+        function purgeFastModuleCache() {
+          try {
+            Object.keys(localStorage).forEach(function (k) {
+              if (k.startsWith(SWR_PREFIX)) localStorage.removeItem(k);
+            });
+          } catch (_) {}
+        }
+
+        window.fetch = function (input, init) {
+          const urlStr = typeof input === 'string' ? input : (input && input.url) || '';
+          const method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+
+          if (!urlStr.includes('/api/') || urlStr.includes('/stream')) {
+            return upperFetch(input, init);
+          }
+
+          if (method !== 'GET') {
+            purgeFastModuleCache();
+            return upperFetch(input, init);
+          }
+
+          const role = localStorage.getItem('mocusma_role') || 'public';
+          const cleanUrl = urlStr.replace(/[?&](?:t|v|nocache)=d+/g, '');
+          const key = SWR_PREFIX + role + ':' + cleanUrl;
+
+          let hit = null;
+          try {
+            const raw = localStorage.getItem(key);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (parsed && (Date.now() - parsed.ts) < SWR_MAX_AGE) {
+                hit = parsed.data;
+              }
+            }
+          } catch (_) {}
+
+          // Background refresh with 6s timeout so slow networks never hang UI
+          const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : null;
+          const opts = Object.assign({}, init || {});
+          if (ctrl && !opts.signal) opts.signal = ctrl.signal;
+
+          const bgNetwork = upperFetch(input, opts)
+            .then(function (res) {
+              if (timer) clearTimeout(timer);
+              if (res && res.ok) {
+                res.clone().json().then(function (json) {
+                  try {
+                    localStorage.setItem(key, JSON.stringify({ ts: Date.now(), data: json }));
+                  } catch (_) {}
+                }).catch(function () {});
+              }
+              return res;
+            })
+            .catch(function (err) {
+              if (timer) clearTimeout(timer);
+              if (hit !== null) {
+                return new Response(JSON.stringify(hit), {
+                  status: 200,
+                  headers: { 'Content-Type': 'application/json', 'X-Fast-Cache': '1' }
+                });
+              }
+              throw err;
+            });
+
+          if (hit !== null) {
+            return Promise.resolve(new Response(JSON.stringify(hit), {
+              status: 200,
+              headers: { 'Content-Type': 'application/json', 'X-Fast-Cache': '1' }
+            }));
+          }
+
+          return bgNetwork;
+        };
+
+        // Pre-warm Super Admin command center & sub-modules right after login so first click is 0ms
+        function prewarmAdminModules() {
+          const token = localStorage.getItem('mocusma_token');
+          const role = localStorage.getItem('mocusma_role');
+          if (!token || role !== 'Super Admin') return;
+          const headers = { 'Authorization': 'Bearer ' + token };
+          ['/api/admin/command-center', '/api/admin/system-roles', '/api/admin/action-permissions', '/api/admin/security-overview', '/api/admin/backups/overview', '/api/admin/monitoring-maintenance'].forEach(function (ep) {
+            window.fetch(ep, { headers: headers }).catch(function () {});
+          });
+        }
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', function () { setTimeout(prewarmAdminModules, 400); });
+        } else {
+          setTimeout(prewarmAdminModules, 400);
         }
       })();
     </script>
