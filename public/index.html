@@ -5452,6 +5452,150 @@
       })();
     </script>
 
+
+    <style id="mcInstantSpeedStyle">
+        /* Crisp instantaneous tactile click feedback without changing theme colors */
+        button, .btn, .btn-outline, .sidebar-link, .kpi-card {
+            touch-action: manipulation;
+            transition: transform 0.08s ease, opacity 0.12s ease, background-color 0.15s ease !important;
+        }
+        button:active, .btn:active, .btn-outline:active, .sidebar-link:active, .kpi-card:active {
+            transform: scale(0.98) !important;
+        }
+        #mcNetworkBanner {
+            position: fixed;
+            bottom: 16px;
+            left: 16px;
+            z-index: 9999;
+            padding: 8px 14px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            background: #0f3d2e;
+            color: #6ee7b7;
+            border: 1px solid #10b981;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+            display: none;
+        }
+        #mcNetworkBanner.offline {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #7f1d1d;
+            color: #fecaca;
+            border-color: #ef4444;
+        }
+    </style>
+    <div id="mcNetworkBanner" role="status" aria-live="polite">Offline / Low-Network Mode: Showing cached records</div>
+    <script id="mcInstantSpeedEngine">
+      (function () {
+        const CACHE_PREFIX = 'mc_swr_v1:';
+        const MAX_AGE_MS = 1000 * 60 * 30; // 30 minutes offline retention
+
+        // 1. Offline / Online status indicator
+        function syncNetworkState() {
+          const banner = document.getElementById('mcNetworkBanner');
+          if (!banner) return;
+          if (!navigator.onLine) {
+            banner.classList.add('offline');
+          } else {
+            banner.classList.remove('offline');
+          }
+        }
+        window.addEventListener('online', syncNetworkState);
+        window.addEventListener('offline', syncNetworkState);
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', syncNetworkState);
+        } else {
+          syncNetworkState();
+        }
+
+        // 2. Register resilient Service Worker
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.register('/sw.js').catch(function () {});
+        }
+
+        // 3. Stale-While-Revalidate wrapper around window.fetch for instant 0ms GET /api/* responses
+        const nativeFetch = window.fetch.bind(window);
+        function clearSwrCache() {
+          try {
+            Object.keys(localStorage).forEach(function (k) {
+              if (k.startsWith(CACHE_PREFIX)) localStorage.removeItem(k);
+            });
+          } catch (_) {}
+        }
+
+        window.fetch = function (input, init) {
+          const urlStr = typeof input === 'string' ? input : (input && input.url) || '';
+          const method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+
+          if (!urlStr.includes('/api/')) {
+            return nativeFetch(input, init);
+          }
+
+          // Any mutation clears cached GET snapshots so next view gets fresh state
+          if (method !== 'GET') {
+            clearSwrCache();
+            return nativeFetch(input, init);
+          }
+
+          const roleScope = localStorage.getItem('mocusma_role') || 'public';
+          const cleanPath = urlStr.replace(/[?&](?:t|v|nocache)=d+/g, '');
+          const storageKey = CACHE_PREFIX + roleScope + ':' + cleanPath;
+
+          let cachedEntry = null;
+          try {
+            const raw = localStorage.getItem(storageKey);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (parsed && (Date.now() - parsed.ts) < MAX_AGE_MS) {
+                cachedEntry = parsed.data;
+              }
+            }
+          } catch (_) {}
+
+          // Background network refresh with 8-second timeout protection on slow links
+          const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timeoutId = controller ? setTimeout(function () { controller.abort(); }, 8000) : null;
+          const fetchOpts = Object.assign({}, init || {});
+          if (controller && !fetchOpts.signal) fetchOpts.signal = controller.signal;
+
+          const networkPromise = nativeFetch(input, fetchOpts)
+            .then(function (res) {
+              if (timeoutId) clearTimeout(timeoutId);
+              if (res && res.ok) {
+                res.clone().json().then(function (jsonData) {
+                  try {
+                    localStorage.setItem(storageKey, JSON.stringify({ ts: Date.now(), data: jsonData }));
+                  } catch (_) {}
+                }).catch(function () {});
+              }
+              return res;
+            })
+            .catch(function (err) {
+              if (timeoutId) clearTimeout(timeoutId);
+              if (cachedEntry !== null) {
+                return new Response(JSON.stringify(cachedEntry), {
+                  status: 200,
+                  headers: { 'Content-Type': 'application/json', 'X-Offline-Cache': '1' }
+                });
+              }
+              throw err;
+            });
+
+          // If cached data exists, return it in 0ms while networkPromise silently updates storage
+          if (cachedEntry !== null) {
+            return Promise.resolve(new Response(JSON.stringify(cachedEntry), {
+              status: 200,
+              headers: { 'Content-Type': 'application/json', 'X-SWR-Cache': '1' }
+            }));
+          }
+
+          return networkPromise;
+        };
+      })();
+    </script>
+
 </body>
 </html>
 

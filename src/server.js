@@ -661,6 +661,41 @@ app.get('/api/health', async (req, res) => {
     }
 });
 
+
+// High-Speed In-Memory Micro-Cache for GET /api/* (Auto-invalidated on any write)
+const mcApiMicroCache = new Map();
+const MC_CACHE_TTL_MS = 15000;
+
+app.use('/api', (req, res, next) => {
+    res.setHeader('Connection', 'keep-alive');
+    if (req.method !== 'GET') {
+        mcApiMicroCache.clear();
+        return next();
+    }
+    if (req.path === '/health') return next();
+
+    const authKey = (req.headers['authorization'] || 'public').slice(-24);
+    const cacheKey = authKey + ':' + req.originalUrl;
+    const hit = mcApiMicroCache.get(cacheKey);
+    if (hit && (Date.now() - hit.ts) < MC_CACHE_TTL_MS) {
+        res.setHeader('X-Cache', 'HIT');
+        return res.status(hit.status).json(hit.body);
+    }
+
+    const origJson = res.json.bind(res);
+    res.json = (payload) => {
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+            mcApiMicroCache.set(cacheKey, { ts: Date.now(), status: res.statusCode, body: payload });
+            if (mcApiMicroCache.size > 250) {
+                const firstKey = mcApiMicroCache.keys().next().value;
+                mcApiMicroCache.delete(firstKey);
+            }
+        }
+        return origJson(payload);
+    };
+    next();
+});
+
 app.use('/api', apiRoutes);
 
 app.use('/api', (req, res) => {
@@ -673,7 +708,7 @@ app.use((err, req, res, next) => {
 });
 
 app.use(express.static(path.join(__dirname, '../public'), {
-    maxAge: '0',
+    maxAge: '1h',
     etag: true
 }));
 
