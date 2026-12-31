@@ -5903,6 +5903,91 @@
       })();
     </script>
 
+
+    <script id="mcSaViewButtonDirectFix">
+      (function () {
+        document.addEventListener('click', function (e) {
+          if (e.target && (e.target.id === 'saCloseUserModalBtn' || e.target.id === 'saUserDetailModal')) {
+            const m = document.getElementById('saUserDetailModal');
+            if (m) m.style.display = 'none';
+            return;
+          }
+
+          const btn = e.target.closest('.sa-dir-inspect-btn');
+          if (!btn) return;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+
+          const uid = Number(btn.getAttribute('data-id'));
+          const modal = document.getElementById('saUserDetailModal');
+          const body = document.getElementById('saModalUserBody');
+          const titleEl = document.getElementById('saModalUserTitle');
+          if (!modal || !body) return;
+
+          const allUsers = Array.isArray(window.saFilteredUsers) ? window.saFilteredUsers : [];
+          const u = allUsers.find(function (x) { return Number(x.id) === uid; });
+
+          if (titleEl) {
+            titleEl.textContent = u ? (u.full_name + ' (' + (u.membership_number || 'USR-' + u.id) + ')') : ('User Account #' + uid);
+          }
+
+          const uStatus = u ? (u.status || 'Active') : 'Active';
+          body.innerHTML = u
+            ? '<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:8px; font-size:0.86rem; margin-bottom:14px;">' +
+                '<div><strong>Full Name:</strong> ' + (u.full_name || '?') + '</div>' +
+                '<div><strong>Username:</strong> ' + (u.username ? '@' + u.username : 'Not set') + '</div>' +
+                '<div><strong>Email:</strong> ' + (u.email || '?') + '</div>' +
+                '<div><strong>Assigned Role:</strong> <span class="feat-cat-pill">' + (u.role || 'Member') + '</span></div>' +
+                '<div><strong>Account Status:</strong> <span class="wf-status-pill">' + uStatus + '</span></div>' +
+                '<div><strong>Phone Number:</strong> ' + (u.phone_number || '?') + '</div>' +
+                '<div><strong>Reg. Number:</strong> ' + (u.registration_number || '?') + '</div>' +
+                '<div><strong>Gender:</strong> ' + (u.gender || '?') + '</div>' +
+                '<div><strong>Program:</strong> ' + (u.program || '?') + '</div>' +
+                '<div><strong>Year of Study:</strong> ' + (u.year_of_study || '?') + '</div>' +
+                '<div><strong>Registered:</strong> ' + (u.created_at ? new Date(u.created_at).toLocaleString() : '?') + '</div>' +
+                '<div><strong>Last Login:</strong> ' + (u.last_login_at ? new Date(u.last_login_at).toLocaleString() : 'Never') + '</div>' +
+              '</div>' +
+              '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; padding-top:10px; border-top:1px solid var(--border-color, #dce2e6);">' +
+                (uStatus !== 'Active'
+                  ? '<button type="button" class="btn sa-dir-status-btn" data-id="' + u.id + '" data-prev="' + uStatus + '" data-status="Active" style="padding:5px 12px; min-height:32px; font-size:0.8rem;">Approve &amp; Activate</button>'
+                  : '') +
+                (uStatus !== 'Suspended' && u.role !== 'Super Admin'
+                  ? '<button type="button" class="btn-outline sa-dir-status-btn" data-id="' + u.id + '" data-prev="' + uStatus + '" data-status="Suspended" style="padding:5px 12px; min-height:32px; font-size:0.8rem;">Suspend Account</button>'
+                  : '') +
+                (uStatus !== 'Deactivated' && u.role !== 'Super Admin'
+                  ? '<button type="button" class="btn-outline sa-dir-status-btn" data-id="' + u.id + '" data-prev="' + uStatus + '" data-status="Deactivated" style="padding:5px 12px; min-height:32px; font-size:0.8rem;">Deactivate</button>'
+                  : '') +
+                '<button type="button" class="btn-outline sa-dir-reset-btn" data-id="' + u.id + '" data-name="' + u.full_name + '" style="padding:5px 12px; min-height:32px; font-size:0.8rem;">Reset Password</button>' +
+              '</div>' +
+              '<h5 style="margin-bottom:8px;">Account Activity History</h5>' +
+              '<div id="saModalUserActivityList" style="max-height:190px; overflow-y:auto; font-size:0.83rem; color:var(--text-muted);">Loading activity records...</div>'
+            : '<p style="color:var(--text-muted);">Loading user profile...</p>';
+
+          modal.style.display = 'flex';
+
+          const token = localStorage.getItem('mocusma_token');
+          fetch('/api/admin/users/' + uid + '/activity', {
+            headers: { 'Authorization': 'Bearer ' + token }
+          })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (actData) {
+              const actBox = document.getElementById('saModalUserActivityList');
+              if (!actBox) return;
+              const logs = (actData && Array.isArray(actData.activities)) ? actData.activities : [];
+              actBox.innerHTML = logs.length
+                ? logs.map(function (a) {
+                    return '<div class="user-row"><strong>' + new Date(a.created_at).toLocaleString() + '</strong> &mdash; ' + a.action + '</div>';
+                  }).join('')
+                : 'No activity records logged for this account yet.';
+            })
+            .catch(function () {
+              const actBox = document.getElementById('saModalUserActivityList');
+              if (actBox) actBox.textContent = 'Activity log unavailable offline.';
+            });
+        }, true);
+      })();
+    </script>
+
 </body>
 </html>
 
