@@ -2851,16 +2851,14 @@ router.post('/admin/users/:id/reset-password', authenticateToken, authorizeRoles
 router.get('/admin/users/:id/activity', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
     try {
         const targetId = parseInt(req.params.id, 10);
-        const userRes = await pool.query(
-            'SELECT id, membership_number, full_name, email, username, role, status, department, phone_number, registration_number, gender, program, year_of_study, approval_reference, last_login_at, created_at FROM users WHERE id = $1',
-            [targetId]
-        );
+        const userRes = await pool.query('SELECT * FROM users WHERE id = $1', [targetId]);
         if (userRes.rows.length === 0) return res.status(404).json({ error: 'User account not found.' });
         const u = userRes.rows[0];
+        delete u.password_hash;
 
         const logsRes = await pool.query(
             'SELECT id, actor_name, action, created_at FROM audit_logs WHERE user_id = $1 OR action ILIKE $2 OR action ILIKE $3 ORDER BY created_at DESC LIMIT 30',
-            [targetId, '%' + u.email + '%', '%' + u.full_name + '%']
+            [targetId, '%' + (u.email || '') + '%', '%' + (u.full_name || '') + '%']
         );
 
         res.json({ user: u, activities: logsRes.rows });
