@@ -6496,6 +6496,101 @@
       })();
     </script>
 
+
+    <script id="mcPermittedModalPhotoBridge">
+      (function () {
+        const PRESETS = [
+          { name: 'MoCUSMA Crest', url: '/images/mocusma-logo.png' },
+          { name: 'Emerald Avatar', url: 'https://dicebear.com' },
+          { name: 'Scholar Avatar', url: 'https://dicebear.com' }
+        ];
+
+        function compressImageToDataUrl(file) {
+          return new Promise(function (resolve, reject) {
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+              const img = new Image();
+              img.onload = function () {
+                const maxDim = 320;
+                const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.round(img.width * scale);
+                canvas.height = Math.round(img.height * scale);
+                canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                resolve(canvas.toDataURL('image/jpeg', 0.82));
+              };
+              img.onerror = reject;
+              img.src = ev.target.result;
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+        }
+
+        function enhancePermittedProfileModal() {
+          document.querySelectorAll('.modal-box, form').forEach(function (box) {
+            if (!box.textContent || !box.textContent.includes('Update Permitted Profile Information')) return;
+            const urlInput = Array.from(box.querySelectorAll('input')).find(function (inp) {
+              const lbl = inp.previousElementSibling ? inp.previousElementSibling.textContent : '';
+              return /profile picture url/i.test(lbl) || /avatar/i.test(inp.id || '');
+            });
+            if (!urlInput || urlInput.dataset.mcPhotoUpgraded === '1') return;
+            urlInput.dataset.mcPhotoUpgraded = '1';
+
+            const group = urlInput.closest('.form-group') || urlInput.parentElement;
+            const ui = document.createElement('div');
+            ui.style.cssText = 'margin-top:8px; display:flex; flex-direction:column; gap:8px;';
+            ui.innerHTML =
+              '<div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">' +
+                '<img id="mcPermittedPhotoPreview" src="' + (urlInput.value || '/images/mocusma-logo.png') + '" alt="Profile Preview" style="width:48px; height:48px; border-radius:50%; object-fit:cover; border:2px solid #10b981;">' +
+                '<input type="file" id="mcPermittedPhotoFile" accept="image/*" style="flex:1; min-width:170px;">' +
+              '</div>' +
+              '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+                PRESETS.map(function (p) {
+                  return '<button type="button" class="btn-outline mc-perm-preset-btn" data-url="' + p.url + '" style="padding:3px 9px; min-height:28px; font-size:0.74rem;">' + p.name + '</button>';
+                }).join('') +
+              '</div>';
+
+            group.appendChild(ui);
+
+            const fileInp = ui.querySelector('#mcPermittedPhotoFile');
+            const preview = ui.querySelector('#mcPermittedPhotoPreview');
+
+            fileInp.addEventListener('change', async function () {
+              const f = fileInp.files && fileInp.files[0];
+              if (!f) return;
+              const compressed = await compressImageToDataUrl(f);
+              urlInput.value = compressed;
+              preview.src = compressed;
+            });
+
+            urlInput.addEventListener('input', function () {
+              if (urlInput.value.trim()) preview.src = urlInput.value.trim();
+            });
+
+            ui.addEventListener('click', function (e) {
+              const btn = e.target.closest('.mc-perm-preset-btn');
+              if (!btn) return;
+              const u = btn.getAttribute('data-url');
+              urlInput.value = u;
+              preview.src = u;
+            });
+          });
+        }
+
+        const observer = new MutationObserver(enhancePermittedProfileModal);
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', function () {
+            enhancePermittedProfileModal();
+            observer.observe(document.body, { childList: true, subtree: true });
+          });
+        } else {
+          enhancePermittedProfileModal();
+          observer.observe(document.body, { childList: true, subtree: true });
+        }
+      })();
+    </script>
+
 </body>
 </html>
 

@@ -6,6 +6,15 @@ const { authenticateToken, authorizeRoles } = require('../middleware/auth');
 
 const router = express.Router();
 
+function parseStudyYear(val) {
+    if (val === undefined || val === null) return null;
+    const digits = String(val).replace(/[^0-9]/g, '');
+    if (!digits) return null;
+    const num = parseInt(digits, 10);
+    return Number.isNaN(num) ? null : num;
+}
+
+
 // Real-Time Cross-Device User Statistics Broadcaster (SSE)
 const liveStatsClients = new Set();
 
@@ -217,7 +226,8 @@ router.post(['/register', '/auth/register'], async (req, res) => {
         const minLenRes = await pool.query("SELECT setting_value FROM system_settings WHERE setting_key = 'min_password_length'");
         const minLen = minLenRes.rows.length > 0 ? parseInt(minLenRes.rows[0].setting_value, 10) : 6;
 
-        const { first_name, middle_name, last_name, full_name, email, gender, phone_number, registration_number, program, year_of_study, password } = req.body;
+        const { first_name, middle_name, last_name, full_name, email, gender, phone_number, registration_number, program, year_of_study: raw_year_of_study, password  } = req.body;
+        const year_of_study = parseStudyYear(raw_year_of_study);
         const resolvedFullName = (full_name || [first_name, middle_name, last_name].filter(Boolean).join(' ')).trim();
         if (!resolvedFullName || !email || !password) {
             return res.status(400).json({ error: 'Full name, email, and password are required.' });
@@ -2266,13 +2276,14 @@ router.get('/member/dashboard', authenticateToken, async (req, res) => {
 
 router.put('/member/profile', authenticateToken, async (req, res) => {
     try {
-        const { full_name, phone_number, programme, year_of_study, registration_number, avatar_url } = req.body;
+        const { full_name, phone_number, programme, year_of_study: raw_year_of_study, registration_number, avatar_url  } = req.body;
+        const year_of_study = parseStudyYear(raw_year_of_study);
         const result = await pool.query(
             `UPDATE users
              SET full_name = COALESCE(NULLIF($1, ''), full_name),
                  phone_number = $2,
                  programme = COALESCE(NULLIF($3, ''), programme),
-                 year_of_study = COALESCE(NULLIF($4::text, '')::integer, year_of_study),
+                 year_of_study = COALESCE($4::integer, year_of_study),
                  registration_number = $5,
                  avatar_url = $6
              WHERE id = $7
@@ -3705,7 +3716,8 @@ router.put('/admin/troubleshooting/tickets/:id', authenticateToken, authorizeRol
 
 router.put('/member/profile-update', authenticateToken, async (req, res) => {
     try {
-        const { phone_number, program, year_of_study, gender, registration_number, avatar_url } = req.body;
+        const { phone_number, program, year_of_study: raw_year_of_study, gender, registration_number, avatar_url  } = req.body;
+        const year_of_study = parseStudyYear(raw_year_of_study);
         const parsedYear = (year_of_study !== undefined && year_of_study !== null && String(year_of_study).trim() !== '')
             ? parseInt(String(year_of_study).replace(/[^0-9]/g, ''), 10)
             : null;
