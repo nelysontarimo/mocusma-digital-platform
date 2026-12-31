@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const RESOLVED_JWT_SECRET = RESOLVED_JWT_SECRET || crypto.createHash('sha256').update(String(process.env.DATABASE_URL || 'mocusma-mocu-2026-stable-secret')).digest('hex');
+const RESOLVED_JWT_SECRET = process.env.JWT_SECRET || crypto.createHash('sha256').update(String(process.env.DATABASE_URL || 'mocusma-mocu-2026-stable-secret')).digest('hex');
 ﻿const express = require('express');
 const argon2 = require('argon2');
 const jwt = require('jsonwebtoken');
