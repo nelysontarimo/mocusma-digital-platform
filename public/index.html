@@ -4888,6 +4888,8 @@
             });
             if (!res.ok) return;
             saData = await res.json();
+            window.__saCachedCommandData = saData;
+            try { localStorage.setItem('mc_sa_command_cache_v1', JSON.stringify(saData)); } catch (_) {}
 
             const s = saData.summary;
             document.getElementById('saCardTotalUsers').textContent = s.total_users;
@@ -4929,7 +4931,6 @@
           }
         }
 
-        window.openSuperAdminTab = openSuperAdminTab;
         async function openSuperAdminTab(tab) {
           document.querySelectorAll('#dynamicSidebarNav .sidebar-link').forEach(function (el) {
             el.classList.toggle('active', el.getAttribute('data-sa-tab') === tab);
@@ -4953,10 +4954,19 @@
             });
           }
 
+          if (!saData) {
+            try {
+              const saved = localStorage.getItem('mc_sa_command_cache_v1');
+              if (saved) saData = JSON.parse(saved);
+            } catch (_) {}
+          }
           if (!saData && tab !== 'dashboard') {
             await loadSuperAdminCommandCenter();
           }
-          if (tab === 'dashboard' || !saData) {
+          if (!saData && tab !== 'dashboard') {
+            saData = { users: [], backups: [], permissions: [], recent_activities: [], settings: {}, updates: [], tickets: [], handovers: [], security_overview: { active_alerts: [] }, platform_health: {} };
+          }
+          if (tab === 'dashboard') {
             if (dashView) dashView.style.display = 'flex';
             if (subView) subView.style.display = 'none';
             history.replaceState(null, '', window.location.pathname);
@@ -6892,6 +6902,15 @@
 
           if (typeof window.openSuperAdminTab === 'function') {
             await window.openSuperAdminTab(tabName);
+          }
+          const checkBody = document.getElementById('saSubModuleBody');
+          if (checkBody && (!checkBody.innerHTML.trim() || checkBody.innerHTML.includes('Loading module workspace'))) {
+            if (typeof window.refreshSaLiveData === 'function') {
+              await window.refreshSaLiveData();
+              if (typeof window.openSuperAdminTab === 'function') {
+                await window.openSuperAdminTab(tabName);
+              }
+            }
           } else if (subBody) {
             // Direct fallback loader if openSuperAdminTab was not yet initialized
             const labels = {
