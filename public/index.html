@@ -7186,6 +7186,78 @@
       })();
     </script>
 
+
+    <style id="mcExclusiveSidebarFocusCss">
+        /* Make the selected sidebar module card dominant and cleanly isolated on screen */
+        #saSubModuleView.mc-dominant-card {
+            width: 100% !important;
+            min-height: calc(100vh - 140px) !important;
+            margin: 0 !important;
+            padding: 24px !important;
+            box-sizing: border-box !important;
+        }
+    </style>
+    <script id="mcExclusiveSidebarFocusController">
+      (function () {
+        function activateDominantModuleMode(tabName) {
+          const header = document.querySelector('#saCommandCenterRoot .sec-welcome-header');
+          const kpiStrip = document.getElementById('saUnifiedKpiStrip');
+          const dashView = document.getElementById('saTabDashboardView');
+          const subView = document.getElementById('saSubModuleView');
+          const roleMatrixSec = document.getElementById('roleMatrixSection');
+
+          // Hide every sibling card/widget outside #saCommandCenterRoot
+          if (roleMatrixSec) {
+            Array.from(roleMatrixSec.children).forEach(function (child) {
+              if (child.id !== 'saCommandCenterRoot') {
+                child.style.display = 'none';
+              }
+            });
+          }
+
+          if (!tabName || tabName === 'dashboard') {
+            if (header) header.style.display = 'flex';
+            if (kpiStrip) kpiStrip.style.display = 'grid';
+            if (dashView) dashView.style.display = 'flex';
+            if (subView) {
+              subView.style.display = 'none';
+              subView.classList.remove('mc-dominant-card');
+            }
+            return;
+          }
+
+          // Hide unrelated overview header, KPIs, telemetry & tables; make selected card dominant
+          if (header) header.style.display = 'none';
+          if (kpiStrip) kpiStrip.style.display = 'none';
+          if (dashView) dashView.style.display = 'none';
+          if (subView) {
+            subView.style.display = 'block';
+            subView.classList.add('mc-dominant-card');
+            subView.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }
+
+        // Hook into navigateToSaModule and all sidebar/module triggers
+        const origNav = window.navigateToSaModule;
+        window.navigateToSaModule = async function (tabName) {
+          activateDominantModuleMode(tabName);
+          if (typeof origNav === 'function') {
+            await origNav(tabName);
+          }
+          activateDominantModuleMode(tabName);
+        };
+
+        document.addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-sa-tab]');
+          if (!btn) return;
+          const targetTab = btn.getAttribute('data-sa-tab');
+          if (targetTab) {
+            activateDominantModuleMode(targetTab);
+          }
+        }, true);
+      })();
+    </script>
+
 </body>
 </html>
 
