@@ -4517,20 +4517,53 @@
           if (tab === 'dashboard' || !saData) {
             if (dashView) dashView.style.display = 'flex';
             if (subView) subView.style.display = 'none';
+            history.replaceState(null, '', window.location.pathname);
             return;
           }
 
           if (dashView) dashView.style.display = 'none';
           if (subView) subView.style.display = 'block';
+          history.replaceState(null, '', '#page=' + tab);
 
           if (tab === 'users') {
-            subTitle.textContent = 'User Management ? Constitutional User Directory';
-            subDesc.textContent = 'Technical account directory & lifecycle operations. Note: Membership approvals must follow authorized MoCUSMA Secretariat/Leadership procedures.';
+            subTitle.textContent = 'User Management';
+            subDesc.textContent = 'Centralised user account directory, verification review, and technical lifecycle administration.';
+
+            const totalCnt = saData.users.length;
+            const activeCnt = saData.users.filter(function (u) { return (u.status || 'Active') === 'Active'; }).length;
+            const pendingCnt = saData.users.filter(function (u) { return u.status === 'Pending' || u.status === 'Unverified'; }).length;
+            const suspendedCnt = saData.users.filter(function (u) { return u.status === 'Suspended' || u.status === 'Deactivated'; }).length;
+
             subBody.innerHTML =
-              '<div style="background:rgba(16,185,129,0.08); border-left:4px solid #10b981; padding:10px 14px; border-radius:8px; margin-bottom:14px; font-size:0.84rem;">' +
-                '<strong>Constitutional Governance Rule:</strong> Super Admin manages accounts technically but does not independently approve membership applications on political or organizational grounds. Activation of Pending accounts requires an authorized MoCUSMA procedure reference.' +
+              '<!-- Top Action Area -->' +
+              '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:14px;">' +
+                '<input type="text" id="saUserDirSearch" placeholder="Search users by name, username, email, or ID..." style="flex:1; min-width:210px;">' +
+                '<select id="saUserDirRoleFilter" style="min-width:165px;">' +
+                  '<option value="ALL">All Roles</option>' +
+                  '<option value="System Owner">System Owner</option>' +
+                  '<option value="Super Admin">Super Admin</option>' +
+                  '<option value="President">President</option>' +
+                  '<option value="Vice President">Vice President</option>' +
+                  '<option value="General Secretary">General Secretary</option>' +
+                  '<option value="Treasurer">Treasurer</option>' +
+                  '<option value="Minister">Minister</option>' +
+                  '<option value="Welfare">Welfare</option>' +
+                  '<option value="Audit Committee">Audit Committee</option>' +
+                  '<option value="Member">Member</option>' +
+                '</select>' +
+                '<select id="saUserDirStatusFilter" style="min-width:165px;">' +
+                  '<option value="ALL">All Account Statuses</option>' +
+                  '<option value="Active">Active</option>' +
+                  '<option value="Pending">Pending</option>' +
+                  '<option value="Suspended">Suspended</option>' +
+                  '<option value="Deactivated">Deactivated</option>' +
+                '</select>' +
+                '<button type="button" id="saToggleAddUserDrawerBtn" class="btn">+ Add User</button>' +
+                '<button type="button" id="saExportUsersCsvBtn" class="btn-outline">Export Permitted CSV</button>' +
               '</div>' +
-              '<form id="saCreateUserForm" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px; margin-bottom:14px;">' +
+
+              '<!-- Collapsible Add User Form (Authorised Creation) -->' +
+              '<form id="saCreateUserForm" style="display:none; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:8px; margin-bottom:14px; padding:12px; border:1px solid var(--border-color, #dce2e6); border-radius:10px;">' +
                 '<input type="text" id="saNewUserName" placeholder="Full Name *" required>' +
                 '<input type="email" id="saNewUserEmail" placeholder="Email Address *" required>' +
                 '<input type="text" id="saNewUserUsername" placeholder="Username (optional)">' +
@@ -4540,48 +4573,39 @@
                   '<option value="Welfare">Welfare</option><option value="Audit Committee">Audit Committee</option>' +
                 '</select>' +
                 '<input type="password" id="saNewUserPass" placeholder="Initial Password *" required>' +
-                '<button type="submit" class="btn">+ Create Authorised Account</button>' +
+                '<button type="submit" class="btn">Save New Account</button>' +
               '</form>' +
-              '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">' +
-                '<input type="text" id="saUserDirSearch" placeholder="Search User ID, Full Name, Username, Email, or Role..." style="flex:1; min-width:230px;">' +
-                '<select id="saUserDirStatusFilter" style="min-width:160px;">' +
-                  '<option value="ALL">All Statuses</option>' +
-                  '<option value="Active">Active</option>' +
-                  '<option value="Pending">Pending</option>' +
-                  '<option value="Suspended">Suspended</option>' +
-                  '<option value="Deactivated">Deactivated</option>' +
-                '</select>' +
-                '<select id="saUserDirTypeFilter" style="min-width:170px;">' +
-                  '<option value="ALL">All User Types</option>' +
-                  '<option value="Administrator">Administrator</option>' +
-                  '<option value="Leadership">Leadership</option>' +
-                  '<option value="Member">Member</option>' +
-                '</select>' +
+
+              '<!-- 4 Summary Cards -->' +
+              '<div class="sec-six-cards-grid" style="margin-bottom:16px;">' +
+                '<div class="kpi-card"><div class="kpi-label">Total Users</div><div class="kpi-value">' + totalCnt + '</div><div class="kpi-sub">All Registered Accounts</div></div>' +
+                '<div class="kpi-card" style="border-top-color:#10b981;"><div class="kpi-label">Active Users</div><div class="kpi-value">' + activeCnt + '</div><div class="kpi-sub">Verified &amp; Operational</div></div>' +
+                '<div class="kpi-card" style="border-top-color:#eab308;"><div class="kpi-label">Pending Users</div><div class="kpi-value">' + pendingCnt + '</div><div class="kpi-sub">Awaiting Review</div></div>' +
+                '<div class="kpi-card" style="border-top-color:#ef4444;"><div class="kpi-label">Suspended Users</div><div class="kpi-value">' + suspendedCnt + '</div><div class="kpi-sub">Restricted / Deactivated</div></div>' +
               '</div>' +
-              '<div id="saUserDirectoryTableContainer" style="overflow-x:auto;"></div>' +
-              '<div id="saUserInspectorPanel" style="display:none; margin-top:16px; padding:16px; border:1px solid var(--border-color, #dce2e6); border-radius:12px;"></div>';
+
+              '<!-- Main Table + Detailed Profile Side Panel -->' +
+              '<div style="display:grid; grid-template-columns:1fr; gap:16px;" id="saUserMgmtSplitLayout">' +
+                '<div id="saUserDirectoryTableContainer" style="overflow-x:auto;"></div>' +
+                '<div id="saUserInspectorPanel" style="display:none; padding:16px; border:1px solid var(--border-color, #dce2e6); border-left:4px solid #10b981; border-radius:12px;"></div>' +
+              '</div>';
 
             window.renderSaUserDirectory = function () {
               const box = document.getElementById('saUserDirectoryTableContainer');
               if (!box) return;
               const q = (document.getElementById('saUserDirSearch')?.value || '').trim().toLowerCase();
+              const roleFilter = document.getElementById('saUserDirRoleFilter')?.value || 'ALL';
               const stFilter = document.getElementById('saUserDirStatusFilter')?.value || 'ALL';
-              const tpFilter = document.getElementById('saUserDirTypeFilter')?.value || 'ALL';
-
-              const getUserType = function (role) {
-                if (role === 'Super Admin') return 'Administrator';
-                if (role && role !== 'Member') return 'Leadership';
-                return 'Member';
-              };
 
               const rows = saData.users.filter(function (u) {
-                const uType = getUserType(u.role);
                 const uStatus = u.status || 'Active';
+                const matchRole = roleFilter === 'ALL' || u.role === roleFilter;
                 const matchSt = stFilter === 'ALL' || uStatus === stFilter;
-                const matchTp = tpFilter === 'ALL' || uType === tpFilter;
-                const hay = [u.membership_number, u.id, u.full_name, u.username, u.email, uType, u.role, uStatus].join(' ').toLowerCase();
-                return matchSt && matchTp && (!q || hay.includes(q));
+                const hay = [u.membership_number, u.id, u.full_name, u.username, u.email, u.role, uStatus].join(' ').toLowerCase();
+                return matchRole && matchSt && (!q || hay.includes(q));
               });
+
+              window.saFilteredUsers = rows;
 
               if (!rows.length) {
                 box.innerHTML = '<p style="color:var(--text-muted); padding:10px 0;">No user accounts match the current search or filter.</p>';
@@ -4591,45 +4615,27 @@
               box.innerHTML =
                 '<table class="wf-mgmt-table">' +
                   '<thead><tr>' +
-                    '<th>User ID</th>' +
-                    '<th>Full Name</th>' +
+                    '<th>User</th>' +
                     '<th>Username</th>' +
-                    '<th>Email</th>' +
-                    '<th>User Type</th>' +
-                    '<th>Assigned Role</th>' +
-                    '<th>Account Status</th>' +
-                    '<th>Registration Date</th>' +
-                    '<th>Last Login</th>' +
+                    '<th>Role</th>' +
+                    '<th>Status</th>' +
+                    '<th>Registered</th>' +
                     '<th>Actions</th>' +
                   '</tr></thead>' +
                   '<tbody>' +
                   rows.map(function (u) {
-                    const uType = getUserType(u.role);
                     const uStatus = u.status || 'Active';
-                    const regDate = u.created_at ? new Date(u.created_at).toLocaleDateString() : '-';
-                    const lastLogin = u.last_login_at ? new Date(u.last_login_at).toLocaleString() : 'Never';
+                    const regDate = u.created_at ? new Date(u.created_at).toLocaleDateString() : '?';
+                    const isPending = uStatus === 'Pending' || uStatus === 'Unverified';
+                    const actionLabel = isPending ? 'Review' : 'View';
                     return '<tr>' +
-                      '<td><strong>' + (u.membership_number || 'USR-' + u.id) + '</strong></td>' +
-                      '<td><strong>' + u.full_name + '</strong></td>' +
+                      '<td><strong>' + u.full_name + '</strong><br><small style="color:var(--text-muted);">' + u.email + ' &bull; ' + (u.membership_number || 'USR-' + u.id) + '</small></td>' +
                       '<td>' + (u.username ? '@' + u.username : '<span style="color:var(--text-muted);">?</span>') + '</td>' +
-                      '<td>' + u.email + '</td>' +
-                      '<td>' + uType + '</td>' +
                       '<td><span class="feat-cat-pill">' + u.role + '</span></td>' +
                       '<td><span class="wf-status-pill">' + uStatus + '</span></td>' +
                       '<td>' + regDate + '</td>' +
-                      '<td>' + lastLogin + '</td>' +
-                      '<td style="display:flex; gap:4px; flex-wrap:wrap; min-width:210px;">' +
-                        '<button type="button" class="btn-outline sa-dir-inspect-btn" data-id="' + u.id + '" style="padding:4px 8px; min-height:30px; font-size:0.75rem;">Details &amp; Activity</button>' +
-                        (uStatus !== 'Active'
-                          ? '<button type="button" class="btn sa-dir-status-btn" data-id="' + u.id + '" data-prev="' + uStatus + '" data-status="Active" style="padding:4px 8px; min-height:30px; font-size:0.75rem;">Activate</button>'
-                          : '') +
-                        (uStatus !== 'Suspended' && u.role !== 'Super Admin'
-                          ? '<button type="button" class="btn-outline sa-dir-status-btn" data-id="' + u.id + '" data-prev="' + uStatus + '" data-status="Suspended" style="padding:4px 8px; min-height:30px; font-size:0.75rem;">Suspend</button>'
-                          : '') +
-                        (uStatus !== 'Deactivated' && u.role !== 'Super Admin'
-                          ? '<button type="button" class="btn-outline sa-dir-status-btn" data-id="' + u.id + '" data-prev="' + uStatus + '" data-status="Deactivated" style="padding:4px 8px; min-height:30px; font-size:0.75rem;">Deactivate</button>'
-                          : '') +
-                        '<button type="button" class="btn-outline sa-dir-reset-btn" data-id="' + u.id + '" data-name="' + u.full_name + '" style="padding:4px 8px; min-height:30px; font-size:0.75rem;">Reset Password</button>' +
+                      '<td>' +
+                        '<button type="button" class="' + (isPending ? 'btn' : 'btn-outline') + ' sa-dir-inspect-btn" data-id="' + u.id + '" style="padding:5px 12px; min-height:32px; font-size:0.8rem;">' + actionLabel + '</button>' +
                       '</td>' +
                     '</tr>';
                   }).join('') +
@@ -5629,6 +5635,84 @@
 
           return networkPromise;
         };
+      })();
+    </script>
+
+
+    <script id="mcThreeLevelRbacPageGuard">
+      (function () {
+        // Level 2: Page / URL Route Control ? prevents accessing restricted pages by typing URL hash
+        const SUPER_ADMIN_ONLY_PAGES = new Set([
+          'users', 'roles', 'permissions', 'leadership', 'security',
+          'audit-logs', 'backups', 'monitoring', 'maintenance', 'troubleshooting', 'configuration'
+        ]);
+
+        function enforceLevel2PageAccess() {
+          const token = localStorage.getItem('mocusma_token');
+          const role = localStorage.getItem('mocusma_role') || 'Member';
+          const hash = (window.location.hash || '').replace(/^#/, '');
+
+          if (!token && hash.startsWith('page=')) {
+            history.replaceState(null, '', window.location.pathname);
+            return;
+          }
+
+          if (token && hash.startsWith('page=')) {
+            const requestedPage = hash.slice(5).trim().toLowerCase();
+            if (SUPER_ADMIN_ONLY_PAGES.has(requestedPage) && role !== 'Super Admin') {
+              // Block unauthorized URL navigation and redirect to user's permitted workspace
+              history.replaceState(null, '', window.location.pathname);
+              alert('Access Denied (RBAC Level 2 Page Protection): Your role (' + role + ') is not authorised to access "' + requestedPage + '".');
+            }
+          }
+        }
+
+        window.addEventListener('hashchange', enforceLevel2PageAccess);
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', enforceLevel2PageAccess);
+        } else {
+          enforceLevel2PageAccess();
+        }
+
+        // Wire User Management Top Action Area controls (Role Filter, Add User Toggle, Export CSV)
+        document.addEventListener('change', function (e) {
+          if (e.target && e.target.id === 'saUserDirRoleFilter' && window.renderSaUserDirectory) {
+            window.renderSaUserDirectory();
+          }
+        });
+
+        document.addEventListener('click', function (e) {
+          if (e.target && e.target.id === 'saToggleAddUserDrawerBtn') {
+            const form = document.getElementById('saCreateUserForm');
+            if (form) form.style.display = form.style.display === 'none' ? 'grid' : 'none';
+            return;
+          }
+
+          if (e.target && e.target.id === 'saExportUsersCsvBtn') {
+            const list = Array.isArray(window.saFilteredUsers) ? window.saFilteredUsers : [];
+            const headers = ['User ID', 'Full Name', 'Username', 'Email', 'Role', 'Status', 'Registered'];
+            const lines = [headers.join(',')].concat(
+              list.map(function (u) {
+                return [
+                  u.membership_number || ('USR-' + u.id),
+                  u.full_name || '',
+                  u.username || '',
+                  u.email || '',
+                  u.role || 'Member',
+                  u.status || 'Active',
+                  u.created_at ? new Date(u.created_at).toISOString().slice(0, 10) : ''
+                ].map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(',');
+              })
+            );
+            const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'mocusma-permitted-users-' + new Date().toISOString().slice(0, 10) + '.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+          }
+        });
       })();
     </script>
 
