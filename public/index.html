@@ -249,102 +249,6 @@
         }
     </style>
 
-
-    <style id="mcLightContrastAndAccordionCss">
-        /* High-contrast readable headings and kickers in Light Mode (preserving dark green & emerald design) */
-        html[data-theme="light"] #dashboardSection h1,
-        html[data-theme="light"] #dashboardSection h2,
-        html[data-theme="light"] #dashboardSection h3,
-        html[data-theme="light"] #dashboardSection h4,
-        html[data-theme="light"] #dashboardSection h5,
-        body.light-mode #dashboardSection h1,
-        body.light-mode #dashboardSection h2,
-        body.light-mode #dashboardSection h3,
-        body.light-mode #dashboardSection h4,
-        body.light-mode #dashboardSection h5,
-        html[data-theme="light"] #saCommandCenterRoot .kpi-value,
-        body.light-mode #saCommandCenterRoot .kpi-value {
-            color: #0b2e23 !important;
-        }
-        html[data-theme="light"] #saCommandCenterRoot .sec-welcome-header h2,
-        body.light-mode #saCommandCenterRoot .sec-welcome-header h2 {
-            color: #ffffff !important;
-        }
-        html[data-theme="light"] #saCommandCenterRoot .sec-welcome-header p,
-        body.light-mode #saCommandCenterRoot .sec-welcome-header p {
-            color: #d1fae5 !important;
-        }
-        html[data-theme="light"] #dashboardSection .clean-kicker,
-        body.light-mode #dashboardSection .clean-kicker {
-            color: #047857 !important;
-            font-weight: 800 !important;
-        }
-        html[data-theme="light"] #dashboardSection .kpi-label,
-        body.light-mode #dashboardSection .kpi-label {
-            color: #1e293b !important;
-            font-weight: 700 !important;
-        }
-        html[data-theme="light"] #dashboardSection .kpi-sub,
-        html[data-theme="light"] #dashboardSection p,
-        html[data-theme="light"] #dashboardSection td,
-        html[data-theme="light"] #dashboardSection th,
-        body.light-mode #dashboardSection .kpi-sub,
-        body.light-mode #dashboardSection p,
-        body.light-mode #dashboardSection td,
-        body.light-mode #dashboardSection th {
-            color: #1e293b !important;
-        }
-        html[data-theme="light"] #dashboardSection th,
-        body.light-mode #dashboardSection th {
-            color: #0b2e23 !important;
-            font-weight: 700 !important;
-        }
-
-        /* Collapsible Expand / Minimize Sidebar Group Drawers */
-        .sa-nav-group {
-            margin-bottom: 6px;
-        }
-        .sa-nav-group-toggle {
-            width: 100%;
-            display: flex !important;
-            align-items: center !important;
-            justify-content: space-between !important;
-            background: rgba(255, 255, 255, 0.06) !important;
-            color: #a7f3d0 !important;
-            border: 1px solid rgba(52, 211, 153, 0.22) !important;
-            border-radius: 8px !important;
-            padding: 8px 10px !important;
-            font-size: 0.72rem !important;
-            font-weight: 800 !important;
-            letter-spacing: 0.05em !important;
-            text-transform: uppercase !important;
-            cursor: pointer !important;
-            margin-top: 6px !important;
-            min-height: 34px !important;
-        }
-        .sa-nav-group-toggle:hover {
-            background: rgba(16, 185, 129, 0.2) !important;
-            color: #ffffff !important;
-        }
-        .sa-nav-group-chevron {
-            font-size: 0.85rem;
-            transition: transform 0.18s ease;
-        }
-        .sa-nav-group.collapsed .sa-nav-group-chevron {
-            transform: rotate(-90deg);
-        }
-        .sa-nav-group-items {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-            padding-top: 5px;
-            padding-left: 6px;
-        }
-        .sa-nav-group.collapsed .sa-nav-group-items {
-            display: none !important;
-        }
-    </style>
-
 </head>
 <body class="is-public-mode">
 
@@ -1819,7 +1723,7 @@
                 </div>
 
                 <!-- 8 Live Database-Driven Summary Cards -->
-                <div id="saKpiSummaryRow" class="sec-six-cards-grid" style="margin-bottom: 18px;">
+                <div class="sec-six-cards-grid" style="margin-bottom: 18px;">
                     <div class="kpi-card sa-nav-trigger" data-sa-tab="users" style="cursor:pointer;">
                         <div class="kpi-label">Total Registered Users</div>
                         <div class="kpi-value" id="saCardTotalUsers">0</div>
@@ -4410,8 +4314,11 @@
 
           const groups = [
             {
-              id: 'grp-platform',
-              label: '1. Platform Administration',
+              label: 'OVERVIEW',
+              items: [['dashboard', 'Dashboard']]
+            },
+            {
+              label: '1. PLATFORM ADMINISTRATION',
               items: [
                 ['users', 'User Accounts'],
                 ['roles', 'System Roles'],
@@ -4420,16 +4327,14 @@
               ]
             },
             {
-              id: 'grp-security',
-              label: '2. Security Administration',
+              label: '2. SECURITY ADMINISTRATION',
               items: [
                 ['security', 'Account Protection & Incidents'],
                 ['notifications', 'Security Alerts']
               ]
             },
             {
-              id: 'grp-system',
-              label: '3. System Administration',
+              label: '3. SYSTEM ADMINISTRATION',
               items: [
                 ['configuration', 'System Configuration'],
                 ['maintenance', 'Updates & Patches'],
@@ -4437,16 +4342,14 @@
               ]
             },
             {
-              id: 'grp-data',
-              label: '4. Data Protection & Recovery',
+              label: '4. DATA PROTECTION & RECOVERY',
               items: [
                 ['backups', 'Backups & Recovery'],
                 ['audit-logs', 'Protected Audit Logs']
               ]
             },
             {
-              id: 'grp-monitoring',
-              label: '5. System Monitoring',
+              label: '5. SYSTEM MONITORING',
               items: [
                 ['monitoring', 'Health & Performance']
               ]
@@ -4454,25 +4357,14 @@
           ];
 
           nav.innerHTML =
-            '<div style="display:flex; gap:6px; margin-bottom:8px;">' +
-              '<button type="button" id="saExpandAllGroupsBtn" class="btn-outline" style="flex:1; padding:4px 6px; min-height:28px; font-size:0.72rem; color:#d1fae5; border-color:rgba(52,211,153,0.35);">+ Expand All</button>' +
-              '<button type="button" id="saMinimizeAllGroupsBtn" class="btn-outline" style="flex:1; padding:4px 6px; min-height:28px; font-size:0.72rem; color:#d1fae5; border-color:rgba(52,211,153,0.35);">&minus; Minimize</button>' +
-            '</div>' +
-            '<button type="button" class="sidebar-link active sa-nav-trigger" data-sa-tab="dashboard" style="font-weight:700;">Dashboard (System Overview)</button>' +
-            groups.map(function (grp) {
-              return '<div class="sa-nav-group collapsed" data-sa-group="' + grp.id + '">' +
-                '<button type="button" class="sa-nav-group-toggle" data-toggle-group="' + grp.id + '">' +
-                  '<span>' + grp.label + '</span>' +
-                  '<span class="sa-nav-group-chevron">&#9662;</span>' +
-                '</button>' +
-                '<div class="sa-nav-group-items">' +
-                  grp.items.map(function (pair) {
-                    return '<button type="button" class="sidebar-link sa-nav-trigger" data-sa-tab="' + pair[0] + '">' + pair[1] + '</button>';
-                  }).join('') +
-                '</div>' +
-              '</div>';
+            groups.map(function (grp, gIdx) {
+              return '<div class="sidebar-group-label">' + grp.label + '</div>' +
+                grp.items.map(function (pair, iIdx) {
+                  const isFirst = gIdx === 0 && iIdx === 0;
+                  return '<button type="button" class="sidebar-link' + (isFirst ? ' active' : '') + ' sa-nav-trigger" data-sa-tab="' + pair[0] + '">' + pair[1] + '</button>';
+                }).join('');
             }).join('') +
-            '<div class="sidebar-group-label" style="margin-top:10px;">ADMINISTRATOR</div>' +
+            '<div class="sidebar-group-label">ADMINISTRATOR</div>' +
             '<button type="button" class="sidebar-link" data-open-account-settings="1">Account Settings</button>' +
             '<button type="button" class="sidebar-link" id="saSideLogoutBtn">Logout</button>';
         }
@@ -4596,27 +4488,9 @@
 
         function openSuperAdminTab(tab) {
           document.querySelectorAll('#dynamicSidebarNav .sidebar-link').forEach(function (el) {
-            const isMatch = el.getAttribute('data-sa-tab') === tab;
-            el.classList.toggle('active', isMatch);
-            if (isMatch) {
-              const parentGroup = el.closest('.sa-nav-group');
-              if (parentGroup) parentGroup.classList.remove('collapsed');
-            }
+            el.classList.toggle('active', el.getAttribute('data-sa-tab') === tab);
           });
 
-          // Hide legacy duplicate widgets inside #roleMatrixSection so sidebar navigation controls 100% of the view
-          const legacyUpgrade = document.getElementById('mcSuperAdminUpgradeContainer');
-          if (legacyUpgrade) legacyUpgrade.style.display = 'none';
-          const roleMatrixSec = document.getElementById('roleMatrixSection');
-          if (roleMatrixSec) {
-            Array.from(roleMatrixSec.children).forEach(function (child) {
-              if (child.id !== 'saCommandCenterRoot') {
-                child.style.display = 'none';
-              }
-            });
-          }
-
-          const kpiRow = document.getElementById('saKpiSummaryRow');
           const dashView = document.getElementById('saTabDashboardView');
           const subView = document.getElementById('saSubModuleView');
           const subTitle = document.getElementById('saSubTitle');
@@ -4626,16 +4500,10 @@
           if (actionMsg) actionMsg.textContent = '';
 
           if (tab === 'dashboard' || !saData) {
-            if (kpiRow) kpiRow.style.display = 'grid';
             if (dashView) dashView.style.display = 'flex';
             if (subView) subView.style.display = 'none';
             return;
           }
-
-          // When a specific sidebar section is selected, hide overview cards and display ONLY that module cleanly
-          if (kpiRow) kpiRow.style.display = 'none';
-          if (dashView) dashView.style.display = 'none';
-          if (subView) subView.style.display = 'block';
 
           if (dashView) dashView.style.display = 'none';
           if (subView) subView.style.display = 'block';
