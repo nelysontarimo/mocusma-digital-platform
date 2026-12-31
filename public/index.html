@@ -5397,7 +5397,7 @@
                     : '<p style="color:var(--text-muted); font-size:0.84rem;">Zero unresolved system errors detected.</p>');
               });
           } else if (tab === 'configuration') {
-            subTitle.textContent = 'System Configuration ? Validated Settings & Change History';
+            subTitle.textContent = 'System Configuration &mdash; Validated Settings &amp; Change History';
             subDesc.textContent = 'Modify approved technical settings with input validation, policy safeguards, and automatic before/after audit logging.';
             const keys = Object.keys(saData.settings || {});
             const cfgLogs = (saData.recent_activities || []).filter(function (l) {
@@ -7529,6 +7529,38 @@
             msg.textContent = data.message || data.error;
           }
         }, true);
+      })();
+    </script>
+
+
+    <script id="mcSlidingSessionKeepAlive">
+      (function () {
+        let lastUserActivity = Date.now();
+        ['click', 'keydown', 'mousemove', 'touchstart'].forEach(function (evt) {
+          window.addEventListener(evt, function () { lastUserActivity = Date.now(); }, { passive: true });
+        });
+
+        async function renewActiveSessionToken() {
+          const token = localStorage.getItem('mocusma_token');
+          if (!token) return;
+          // Renew silently whenever user has been active within the last 30 minutes
+          if ((Date.now() - lastUserActivity) > 30 * 60 * 1000) return;
+          try {
+            const res = await fetch('/api/auth/refresh-role', {
+              method: 'POST',
+              headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data && data.token) {
+              localStorage.setItem('mocusma_token', data.token);
+            }
+          } catch (_) {}
+        }
+
+        // Renew shortly after load and every 10 minutes while active
+        setTimeout(renewActiveSessionToken, 5000);
+        setInterval(renewActiveSessionToken, 10 * 60 * 1000);
       })();
     </script>
 
