@@ -311,6 +311,32 @@
         }
     </style>
 
+
+    <style id="mcModuleFullscreenCss">
+        #saSubModuleView.mc-card-fullscreen {
+            position: fixed !important;
+            inset: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            max-width: 100vw !important;
+            max-height: 100vh !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            z-index: 10020 !important;
+            overflow-y: auto !important;
+            padding: 24px 28px !important;
+            background: var(--bg-main, var(--card-bg, #0b2e23)) !important;
+            box-shadow: none !important;
+        }
+        html[data-theme="light"] #saSubModuleView.mc-card-fullscreen,
+        body.light-mode #saSubModuleView.mc-card-fullscreen {
+            background: #ffffff !important;
+        }
+        body.mc-modal-open-lock {
+            overflow: hidden !important;
+        }
+    </style>
+
 </head>
 <body class="is-public-mode">
 
@@ -2034,7 +2060,10 @@
                             <h3 id="saSubTitle">Module</h3>
                             <p id="saSubDesc" style="font-size:0.84rem; color:var(--text-muted);"></p>
                         </div>
-                        <button type="button" class="btn-outline sa-nav-trigger" data-sa-tab="dashboard">&larr; Back to Overview</button>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                            <button type="button" id="btnSaToggleFullscreen" class="btn-outline" title="Expand or collapse this module card to full screen">&#x26F6; Expand Full Screen</button>
+                            <button type="button" class="btn-outline sa-nav-trigger" data-sa-tab="dashboard">&larr; Back to Overview</button>
+                        </div>
                     </div>
                     <div id="saSubActionMsg" class="alert-msg" style="margin-bottom:8px;"></div>
                     <div id="saSubModuleBody"></div>
@@ -6720,6 +6749,54 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }
         }, true);
+      })();
+    </script>
+
+
+    <script id="mcModuleFullscreenController">
+      (function () {
+        function setModuleFullscreen(expand) {
+          const card = document.getElementById('saSubModuleView');
+          const btn = document.getElementById('btnSaToggleFullscreen');
+          if (!card) return;
+          card.classList.toggle('mc-card-fullscreen', Boolean(expand));
+          document.body.classList.toggle('mc-modal-open-lock', Boolean(expand));
+          if (btn) {
+            btn.innerHTML = expand ? '&#x2715; Collapse View' : '&#x26F6; Expand Full Screen';
+          }
+        }
+
+        document.addEventListener('click', function (e) {
+          const toggleBtn = e.target.closest('#btnSaToggleFullscreen');
+          if (toggleBtn) {
+            const card = document.getElementById('saSubModuleView');
+            const isCurrentlyFull = card && card.classList.contains('mc-card-fullscreen');
+            setModuleFullscreen(!isCurrentlyFull);
+            return;
+          }
+
+          const navTrigger = e.target.closest('[data-sa-tab]');
+          if (navTrigger) {
+            const tabName = navTrigger.getAttribute('data-sa-tab');
+            if (tabName && tabName !== 'dashboard') {
+              setTimeout(function () {
+                const card = document.getElementById('saSubModuleView');
+                if (card && card.style.display !== 'none') {
+                  card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+              }, 60);
+            }
+          }
+        });
+
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') {
+            const card = document.getElementById('saSubModuleView');
+            if (card && card.classList.contains('mc-card-fullscreen')) {
+              setModuleFullscreen(false);
+            }
+          }
+        });
       })();
     </script>
 
