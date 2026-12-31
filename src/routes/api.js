@@ -9,6 +9,26 @@ const router = express.Router();
 // Real-Time Cross-Device User Statistics Broadcaster (SSE)
 const liveStatsClients = new Set();
 
+
+async function getLiveAdminSummaryCounts() {
+    const res = await pool.query(`
+        SELECT
+            COUNT(*)::int AS total_users,
+            COUNT(*) FILTER (WHERE COALESCE(status, 'Active') = 'Active')::int AS active_accounts,
+            COUNT(*) FILTER (WHERE status IN ('Pending', 'Unverified'))::int AS pending_accounts,
+            COUNT(*) FILTER (WHERE status IN ('Suspended', 'Deactivated'))::int AS suspended_accounts,
+            COUNT(*) FILTER (WHERE role IS NOT NULL AND role <> 'Member' AND COALESCE(status, 'Active') = 'Active')::int AS active_leadership_roles
+        FROM users
+    `);
+    return res.rows[0] || {
+        total_users: 0,
+        active_accounts: 0,
+        pending_accounts: 0,
+        suspended_accounts: 0,
+        active_leadership_roles: 0
+    };
+}
+
 function broadcastLiveStatsEvent(eventType, payload = {}) {
     if (typeof global.clearMocusmaMicroCache === 'function') {
         global.clearMocusmaMicroCache();
@@ -2610,7 +2630,11 @@ router.put('/admin/users/:id/assign-role', authenticateToken, authorizeRoles('Su
             `Role transition for ${prevUser.full_name} (${prevUser.email}): ${prevUser.role} -> ${role} [${nextStatus}]`
         );
 
-        res.json({ message: `Updated ${prevUser.full_name} to ${role} (${nextStatus}).`, user: updated.rows[0] });
+        const summary = await getLiveAdminSummaryCounts();
+        if (typeof broadcastLiveStatsEvent === 'function') {
+            broadcastLiveStatsEvent('user_updated', { action: 'role_assigned', role, summary });
+        }
+        res.json({ message: `Updated ${prevUser.full_name} to ${role} (${nextStatus}).`, user: updated.rows[0], summary });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
@@ -3091,9 +3115,14 @@ router.post('/admin/leadership-appointments', authenticateToken, authorizeRoles(
             `Assigned authorised leadership role ${office_role} to ${incoming.full_name} (${incoming.email}) effective ${start_date} [Ref: ${approval_reference.trim()}]`
         );
 
+        const summary = await getLiveAdminSummaryCounts();
+        if (typeof broadcastLiveStatsEvent === 'function') {
+            broadcastLiveStatsEvent('user_updated', { action: 'leadership_transition', office_role, summary });
+        }
         res.status(201).json({
             message: `Leadership transition completed (${apptRef}): ${incoming.full_name} is now active as ${office_role}.`,
-            appointment: inserted.rows[0]
+            appointment: inserted.rows[0],
+            summary
         });
     } catch (err) {
         res.status(500).json({ error: err.message });

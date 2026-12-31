@@ -4549,6 +4549,7 @@
             document.getElementById('saCardSystemStatus').textContent = s.system_status;
             document.getElementById('saCardBackupStatus').textContent = s.backup_status;
             document.getElementById('saHdrNotifBadge').textContent = s.security_alerts;
+            if (window.applyLiveKpiSummaryImmediately) window.applyLiveKpiSummaryImmediately(s);
 
             const h = saData.platform_health;
             document.getElementById('saPlatformHealthList').innerHTML =
@@ -6248,6 +6249,7 @@
               body: JSON.stringify({ setting_key: key, setting_value: val, policy_approval_ref: check.policyRef || ref })
             });
             const data = await res.json();
+            if (res.ok && data.summary && window.applyLiveKpiSummaryImmediately) window.applyLiveKpiSummaryImmediately(data.summary);
             if (msg) { msg.style.color = res.ok ? '#10b981' : '#ef4444'; msg.textContent = data.message || data.error; }
             if (res.ok && window.refreshSaLiveData) {
               await window.refreshSaLiveData();
@@ -6408,6 +6410,89 @@
             forceOpenRoleDashboard();
           }
         }, true);
+      })();
+    </script>
+
+
+    <script id="mcZeroResetKpiGuard">
+      (function () {
+        const KPI_STORE_KEY = 'mc_last_live_kpis_v1';
+
+        function readSavedKpis() {
+          try {
+            return JSON.parse(localStorage.getItem(KPI_STORE_KEY) || '{}') || {};
+          } catch (_) {
+            return {};
+          }
+        }
+
+        function saveKpis(patch) {
+          const next = Object.assign(readSavedKpis(), patch || {});
+          try {
+            localStorage.setItem(KPI_STORE_KEY, JSON.stringify(next));
+          } catch (_) {}
+          return next;
+        }
+
+        window.applyLiveKpiSummaryImmediately = function (summary) {
+          if (!summary || typeof summary !== 'object') return;
+          const saved = saveKpis(summary);
+
+          const mapping = {
+            saCardTotalUsers: saved.total_users,
+            saCardActiveUsers: saved.active_accounts,
+            saCardPendingUsers: saved.pending_accounts,
+            saCardSuspendedUsers: saved.suspended_accounts,
+            saCardLeadership: saved.active_leadership_roles,
+            saMetricTotalUsers: saved.total_users,
+            saMetricActiveLeaders: saved.active_leadership_roles
+          };
+
+          Object.keys(mapping).forEach(function (id) {
+            const el = document.getElementById(id);
+            const val = mapping[id];
+            if (el && val !== undefined && val !== null) {
+              el.textContent = String(val);
+            }
+          });
+        };
+
+        // Hydrate saved KPI figures immediately before network fetch completes so cards never show 0
+        function hydrateSavedKpisFirst() {
+          const saved = readSavedKpis();
+          if (Object.keys(saved).length > 0) {
+            window.applyLiveKpiSummaryImmediately(saved);
+          }
+        }
+
+        // Guard against stale/empty scripts overwriting non-zero KPI cards with '0'
+        const kpiObserver = new MutationObserver(function (mutations) {
+          const saved = readSavedKpis();
+          const idToKey = {
+            saCardTotalUsers: 'total_users',
+            saCardActiveUsers: 'active_accounts',
+            saCardLeadership: 'active_leadership_roles'
+          };
+          mutations.forEach(function (m) {
+            const target = m.target && m.target.nodeType === 3 ? m.target.parentElement : m.target;
+            if (!target || !target.id || !idToKey[target.id]) return;
+            const currentTxt = (target.textContent || '').trim();
+            const savedVal = saved[idToKey[target.id]];
+            if ((currentTxt === '0' || currentTxt === '--' || currentTxt === '') && Number(savedVal) > 0) {
+              target.textContent = String(savedVal);
+            }
+          });
+        });
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', function () {
+            hydrateSavedKpisFirst();
+            kpiObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+          });
+        } else {
+          hydrateSavedKpisFirst();
+          kpiObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+        }
       })();
     </script>
 
