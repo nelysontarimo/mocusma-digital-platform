@@ -458,7 +458,7 @@ async function initCloudDatabase() {
                 user_id INTEGER NOT NULL,
                 current_full_name VARCHAR(150) NOT NULL,
                 current_email VARCHAR(150) NOT NULL,
-                current_role VARCHAR(80) DEFAULT 'Member',
+                applicant_role VARCHAR(80) DEFAULT 'Member',
                 requested_changes JSONB NOT NULL,
                 reason TEXT DEFAULT '',
                 status VARCHAR(40) DEFAULT 'Pending Leader Approval',

@@ -3854,7 +3854,7 @@ async function ensureProfileChangeRequestsTable() {
             user_id INTEGER NOT NULL,
             current_full_name VARCHAR(150) NOT NULL,
             current_email VARCHAR(150) NOT NULL,
-            current_role VARCHAR(80) DEFAULT 'Member',
+            applicant_role VARCHAR(80) DEFAULT 'Member',
             requested_changes JSONB NOT NULL,
             reason TEXT DEFAULT '',
             status VARCHAR(40) DEFAULT 'Pending Leader Approval',
@@ -3960,7 +3960,7 @@ router.post('/account/registry-update', authenticateToken, async (req, res) => {
             const reqRef = 'REG-CHG-' + Date.now().toString().slice(-5);
             const ins = await pool.query(
                 `INSERT INTO profile_change_requests
-                (request_ref, user_id, current_full_name, current_email, current_role, requested_changes, reason, status)
+                (request_ref, user_id, current_full_name, current_email, applicant_role, requested_changes, reason, status)
                 VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, 'Pending Leader Approval') RETURNING *`,
                 [
                     reqRef,
