@@ -444,6 +444,13 @@ async function initCloudDatabase() {
                 NULL;
             END $;
 
+            
+            CREATE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(email));
+            CREATE INDEX IF NOT EXISTS idx_users_role_status ON users (role, status);
+            CREATE INDEX IF NOT EXISTS idx_audit_logs_created_desc ON audit_logs (created_at DESC);
+            CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON notifications (user_id, created_at DESC);
+            CREATE INDEX IF NOT EXISTS idx_leadership_appt_user ON leadership_appointments (user_id, status);
+
             CREATE TABLE IF NOT EXISTS academic_resources (
                 id SERIAL PRIMARY KEY,
                 title VARCHAR(220) NOT NULL,
@@ -725,6 +732,37 @@ app.use('/api', (req, res, next) => {
     next();
 });
 
+
+// Built-in Gzip Compression Middleware for 1,000+ concurrent users & fast low-bandwidth delivery
+const zlib = require('zlib');
+app.use(function mcGzipCompressionMiddleware(req, res, next) {
+    if (req.path.includes('/stream')) return next();
+    const acceptEnc = String(req.headers['accept-encoding'] || '');
+    if (!acceptEnc.includes('gzip')) return next();
+
+    const origSend = res.send.bind(res);
+    res.send = function (body) {
+        if (res.headersSent || !body || res.getHeader('Content-Encoding')) {
+            return origSend(body);
+        }
+        const cType = String(res.getHeader('Content-Type') || '');
+        if (!/(json|text|javascript|html|css|svg)/i.test(cType)) {
+            return origSend(body);
+        }
+        const rawBuf = Buffer.isBuffer(body) ? body : Buffer.from(String(body), 'utf8');
+        if (rawBuf.length < 1024) return origSend(body);
+
+        zlib.gzip(rawBuf, { level: 6 }, (err, zipped) => {
+            if (err) return origSend(body);
+            res.setHeader('Content-Encoding', 'gzip');
+            res.setHeader('Vary', 'Accept-Encoding');
+            res.removeHeader('Content-Length');
+            return origSend(zipped);
+        });
+    };
+    next();
+});
+
 app.use('/api', apiRoutes);
 
 app.use('/api', (req, res) => {
@@ -746,7 +784,9 @@ app.get('/', (req, res) => {
 });
 
 const PORT = parseInt(process.env.PORT, 10) || 5000;
-app.listen(PORT, '0.0.0.0', () => {
+const httpServer = app.listen(PORT, '0.0.0.0', () => {
     console.log(`High-Speed MoCUSMA Server running on 0.0.0.0:${PORT}`);
     initCloudDatabase();
 });
+httpServer.keepAliveTimeout = 65000;
+httpServer.headersTimeout = 66000;

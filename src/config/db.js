@@ -13,7 +13,7 @@ const pool = process.env.DATABASE_URL
       query_timeout: 8000,
       statement_timeout: 8000,
       idleTimeoutMillis: 20000,
-      max: 10
+      max: 30
     })
   : new Pool({
       user: process.env.DB_USER || 'postgres',
