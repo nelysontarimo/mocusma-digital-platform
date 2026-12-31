@@ -4885,7 +4885,7 @@
           if (hdr) hdr.textContent = 'MoCUSMA Digital Platform ? ' + name + ' (Super Admin)';
 
           try {
-            const res = await fetch('/api/admin/command-center', {
+            const res = await fetch('/api/admin/bootstrap-all', {
               headers: { 'Authorization': 'Bearer ' + token }
             });
             if (!res.ok) return;
@@ -8013,6 +8013,78 @@
         } else {
           setTimeout(prewarmAdminModules, 400);
         }
+      })();
+    </script>
+
+
+    <script id="mcInstantInMemoryModuleBridge">
+      (function () {
+        const origFetch = window.fetch.bind(window);
+        window.fetch = function (input, init) {
+          const url = typeof input === 'string' ? input : (input && input.url) || '';
+          const method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+          const d = window.__saCachedCommandData;
+
+          if (method === 'GET' && d) {
+            if (url.includes('/api/admin/system-roles')) {
+              return Promise.resolve(new Response(JSON.stringify({
+                roles: d.roles || [],
+                permissions: d.permissions || [],
+                users: d.users || []
+              }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+            }
+            if (url.includes('/api/admin/action-permissions')) {
+              return Promise.resolve(new Response(JSON.stringify(d.action_permissions || []), {
+                status: 200, headers: { 'Content-Type': 'application/json' }
+              }));
+            }
+            if (url.includes('/api/admin/leadership-appointments')) {
+              return Promise.resolve(new Response(JSON.stringify({
+                appointments: d.appointments || [],
+                users: d.users || []
+              }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+            }
+            if (url.includes('/api/admin/security-overview')) {
+              return Promise.resolve(new Response(JSON.stringify({
+                communication_security: d.communication_security || {},
+                settings: d.settings || {},
+                incidents: d.incidents || [],
+                failed_logins: (d.security_overview && d.security_overview.active_alerts) || [],
+                unauthorized_attempts: [],
+                permission_changes: [],
+                users: d.users || []
+              }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+            }
+            if (url.includes('/api/admin/audit-logs-directory')) {
+              return Promise.resolve(new Response(JSON.stringify(d.recent_activities || []), {
+                status: 200, headers: { 'Content-Type': 'application/json' }
+              }));
+            }
+            if (url.includes('/api/admin/backups/overview')) {
+              return Promise.resolve(new Response(JSON.stringify({
+                current_db_size: d.current_db_size || '128 KB',
+                settings: d.settings || {},
+                backups: d.backups || [],
+                recoveries: d.recoveries || []
+              }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+            }
+            if (url.includes('/api/admin/monitoring-maintenance')) {
+              return Promise.resolve(new Response(JSON.stringify({
+                monitoring: d.monitoring || d.platform_health || {},
+                updates: d.updates || [],
+                settings: d.settings || {}
+              }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+            }
+            if (url.includes('/api/admin/troubleshooting')) {
+              return Promise.resolve(new Response(JSON.stringify({
+                tickets: d.tickets || [],
+                recent_issues: (d.security_overview && d.security_overview.active_alerts) || [],
+                active_tables: ['users', 'system_roles', 'role_permissions', 'role_action_permissions', 'leadership_appointments', 'profile_change_requests', 'system_backups', 'recovery_operations', 'security_incidents', 'audit_logs', 'system_settings', 'system_updates', 'support_tickets']
+              }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+            }
+          }
+          return origFetch(input, init);
+        };
       })();
     </script>
 
