@@ -6306,6 +6306,111 @@
       })();
     </script>
 
+
+    <script id="mcSessionExpiryLoginLock">
+      (function () {
+        let sessionPromptOpen = false;
+
+        function forceOpenRoleDashboard() {
+          const token = localStorage.getItem('mocusma_token');
+          if (!token) return;
+
+          document.documentElement.classList.add('mc-is-authenticated');
+          document.body.classList.add('logged-in-mode');
+
+          const pub = document.getElementById('publicLandingSection');
+          const dash = document.getElementById('dashboardSection');
+          const loginModal = document.getElementById('loginModal');
+          const regModal = document.getElementById('registerModal');
+
+          if (pub) pub.style.display = 'none';
+          if (dash) dash.style.display = 'block';
+          if (loginModal) loginModal.style.display = 'none';
+          if (regModal) regModal.style.display = 'none';
+
+          // Strip any public landing anchor (#home, #about, #contact)
+          if (window.location.hash && !window.location.hash.startsWith('#page=')) {
+            history.replaceState(null, '', window.location.pathname);
+          }
+
+          // Re-initialize active role workspace immediately
+          const role = localStorage.getItem('mocusma_role') || 'Member';
+          if (role === 'Super Admin' && typeof window.refreshSaLiveData === 'function') {
+            window.refreshSaLiveData();
+          }
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+
+        function handleExpiredSessionInPlace(reasonText) {
+          if (sessionPromptOpen) return;
+          sessionPromptOpen = true;
+
+          // Clear stale expired token without navigating to public landing page
+          localStorage.removeItem('mocusma_token');
+          sessionStorage.setItem('mc_reauth_pending', '1');
+
+          const pub = document.getElementById('publicLandingSection');
+          const dash = document.getElementById('dashboardSection');
+          const loginModal = document.getElementById('loginModal');
+          const loginMsg = document.getElementById('loginMsg');
+          const loginEmail = document.getElementById('loginEmail');
+
+          // Keep dashboard backdrop visible behind login modal instead of dropping to public landing page
+          if (pub) pub.style.display = 'none';
+          if (dash) dash.style.display = 'block';
+          if (loginModal) loginModal.style.display = 'flex';
+          if (loginEmail && !loginEmail.value) {
+            loginEmail.value = localStorage.getItem('mocusma_email') || localStorage.getItem('mocusma_username') || '';
+          }
+          if (loginMsg) {
+            loginMsg.style.color = '#eab308';
+            loginMsg.textContent = reasonText || 'Your session expired. Sign in again to continue directly in your dashboard.';
+          }
+        }
+
+        // Intercept any 401 expired-token API response (except /login and /register)
+        const prevFetch = window.fetch.bind(window);
+        window.fetch = function (input, init) {
+          const urlStr = typeof input === 'string' ? input : (input && input.url) || '';
+          return prevFetch(input, init).then(function (res) {
+            if (
+              res &&
+              res.status === 401 &&
+              urlStr.includes('/api/') &&
+              !urlStr.includes('/login') &&
+              !urlStr.includes('/register')
+            ) {
+              handleExpiredSessionInPlace('Session expired. Enter your password to return straight to your dashboard.');
+            }
+            return res;
+          });
+        };
+
+        // Immediately route straight to dashboard once new token is saved on re-login
+        const origSet = localStorage.setItem.bind(localStorage);
+        localStorage.setItem = function (k, v) {
+          origSet(k, v);
+          if (k === 'mocusma_token' && v) {
+            sessionPromptOpen = false;
+            sessionStorage.removeItem('mc_reauth_pending');
+            setTimeout(forceOpenRoleDashboard, 20);
+            setTimeout(forceOpenRoleDashboard, 250);
+          }
+        };
+
+        // Block any accidental scroll/navigation back to public landing while authenticated
+        document.addEventListener('click', function (e) {
+          if (!localStorage.getItem('mocusma_token')) return;
+          const pubLink = e.target.closest('a[href="#home"], a[href="#about"], a[href="#contact"], a[href="#features"], #pubLoginBtn, #heroJoinBtn');
+          if (pubLink) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            forceOpenRoleDashboard();
+          }
+        }, true);
+      })();
+    </script>
+
 </body>
 </html>
 
