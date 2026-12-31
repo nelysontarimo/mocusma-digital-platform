@@ -784,10 +784,12 @@ app.get('/', (req, res) => {
 });
 
 const PORT = parseInt(process.env.PORT, 10) || 5000;
-const httpServer = const httpServer = app.listen(PORT, '0.0.0.0', () => {
+const httpServer = const httpServer = const httpServer = app.listen(PORT, '0.0.0.0', () => {
     console.log(`High-Speed MoCUSMA Server running on 0.0.0.0:${PORT}`);
     initCloudDatabase();
 });
+httpServer.keepAliveTimeout = 65000;
+httpServer.headersTimeout = 66000;
 httpServer.keepAliveTimeout = 65000;
 httpServer.headersTimeout = 66000;
 httpServer.keepAliveTimeout = 65000;
