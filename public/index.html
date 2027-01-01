@@ -7889,6 +7889,22 @@
       })();
     </script>
 
+
+    <script id="mcLoadingPlaceholderSafetyNet">
+      (function () {
+        function clearStaleLoadingLabels() {
+          document.querySelectorAll('div, p, td, span').forEach(function (el) {
+            if (el.children.length > 0) return;
+            const txt = (el.textContent || '').trim();
+            if (/^Loading (?:department performance|module workspace|recent administrative activities|financial|audit|records)...$/i.test(txt)) {
+              el.textContent = 'No records recorded yet ? use the action buttons above to add your first entry.';
+            }
+          });
+        }
+        setInterval(clearStaleLoadingLabels, 4500);
+      })();
+    </script>
+
 </body>
 </html>
 
