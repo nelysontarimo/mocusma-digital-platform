@@ -8144,6 +8144,376 @@
       })();
     </script>
 
+
+    <!-- DEDICATED ALL-LEADER ANNOUNCEMENTS, INFORMATION & EVENTS PUBLISHING WORKSPACE -->
+    <div id="leaderPublishHubCard" class="sec-workspace-card" style="display:none; margin: 16px auto; max-width: 1280px; width: 100%;">
+        <div class="sec-module-topbar" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+            <div>
+                <span class="clean-kicker">LEADERSHIP COMMUNICATIONS &amp; EVENTS DESK</span>
+                <h3 style="margin:4px 0;">Publish Announcements, Information &amp; Club Events</h3>
+                <p style="font-size:0.84rem; color:var(--text-muted); margin:0;">Authorised leaders can publish official notices, academic/welfare updates, and scheduled campus events directly to members and the public portal.</p>
+            </div>
+            <button type="button" id="btnCloseLeaderPublishHub" class="btn-outline">&larr; Back to Dashboard</button>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:18px; margin-bottom:22px;">
+            <!-- CARD 1: PUBLISH ANNOUNCEMENT / INFORMATION -->
+            <div class="sec-workspace-card" style="border-top:3px solid #10b981; margin:0;">
+                <span class="clean-kicker">OFFICIAL NOTICE / INFORMATION</span>
+                <h4 style="margin:4px 0 12px;">Publish Announcement or Information</h4>
+                <form id="ldrPublishAnnouncementForm" style="display:flex; flex-direction:column; gap:10px;">
+                    <div class="form-group">
+                        <label for="ldrAnnTitle">Headline / Title *</label>
+                        <input type="text" id="ldrAnnTitle" placeholder="e.g. General Assembly Notice or Exam Timetable Update" required>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                        <div class="form-group">
+                            <label for="ldrAnnCategory">Category</label>
+                            <select id="ldrAnnCategory">
+                                <option value="General">General Information</option>
+                                <option value="Academic">Academic Notice</option>
+                                <option value="Welfare">Welfare Update</option>
+                                <option value="Events">Events Notice</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="ldrAnnFeatured">Spotlight Status</label>
+                            <select id="ldrAnnFeatured">
+                                <option value="true">Featured Carousel</option>
+                                <option value="false">Standard Feed</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:140px 1fr; gap:10px;">
+                        <div class="form-group">
+                            <label for="ldrAnnMediaType">Attachment</label>
+                            <select id="ldrAnnMediaType">
+                                <option value="none">None</option>
+                                <option value="image">Image URL</option>
+                                <option value="video">Video URL</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="ldrAnnMediaUrl">Media URL (Optional)</label>
+                            <input type="url" id="ldrAnnMediaUrl" placeholder="https://...">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="ldrAnnContent">Announcement / Information Details *</label>
+                        <textarea id="ldrAnnContent" rows="4" placeholder="Write clear official details for MoCUSMA members and visitors..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn" style="width:100%;">Publish Announcement</button>
+                    <div id="ldrAnnPublishMsg" class="alert-msg"></div>
+                </form>
+            </div>
+
+            <!-- CARD 2: SCHEDULE & PUBLISH EVENT -->
+            <div class="sec-workspace-card" style="border-top:3px solid #3b82f6; margin:0;">
+                <span class="clean-kicker">EVENTS &amp; ACTIVITIES</span>
+                <h4 style="margin:4px 0 12px;">Schedule &amp; Publish Event</h4>
+                <form id="ldrPublishEventForm" style="display:flex; flex-direction:column; gap:10px;">
+                    <div class="form-group">
+                        <label for="ldrEvtTitle">Event Title *</label>
+                        <input type="text" id="ldrEvtTitle" placeholder="e.g. MoCUSMA Leadership & Accounting Seminar" required>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                        <div class="form-group">
+                            <label for="ldrEvtCategory">Event Category</label>
+                            <select id="ldrEvtCategory">
+                                <option value="Meetings">Meetings</option>
+                                <option value="Seminars">Seminars</option>
+                                <option value="Tutorials">Tutorials</option>
+                                <option value="Other Official Events">Other Official Events</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="ldrEvtImportant">Priority Spotlight</label>
+                            <select id="ldrEvtImportant">
+                                <option value="true">Important Spotlight</option>
+                                <option value="false">Standard Schedule</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                        <div class="form-group">
+                            <label for="ldrEvtDate">Event Date *</label>
+                            <input type="date" id="ldrEvtDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="ldrEvtTime">Start Time</label>
+                            <input type="text" id="ldrEvtTime" value="10:00 AM" placeholder="e.g. 02:00 PM">
+                        </div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                        <div class="form-group">
+                            <label for="ldrEvtLocation">Venue / Location *</label>
+                            <input type="text" id="ldrEvtLocation" placeholder="e.g. MoCU Nyerere Hall" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="ldrEvtMediaUrl">Poster / Banner URL (Optional)</label>
+                            <input type="url" id="ldrEvtMediaUrl" placeholder="https://...">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="ldrEvtDesc">Event Description &amp; Agenda *</label>
+                        <textarea id="ldrEvtDesc" rows="3" placeholder="Provide event objectives, target participants, and programme..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn" style="width:100%;">Publish Event</button>
+                    <div id="ldrEvtPublishMsg" class="alert-msg"></div>
+                </form>
+            </div>
+        </div>
+
+        <!-- LIVE PUBLISHED ANNOUNCEMENTS & EVENTS MANAGEMENT LIST -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:18px;">
+            <div class="sec-workspace-card" style="margin:0;">
+                <h4 style="margin-bottom:10px;">Published Announcements &amp; Information</h4>
+                <div id="ldrPublishedAnnouncementsList" style="max-height:280px; overflow-y:auto;">Loading published announcements...</div>
+            </div>
+            <div class="sec-workspace-card" style="margin:0;">
+                <h4 style="margin-bottom:10px;">Published Events Schedule</h4>
+                <div id="ldrPublishedEventsList" style="max-height:280px; overflow-y:auto;">Loading published events...</div>
+            </div>
+        </div>
+    </div>
+
+    <script id="mcAllLeadersPublishingHub">
+      (function () {
+        const LEADER_ROLES = new Set([
+          'System Owner', 'Super Admin', 'President', 'Vice President',
+          'General Secretary', 'Treasurer', 'Minister', 'Welfare', 'Audit Committee'
+        ]);
+
+        const ALL_WORKSPACES = [
+          'roleMatrixSection', 'presidentWorkspace', 'vicePresidentWorkspace',
+          'generalSecretaryWorkspace', 'treasurerWorkspace', 'ministerWorkspace',
+          'welfareWorkspaceSection', 'auditDeskWorkspace', 'memberWorkspace'
+        ];
+
+        function injectLeaderSidebarNav() {
+          const token = localStorage.getItem('mocusma_token');
+          const role = localStorage.getItem('mocusma_role') || '';
+          const nav = document.getElementById('dynamicSidebarNav');
+          if (!token || !LEADER_ROLES.has(role) || !nav) return;
+          if (nav.querySelector('[data-open-leader-publish="1"]')) return;
+
+          const groupLbl = document.createElement('div');
+          groupLbl.className = 'sidebar-group-label';
+          groupLbl.textContent = 'COMMUNICATIONS & EVENTS';
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'sidebar-link';
+          btn.setAttribute('data-open-leader-publish', '1');
+          btn.innerHTML = '<span class="nav-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span><span class="nav-label">Publish News &amp; Events</span>';
+
+          // Insert right above the ACCOUNT / ADMINISTRATOR group at the bottom of the sidebar
+          const labels = Array.from(nav.querySelectorAll('.sidebar-group-label'));
+          const accountLbl = labels.find(function (l) {
+            return /account|administrator/i.test(l.textContent || '');
+          });
+          if (accountLbl) {
+            nav.insertBefore(groupLbl, accountLbl);
+            nav.insertBefore(btn, accountLbl);
+          } else {
+            nav.appendChild(groupLbl);
+            nav.appendChild(btn);
+          }
+        }
+
+        async function loadPublishedFeedsForLeaders() {
+          const annBox = document.getElementById('ldrPublishedAnnouncementsList');
+          const evtBox = document.getElementById('ldrPublishedEventsList');
+          if (!annBox || !evtBox) return;
+
+          try {
+            const [aRes, eRes] = await Promise.all([
+              fetch('/api/announcements?t=' + Date.now()),
+              fetch('/api/events?t=' + Date.now())
+            ]);
+            const anns = aRes.ok ? await aRes.json() : [];
+            const evts = eRes.ok ? await eRes.json() : [];
+
+            annBox.innerHTML = Array.isArray(anns) && anns.length
+              ? anns.map(function (a) {
+                  return '<div class="user-row" style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">' +
+                    '<div><strong>' + a.title + '</strong> <span class="feat-cat-pill">' + (a.category || 'General') + '</span><br>' +
+                    '<small style="color:var(--text-muted);">By ' + (a.posted_by || 'Leadership') + '</small></div>' +
+                    '<button type="button" class="btn-outline ldr-del-pub-btn" data-kind="announcements" data-id="' + a.id + '" style="padding:3px 9px; min-height:28px; font-size:0.75rem; color:#ef4444; border-color:#ef4444;">Delete</button>' +
+                  '</div>';
+                }).join('')
+              : '<p style="color:var(--text-muted); font-size:0.84rem;">No announcements published yet.</p>';
+
+            evtBox.innerHTML = Array.isArray(evts) && evts.length
+              ? evts.map(function (ev) {
+                  return '<div class="user-row" style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">' +
+                    '<div><strong>' + ev.title + '</strong> <span class="feat-cat-pill">' + (ev.category || 'Meetings') + '</span><br>' +
+                    '<small style="color:var(--text-muted);">' + (ev.event_date || '') + ' &bull; ' + (ev.location || '') + ' (' + (ev.rsvp_count || 0) + ' RSVPs)</small></div>' +
+                    '<button type="button" class="btn-outline ldr-del-pub-btn" data-kind="events" data-id="' + ev.id + '" style="padding:3px 9px; min-height:28px; font-size:0.75rem; color:#ef4444; border-color:#ef4444;">Delete</button>' +
+                  '</div>';
+                }).join('')
+              : '<p style="color:var(--text-muted); font-size:0.84rem;">No events scheduled yet.</p>';
+          } catch (_) {}
+        }
+
+        function openLeaderPublishHub() {
+          const hub = document.getElementById('leaderPublishHubCard');
+          const dashSec = document.getElementById('dashboardSection');
+          if (!hub) return;
+
+          // Ensure hub sits inside #dashboardSection main area
+          if (dashSec && hub.parentElement !== dashSec) {
+            const mainHost = dashSec.querySelector('.mocusma-main, .dashboard-main, main') || dashSec;
+            mainHost.appendChild(hub);
+          }
+
+          ALL_WORKSPACES.forEach(function (id) {
+            const el = document.getElementById(id);
+            if (el) el.style.display = 'none';
+          });
+
+          document.querySelectorAll('#dynamicSidebarNav .sidebar-link').forEach(function (b) {
+            b.classList.toggle('active', b.getAttribute('data-open-leader-publish') === '1');
+          });
+
+          const evtDate = document.getElementById('ldrEvtDate');
+          if (evtDate && !evtDate.value) evtDate.value = new Date().toISOString().slice(0, 10);
+
+          hub.style.display = 'block';
+          hub.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          loadPublishedFeedsForLeaders();
+        }
+
+        function closeLeaderPublishHub() {
+          const hub = document.getElementById('leaderPublishHubCard');
+          if (hub) hub.style.display = 'none';
+          const role = localStorage.getItem('mocusma_role') || 'Member';
+          const map = {
+            'Super Admin': 'roleMatrixSection',
+            'System Owner': 'presidentWorkspace',
+            'President': 'presidentWorkspace',
+            'Vice President': 'vicePresidentWorkspace',
+            'General Secretary': 'generalSecretaryWorkspace',
+            'Treasurer': 'treasurerWorkspace',
+            'Minister': 'ministerWorkspace',
+            'Welfare': 'welfareWorkspaceSection',
+            'Audit Committee': 'auditDeskWorkspace',
+            'Member': 'memberWorkspace'
+          };
+          const targetId = map[role] || 'memberWorkspace';
+          const ws = document.getElementById(targetId);
+          if (ws) ws.style.display = (targetId === 'roleMatrixSection') ? 'block' : 'flex';
+        }
+
+        document.addEventListener('click', async function (e) {
+          if (e.target.closest('[data-open-leader-publish="1"]')) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            document.getElementById('mocusmaSidebar')?.classList.remove('open');
+            openLeaderPublishHub();
+            return;
+          }
+
+          if (e.target.id === 'btnCloseLeaderPublishHub') {
+            closeLeaderPublishHub();
+            return;
+          }
+
+          // If user clicks any other sidebar link while Publish Hub is open, close Publish Hub automatically
+          if (e.target.closest('#dynamicSidebarNav .sidebar-link:not([data-open-leader-publish="1"])')) {
+            const hub = document.getElementById('leaderPublishHubCard');
+            if (hub) hub.style.display = 'none';
+          }
+
+          const delBtn = e.target.closest('.ldr-del-pub-btn');
+          if (delBtn) {
+            if (!window.confirm('Remove this published item?')) return;
+            const kind = delBtn.getAttribute('data-kind');
+            const id = delBtn.getAttribute('data-id');
+            const res = await fetch('/api/' + kind + '/' + id, {
+              method: 'DELETE',
+              headers: { 'Authorization': 'Bearer ' + localStorage.getItem('mocusma_token') }
+            });
+            if (res.ok) loadPublishedFeedsForLeaders();
+          }
+        }, true);
+
+        document.addEventListener('submit', async function (e) {
+          const token = localStorage.getItem('mocusma_token');
+          if (e.target && e.target.id === 'ldrPublishAnnouncementForm') {
+            e.preventDefault();
+            const msg = document.getElementById('ldrAnnPublishMsg');
+            if (msg) { msg.style.color = '#059669'; msg.textContent = 'Publishing announcement...'; }
+            const res = await fetch('/api/announcements', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+              body: JSON.stringify({
+                title: document.getElementById('ldrAnnTitle').value.trim(),
+                category: document.getElementById('ldrAnnCategory').value,
+                is_featured: document.getElementById('ldrAnnFeatured').value === 'true',
+                media_type: document.getElementById('ldrAnnMediaType').value,
+                media_url: document.getElementById('ldrAnnMediaUrl').value.trim(),
+                content: document.getElementById('ldrAnnContent').value.trim()
+              })
+            });
+            const data = await res.json();
+            if (msg) {
+              msg.style.color = res.ok ? '#10b981' : '#ef4444';
+              msg.textContent = res.ok ? data.message : (data.error || 'Failed to publish.');
+            }
+            if (res.ok) {
+              e.target.reset();
+              loadPublishedFeedsForLeaders();
+            }
+          } else if (e.target && e.target.id === 'ldrPublishEventForm') {
+            e.preventDefault();
+            const msg = document.getElementById('ldrEvtPublishMsg');
+            if (msg) { msg.style.color = '#059669'; msg.textContent = 'Publishing event...'; }
+            const mediaUrl = document.getElementById('ldrEvtMediaUrl').value.trim();
+            const res = await fetch('/api/events', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+              body: JSON.stringify({
+                title: document.getElementById('ldrEvtTitle').value.trim(),
+                category: document.getElementById('ldrEvtCategory').value,
+                is_important: document.getElementById('ldrEvtImportant').value === 'true',
+                event_date: document.getElementById('ldrEvtDate').value,
+                event_time: document.getElementById('ldrEvtTime').value.trim(),
+                location: document.getElementById('ldrEvtLocation').value.trim(),
+                media_type: mediaUrl ? 'image' : 'none',
+                media_url: mediaUrl,
+                description: document.getElementById('ldrEvtDesc').value.trim()
+              })
+            });
+            const data = await res.json();
+            if (msg) {
+              msg.style.color = res.ok ? '#10b981' : '#ef4444';
+              msg.textContent = res.ok ? data.message : (data.error || 'Failed to publish event.');
+            }
+            if (res.ok) {
+              e.target.reset();
+              loadPublishedFeedsForLeaders();
+            }
+          }
+        }, true);
+
+        // Keep sidebar link injected whenever any role sidebar re-renders
+        const navObs = new MutationObserver(injectLeaderSidebarNav);
+        function bootLeaderPublishNav() {
+          injectLeaderSidebarNav();
+          const navEl = document.getElementById('dynamicSidebarNav');
+          if (navEl) navObs.observe(navEl, { childList: true });
+        }
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', bootLeaderPublishNav);
+        } else {
+          bootLeaderPublishNav();
+        }
+        setInterval(injectLeaderSidebarNav, 1200);
+      })();
+    </script>
+
 </body>
 </html>
 

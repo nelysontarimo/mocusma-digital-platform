@@ -363,22 +363,9 @@ router.get('/announcements', async (req, res) => {
     res.json(result.rows);
 });
 
-router.post('/announcements', authenticateToken, authorizeRoles('President', 'General Secretary'), async (req, res) => {
-    const { title, content, category, is_featured, media_url, media_type, gallery_urls } = req.body;
-    const mType = media_url ? (media_type || 'image') : 'none';
-    const result = await pool.query(
-        'INSERT INTO announcements (title, content, category, is_featured, media_url, media_type, gallery_urls, approved_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *',
-        [title, content, category || 'General', Boolean(is_featured), media_url || null, mType, gallery_urls || '', req.user.id]
-    );
-    await logAudit(req.user.id, req.user.name, `[Leadership Decision] Published ${category || 'General'} notice: "${title}"`);
-    res.status(201).json(result.rows[0]);
-});
 
-router.delete('/announcements/:id', authenticateToken, authorizeRoles('President', 'General Secretary'), async (req, res) => {
-    await pool.query('DELETE FROM announcements WHERE id = $1', [req.params.id]);
-    await logAudit(req.user.id, req.user.name, `[Leadership Decision] Deleted notice #${req.params.id}`);
-    res.json({ message: 'Deleted' });
-});
+
+
 
 router.get('/academics', async (req, res) => {
     const result = await pool.query('SELECT * FROM academic_resources ORDER BY created_at DESC');
@@ -424,22 +411,9 @@ router.get('/events', async (req, res) => {
     }
 });
 
-router.post('/events', authenticateToken, authorizeRoles('President', 'Minister', 'General Secretary'), async (req, res) => {
-    const { title, category, event_date, event_time, location, description, is_important, media_url, media_type, gallery_urls } = req.body;
-    const mType = media_url ? (media_type || 'image') : 'none';
-    const result = await pool.query(
-        'INSERT INTO events (title, category, event_date, event_time, location, description, is_important, media_url, media_type, gallery_urls, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *',
-        [title, category || 'Meetings', event_date, event_time || '10:00 AM', location, description, Boolean(is_important), media_url || null, mType, gallery_urls || '', req.user.id]
-    );
-    await logAudit(req.user.id, req.user.name, `Scheduled ${category || 'Meetings'} event: "${title}"`);
-    res.status(201).json(result.rows[0]);
-});
 
-router.delete('/events/:id', authenticateToken, authorizeRoles('President', 'Minister', 'General Secretary'), async (req, res) => {
-    await pool.query('DELETE FROM events WHERE id = $1', [req.params.id]);
-    await logAudit(req.user.id, req.user.name, `Deleted event #${req.params.id}`);
-    res.json({ message: 'Deleted' });
-});
+
+
 
 router.post('/events/:id/rsvp', authenticateToken, async (req, res) => {
     try {
@@ -4420,6 +4394,138 @@ router.get('/role-workspace/bootstrap', authenticateToken, async (req, res) => {
             safeQ('SELECT * FROM welfare_requests WHERE user_id = $1 ORDER BY id DESC LIMIT 20', [userId])
         ]);
         return res.json({ ...basePayload, profile: meRows[0] || {}, welfareRequests: welfare });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
+// =========================================================================
+// ALL-LEADER ANNOUNCEMENTS, INFORMATION & EVENTS PUBLISHING ENDPOINTS
+// =========================================================================
+router.post('/announcements', authenticateToken, authorizeRoles('System Owner', 'Super Admin', 'President', 'Vice President', 'General Secretary', 'Treasurer', 'Minister', 'Welfare', 'Audit Committee'), async (req, res) => {
+    try {
+        await pool.query(`
+            ALTER TABLE IF EXISTS announcements
+                ADD COLUMN IF NOT EXISTS category VARCHAR(80) DEFAULT 'General',
+                ADD COLUMN IF NOT EXISTS is_featured BOOLEAN DEFAULT FALSE,
+                ADD COLUMN IF NOT EXISTS media_type VARCHAR(40) DEFAULT 'none',
+                ADD COLUMN IF NOT EXISTS media_url TEXT DEFAULT '',
+                ADD COLUMN IF NOT EXISTS gallery_urls TEXT DEFAULT '',
+                ADD COLUMN IF NOT EXISTS view_count INTEGER DEFAULT 0,
+                ADD COLUMN IF NOT EXISTS posted_by VARCHAR(150) DEFAULT 'Leadership';
+        `);
+
+        const { title, content, category, is_featured, media_type, media_url, gallery_urls } = req.body;
+        if (!String(title || '').trim() || !String(content || '').trim()) {
+            return res.status(400).json({ error: 'Announcement title and content are required.' });
+        }
+
+        const authorLabel = `${req.user.full_name} (${req.user.role})`;
+        const inserted = await pool.query(
+            `INSERT INTO announcements (title, content, category, is_featured, media_type, media_url, gallery_urls, posted_by)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+            [
+                String(title).trim(),
+                String(content).trim(),
+                String(category || 'General').trim(),
+                Boolean(is_featured),
+                String(media_type || (media_url ? 'image' : 'none')).trim(),
+                String(media_url || '').trim(),
+                String(gallery_urls || '').trim(),
+                authorLabel
+            ]
+        );
+
+        await logAudit(req.user.id, req.user.full_name, `Published official announcement: ${String(title).trim()}`, {
+            module: 'Communications',
+            target: String(title).trim(),
+            result: 'Successful'
+        }).catch(() => {});
+
+        res.status(201).json({ message: 'Announcement published successfully!', announcement: inserted.rows[0] });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.delete('/announcements/:id', authenticateToken, authorizeRoles('System Owner', 'Super Admin', 'President', 'Vice President', 'General Secretary', 'Treasurer', 'Minister', 'Welfare', 'Audit Committee'), async (req, res) => {
+    try {
+        await pool.query('DELETE FROM announcements WHERE id = $1', [req.params.id]);
+        await logAudit(req.user.id, req.user.full_name, `Deleted announcement #${req.params.id}`, {
+            module: 'Communications',
+            target: 'Announcement #' + req.params.id,
+            result: 'Successful'
+        }).catch(() => {});
+        res.json({ message: 'Announcement removed.' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.post('/events', authenticateToken, authorizeRoles('System Owner', 'Super Admin', 'President', 'Vice President', 'General Secretary', 'Treasurer', 'Minister', 'Welfare', 'Audit Committee'), async (req, res) => {
+    try {
+        await pool.query(`
+            ALTER TABLE IF EXISTS events
+                ADD COLUMN IF NOT EXISTS category VARCHAR(80) DEFAULT 'Meetings',
+                ADD COLUMN IF NOT EXISTS is_important BOOLEAN DEFAULT FALSE,
+                ADD COLUMN IF NOT EXISTS event_time VARCHAR(40) DEFAULT '10:00 AM',
+                ADD COLUMN IF NOT EXISTS media_type VARCHAR(40) DEFAULT 'none',
+                ADD COLUMN IF NOT EXISTS media_url TEXT DEFAULT '',
+                ADD COLUMN IF NOT EXISTS gallery_urls TEXT DEFAULT '',
+                ADD COLUMN IF NOT EXISTS view_count INTEGER DEFAULT 0,
+                ADD COLUMN IF NOT EXISTS department VARCHAR(120) DEFAULT 'Executive',
+                ADD COLUMN IF NOT EXISTS created_by VARCHAR(150) DEFAULT 'Leadership';
+        `);
+
+        const { title, description, event_date, event_time, location, category, is_important, media_type, media_url, gallery_urls } = req.body;
+        if (!String(title || '').trim()) {
+            return res.status(400).json({ error: 'Event title is required.' });
+        }
+
+        const authorLabel = `${req.user.full_name} (${req.user.role})`;
+        const cleanDate = String(event_date || '').trim() || new Date().toISOString().slice(0, 10);
+
+        const inserted = await pool.query(
+            `INSERT INTO events (title, description, event_date, event_time, location, category, is_important, media_type, media_url, gallery_urls, department, created_by)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *`,
+            [
+                String(title).trim(),
+                String(description || '').trim(),
+                cleanDate,
+                String(event_time || '10:00 AM').trim(),
+                String(location || 'MoCU Main Campus').trim(),
+                String(category || 'Meetings').trim(),
+                Boolean(is_important),
+                String(media_type || (media_url ? 'image' : 'none')).trim(),
+                String(media_url || '').trim(),
+                String(gallery_urls || '').trim(),
+                req.user.role || 'Executive',
+                authorLabel
+            ]
+        );
+
+        await logAudit(req.user.id, req.user.full_name, `Published scheduled event: ${String(title).trim()}`, {
+            module: 'Events',
+            target: String(title).trim(),
+            result: 'Successful'
+        }).catch(() => {});
+
+        res.status(201).json({ message: 'Event published successfully!', event: inserted.rows[0] });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.delete('/events/:id', authenticateToken, authorizeRoles('System Owner', 'Super Admin', 'President', 'Vice President', 'General Secretary', 'Treasurer', 'Minister', 'Welfare', 'Audit Committee'), async (req, res) => {
+    try {
+        await pool.query('DELETE FROM events WHERE id = $1', [req.params.id]);
+        await logAudit(req.user.id, req.user.full_name, `Deleted event #${req.params.id}`, {
+            module: 'Events',
+            target: 'Event #' + req.params.id,
+            result: 'Successful'
+        }).catch(() => {});
+        res.json({ message: 'Event removed.' });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
