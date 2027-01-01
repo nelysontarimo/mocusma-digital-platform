@@ -973,8 +973,7 @@ document.addEventListener('DOMContentLoaded', () => {
 (function initPwaAndHandover() {
     let deferredPrompt = null;
 
-    window.addEventListener('beforeinstallprompt', (e) => {
-        e.preventDefault();
+    window.addEventListener('beforeinstallprompt', (e) => { window.deferredPwaPrompt = e;
         deferredPrompt = e;
         const installBtn = document.getElementById('btnInstallPwa');
         if (installBtn) installBtn.style.display = 'inline-block';
