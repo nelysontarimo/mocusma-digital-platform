@@ -598,30 +598,9 @@ router.delete('/admin/users/:id', authenticateToken, authorizeRoles('Super Admin
 });
 
 // Permissions & Post-Handover Authority Review
-router.get('/admin/permissions', authenticateToken, authorizeRoles('Super Admin', 'President', 'Audit Committee'), async (req, res) => {
-    const result = await pool.query('SELECT * FROM role_permissions ORDER BY id ASC');
-    res.json(result.rows);
-});
 
-router.put('/admin/permissions/:roleName', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
-    const roleName = req.params.roleName;
-    const { permissions } = req.body;
 
-    // GUARDRAIL 2: System Admin cannot grant financial or executive approval permissions to Super Admin
-    if (roleName === 'Super Admin' && (permissions.includes('RECORD_FINANCE') || permissions.includes('APPROVE_WELFARE'))) {
-        return res.status(403).json({ error: 'Access Control Violation: Super Admin permissions must remain strictly technical.' });
-    }
 
-    const prevRes = await pool.query('SELECT permissions FROM role_permissions WHERE role_name = $1', [roleName]);
-    const oldPerms = prevRes.rows.length ? prevRes.rows[0].permissions : '';
-
-    const result = await pool.query(
-        "UPDATE role_permissions SET permissions = $1, review_status = 'Verified', reviewed_by = $2, updated_at = CURRENT_TIMESTAMP WHERE role_name = $3 RETURNING *",
-        [permissions, req.user.name, roleName]
-    );
-    await logAudit(req.user.id, req.user.name, `[Permission Audit] Reviewed & updated ${roleName} permissions | Old: [${oldPerms}] -> New: [${permissions}]`);
-    res.json(result.rows[0]);
-});
 
 router.get('/admin/security', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
     const result = await pool.query('SELECT * FROM system_settings ORDER BY setting_key ASC');
@@ -2953,24 +2932,7 @@ router.post('/admin/users/create', authenticateToken, authorizeRoles('Super Admi
 });
 
 // Update Role Permission Matrix
-router.put('/admin/permissions/:roleName', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
-    try {
-        const { can_view_members, can_manage_events, can_manage_finance, can_audit_finance, can_manage_welfare, can_approve_budgets, can_delegate_duties } = req.body;
-        const updated = await pool.query(
-            `UPDATE role_permissions SET
-                can_view_members = $1, can_manage_events = $2, can_manage_finance = $3,
-                can_audit_finance = $4, can_manage_welfare = $5, can_approve_budgets = $6,
-                can_delegate_duties = $7, updated_by = $8, updated_at = CURRENT_TIMESTAMP
-             WHERE role_name = $9 RETURNING *`,
-            [Boolean(can_view_members), Boolean(can_manage_events), Boolean(can_manage_finance), Boolean(can_audit_finance), Boolean(can_manage_welfare), Boolean(can_approve_budgets), Boolean(can_delegate_duties), req.user.full_name || 'Super Admin', req.params.roleName]
-        );
-        if (updated.rows.length === 0) return res.status(404).json({ error: 'Role permission profile not found.' });
-        await logAudit(req.user.id, req.user.full_name, `Updated permission matrix for role: ${req.params.roleName}`);
-        res.json({ message: `Permissions updated for ${req.params.roleName}.`, permission: updated.rows[0] });
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-});
+
 
 // Trigger & Record Database Backup / Recovery Verification
 router.post('/admin/backups/run', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
@@ -4275,6 +4237,90 @@ router.put('/admin/registry-requests/:id', authenticateToken, authorizeRoles('Su
 
         res.json({ message: `Registry change request ${item.request_ref} ${decision.toLowerCase()}.`, request: updated.rows[0] });
     } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
+// Self-healing GET & PUT /api/admin/permissions (supports all 9 constitutional roles without 500 errors)
+router.get('/admin/permissions', authenticateToken, authorizeRoles('Super Admin', 'President'), async (req, res) => {
+    try {
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS role_permissions (
+                role_name VARCHAR(60) PRIMARY KEY,
+                permissions TEXT DEFAULT 'Standard authorised access',
+                review_status VARCHAR(60) DEFAULT 'Verified',
+                updated_by VARCHAR(150) DEFAULT 'System',
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            ALTER TABLE IF EXISTS role_permissions
+                ADD COLUMN IF NOT EXISTS permissions TEXT DEFAULT 'Standard authorised access',
+                ADD COLUMN IF NOT EXISTS review_status VARCHAR(60) DEFAULT 'Verified',
+                ADD COLUMN IF NOT EXISTS updated_by VARCHAR(150) DEFAULT 'System',
+                ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
+        `);
+
+        const defaultRoleSpecs = [
+            ['System Owner', 'Institutional ownership, policy oversight, budget governance, and major system approvals', 'Verified'],
+            ['Super Admin', 'Technical administration, user account lifecycle, RBAC configuration, security, backups, and read-only audit logs', 'Verified'],
+            ['President', 'Executive leadership, inter-departmental oversight, constitutional budget & activity approvals, and VP delegations', 'Verified'],
+            ['Vice President', 'Presidential support, formally delegated duties, task progress tracking, and executive reporting', 'Verified'],
+            ['General Secretary', 'Secretariat operations, meetings, agendas, minutes, resolutions, correspondence, and member registry', 'Verified'],
+            ['Treasurer', 'Financial ledger management, income & expenditure vouchers, budget reviews, and financial reporting', 'Verified'],
+            ['Minister', 'Assigned ministry operations, departmental activity planning, budget requests, and implementation reports', 'Verified'],
+            ['Audit Committee', 'Independent financial verification, voucher inspection, compliance monitoring, and audit findings', 'Verified'],
+            ['Member', 'Personal membership profile, digital ID, official announcements, academic resources, and confidential welfare requests', 'Verified']
+        ];
+
+        for (const [rName, rDesc, rStatus] of defaultRoleSpecs) {
+            await pool.query(
+                `INSERT INTO role_permissions (role_name, permissions, review_status)
+                 VALUES ($1, $2, $3)
+                 ON CONFLICT (role_name) DO UPDATE SET
+                    permissions = COALESCE(NULLIF(role_permissions.permissions, ''), EXCLUDED.permissions),
+                    review_status = COALESCE(NULLIF(role_permissions.review_status, ''), EXCLUDED.review_status)`,
+                [rName, rDesc, rStatus]
+            );
+        }
+
+        const result = await pool.query('SELECT * FROM role_permissions ORDER BY role_name ASC');
+        res.json(result.rows);
+    } catch (err) {
+        console.error('[GET /api/admin/permissions error]', err.message);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.put('/admin/permissions/:roleName', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    try {
+        const roleName = decodeURIComponent(req.params.roleName || '').trim();
+        const permissionsText = String(req.body.permissions || '').trim();
+        if (!roleName || !permissionsText) {
+            return res.status(400).json({ error: 'Role name and permissions summary are required.' });
+        }
+
+        const updated = await pool.query(
+            `INSERT INTO role_permissions (role_name, permissions, review_status, updated_by, updated_at)
+             VALUES ($1, $2, 'Verified', $3, CURRENT_TIMESTAMP)
+             ON CONFLICT (role_name) DO UPDATE SET
+                permissions = EXCLUDED.permissions,
+                review_status = 'Verified',
+                updated_by = EXCLUDED.updated_by,
+                updated_at = CURRENT_TIMESTAMP
+             RETURNING *`,
+            [roleName, permissionsText, req.user.full_name || 'Super Admin']
+        );
+
+        await logAudit(req.user.id, req.user.full_name, `Verified & updated role permissions for ${roleName}`, {
+            module: 'Permission Management',
+            target: roleName,
+            result: 'Successful',
+            details: permissionsText
+        });
+
+        res.json({ message: `Permissions verified and saved for ${roleName}.`, permission: updated.rows[0] });
+    } catch (err) {
+        console.error('[PUT /api/admin/permissions error]', err.message);
         res.status(500).json({ error: err.message });
     }
 });

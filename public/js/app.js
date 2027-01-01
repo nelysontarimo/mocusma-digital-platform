@@ -246,7 +246,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const cardMembersSub = document.getElementById('cardMembersSub');
 
         if (token && name) {
-            document.getElementById('userStatus').innerText = `${name} (${role} | ${memNo})`;
+            { const _el = document.getElementById('userStatus'); if (_el) _el.innerText = `${name} (${role} | ${memNo})`; }
             authDiv.innerHTML = '<button id="btnOpenProfile" class="btn">My Profile</button><button id="btnLogout" class="btn-outline">Logout</button>';
             if (sysAdminSection) sysAdminSection.style.display = (role === 'Super Admin') ? 'block' : 'none';
             renderRoleDashboard(role);
@@ -256,7 +256,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const currentTheme = localStorage.getItem('mocusma_theme') || 'dark';
             localStorage.clear();
             localStorage.setItem('mocusma_theme', currentTheme);
-            document.getElementById('userStatus').innerText = 'Public Visitor';
+            { const _el = document.getElementById('userStatus'); if (_el) _el.innerText = 'Public Visitor'; }
             authDiv.innerHTML = '<button id="btnOpenLogin" class="btn">Login</button><button id="btnOpenRegister" class="btn-outline">Register (Member)</button>';
             if (sysAdminSection) sysAdminSection.style.display = 'none';
             const leaderSec = document.getElementById('leaderDashboardSection');
@@ -770,7 +770,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         if (res.ok) {
             msg.innerText = 'System update deployed!';
-            document.getElementById('sysVersionBadge').innerText = ver;
+            { const _el = document.getElementById('sysVersionBadge'); if (_el) _el.innerText = ver; }
             document.getElementById('systemUpdateForm').reset();
             loadAdminToolData('adminUpdatesModal');
         }
@@ -6622,7 +6622,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (e.target.id === 'btnMinQuickSubmitReport') {
-            document.getElementById('minRepFormMsg').innerText = '';
+            { const _el = document.getElementById('minRepFormMsg'); if (_el) _el.innerText = ''; }
             document.getElementById('minRepDate').value = new Date().toISOString().slice(0, 10);
             document.getElementById('minImplReportModal').style.display = 'flex';
             return;
