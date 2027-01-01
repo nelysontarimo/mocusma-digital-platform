@@ -2529,7 +2529,7 @@
             <div class="modal-header"><h3>Account Login</h3><button class="close-btn" data-close="loginModal">&times;</button></div>
             <form id="loginForm" autocomplete="off">
                 <div class="form-group"><label for="loginEmail">Username or Email Address *</label><input type="text" id="loginEmail" placeholder="Enter your full name, email, or MOC-ID" autocomplete="off" spellcheck="false" required></div>
-                <div class="form-group"><label>Password</label><input type="password" id="loginPassword" autocomplete="new-password" required></div>
+                <div class="form-group"><label for="loginPassword">Password</label><input type="password" id="loginPassword" autocomplete="new-password" required></div>
                 <button type="submit" class="btn" style="width:100%;">Sign In</button>
                 <div id="loginMsg" class="alert-msg"></div>
             </form>
@@ -2543,10 +2543,10 @@
         <div class="modal-box">
             <div class="modal-header"><h3>System Owner Registration</h3><button class="close-btn" data-close="ownerRegisterModal">&times;</button></div>
             <form id="ownerRegisterForm">
-                <div class="form-group"><label>Full Name</label><input type="text" id="ownerName" required></div>
-                <div class="form-group"><label>Official Email</label><input type="email" id="ownerEmail" required></div>
-                <div class="form-group"><label>Password</label><input type="password" id="ownerPassword" required></div>
-                <div class="form-group"><label>Master Authorization Code</label><input type="password" id="ownerAuthCode" required></div>
+                <div class="form-group"><label for="ownerName">Full Name</label><input type="text" id="ownerName" required></div>
+                <div class="form-group"><label for="ownerEmail">Official Email</label><input type="email" id="ownerEmail" required></div>
+                <div class="form-group"><label for="ownerPassword">Password</label><input type="password" id="ownerPassword" required></div>
+                <div class="form-group"><label for="ownerAuthCode">Master Authorization Code</label><input type="password" id="ownerAuthCode" required></div>
                 <button type="submit" class="btn" style="width:100%;">Create System Admin Account</button>
                 <div id="ownerRegMsg" class="alert-msg"></div>
             </form>
@@ -2572,11 +2572,11 @@
                     <label for="regLastName">Last Name *</label>
                     <input type="text" id="regLastName" required>
                 </div>
-                <div class="form-group"><label>Email Address</label><input type="email" id="regEmail" required></div>
+                <div class="form-group"><label for="regEmail">Email Address</label><input type="email" id="regEmail" required></div>
 
                 <div class="form-row-two-col">
                     <div class="form-group">
-                        <label>Gender *</label>
+                        <label for="regGender">Gender *</label>
                         <select id="regGender" required>
                             <option value="">-- Select Gender --</option>
                             <option value="Male">Male</option>
@@ -2585,7 +2585,7 @@
                         </select>
                     </div>
                     <div class="form-group">
-                        <label>Phone Number *</label>
+                        <label for="regPhone">Phone Number *</label>
                         <input type="tel" id="regPhone" placeholder="+255 7XX XXX XXX" required>
                     </div>
                 </div>
@@ -2594,9 +2594,9 @@
                     <label for="regRegNo">University Registration Number *</label>
                     <input type="text" id="regRegNo" placeholder="e.g. MoCU/BHR/2026/001" required>
                 </div>
-                <div class="form-group"><label>Degree / Diploma Program</label><input type="text" id="regProgram" required></div>
-                <div class="form-group"><label>Year of Study</label><select id="regYear"><option value="1">Year 1</option><option value="2">Year 2</option><option value="3">Year 3</option></select></div>
-                <div class="form-group"><label>Password</label><input type="password" id="regPassword" required></div>
+                <div class="form-group"><label for="regProgram">Degree / Diploma Program</label><input type="text" id="regProgram" required></div>
+                <div class="form-group"><label for="regYear">Year of Study</label><select id="regYear"><option value="1">Year 1</option><option value="2">Year 2</option><option value="3">Year 3</option></select></div>
+                <div class="form-group"><label for="regPassword">Password</label><input type="password" id="regPassword" required></div>
                 <div class="form-group"><label for="regConfirmPassword">Confirm Password *</label><input type="password" id="regConfirmPassword" placeholder="Re-enter your password" required></div>
                 <button type="submit" class="btn" style="width:100%;">Complete Registration</button>
                 <div id="regMsg" class="alert-msg"></div>
@@ -2673,7 +2673,7 @@
 
             <!-- Step A: Select Request Category (4 Selectable Cards) -->
             <div id="welfareStepCategory">
-                <label style="display:block; font-size:0.86rem; font-weight:700; color:var(--text-main); margin-bottom:10px;">
+                <label for="welfareCategoryDisplay" style="display:block; font-size:0.86rem; font-weight:700; color:var(--text-main); margin-bottom:10px;">
                     Step 1 of 2: Select Request Category *
                 </label>
                 <div class="welfare-cat-grid">
@@ -2769,8 +2769,8 @@
         <div class="modal-box">
             <div class="modal-header"><h3>Technical Help & Support</h3><button class="close-btn" data-close="userSupportModal">&times;</button></div>
             <form id="userSupportForm">
-                <div class="form-group"><label>Issue Subject</label><input type="text" id="supSubject" required></div>
-                <div class="form-group"><label>Details</label><textarea id="supDesc" rows="3" required></textarea></div>
+                <div class="form-group"><label for="supSubject">Issue Subject</label><input type="text" id="supSubject" required></div>
+                <div class="form-group"><label for="supDesc">Details</label><textarea id="supDesc" rows="3" required></textarea></div>
                 <button type="submit" class="btn" style="width:100%;">Submit Ticket</button>
                 <div id="supMsg" class="alert-msg"></div>
             </form>
@@ -2814,9 +2814,9 @@
             <!-- Security Policy Settings -->
             <h4 style="font-size:0.95rem; color:var(--emerald); margin-bottom:10px;">System Security Policy</h4>
             <form id="securitySettingsForm">
-                <div class="form-group"><label>Minimum Password Length</label><input type="number" id="secMinPass" min="6" max="32" required></div>
-                <div class="form-group"><label>Public Member Registration</label><select id="secAllowReg"><option value="true">Enabled</option><option value="false">Disabled</option></select></div>
-                <div class="form-group"><label>Maintenance Mode</label><select id="secMaintMode"><option value="false">Off (Normal)</option><option value="true">On (Admin Only)</option></select></div>
+                <div class="form-group"><label for="secMinPass">Minimum Password Length</label><input type="number" id="secMinPass" min="6" max="32" required></div>
+                <div class="form-group"><label for="secAllowReg">Public Member Registration</label><select id="secAllowReg"><option value="true">Enabled</option><option value="false">Disabled</option></select></div>
+                <div class="form-group"><label for="secMaintMode">Maintenance Mode</label><select id="secMaintMode"><option value="false">Off (Normal)</option><option value="true">On (Admin Only)</option></select></div>
                 <button type="submit" class="btn" style="width:100%;">Save Security Policy</button>
                 <div id="secSaveMsg" class="alert-msg"></div>
             </form>
@@ -2907,9 +2907,9 @@
         <div class="modal-box" style="max-width:580px;">
             <div class="modal-header"><h3>Leadership Handover & Term Transition</h3><button class="close-btn" data-close="adminHandoverModal">&times;</button></div>
             <form id="handoverForm" style="margin-bottom:16px; padding-bottom:14px; border-bottom:1px solid var(--border-color);">
-                <div class="form-group"><label>Academic Term</label><input type="text" id="handoverTerm" placeholder="e.g. 2026/2027" required></div>
-                <div class="form-group"><label>Executive Office</label><select id="handoverRole"><option value="President">President</option><option value="Vice President">Vice President</option><option value="General Secretary">General Secretary</option><option value="Treasurer">Treasurer</option><option value="Minister">Minister</option><option value="Audit Committee">Audit Committee</option></select></div>
-                <div class="form-group"><label>Incoming Elected Member</label><select id="handoverIncomingUser" required></select></div>
+                <div class="form-group"><label for="handoverTerm">Academic Term</label><input type="text" id="handoverTerm" placeholder="e.g. 2026/2027" required></div>
+                <div class="form-group"><label for="handoverRole">Executive Office</label><select id="handoverRole"><option value="President">President</option><option value="Vice President">Vice President</option><option value="General Secretary">General Secretary</option><option value="Treasurer">Treasurer</option><option value="Minister">Minister</option><option value="Audit Committee">Audit Committee</option></select></div>
+                <div class="form-group"><label for="handoverIncomingUser">Incoming Elected Member</label><select id="handoverIncomingUser" required></select></div>
                 <button type="submit" class="btn" style="width:100%;">Execute Official Handover</button>
                 <div id="handoverMsg" class="alert-msg"></div>
             </form>
@@ -2921,9 +2921,9 @@
         <div class="modal-box">
             <div class="modal-header"><h3>Treasurer: Record Transaction</h3><button class="close-btn" data-close="treasurerTxModal">&times;</button></div>
             <form id="dedicatedFinanceForm">
-                <div class="form-group"><label>Transaction Type</label><select id="dedFinType"><option value="Income">Income</option><option value="Expense">Expense</option></select></div>
-                <div class="form-group"><label>Amount (TZS)</label><input type="number" id="dedFinAmount" required></div>
-                <div class="form-group"><label>Description</label><input type="text" id="dedFinDesc" required></div>
+                <div class="form-group"><label for="dedFinType">Transaction Type</label><select id="dedFinType"><option value="Income">Income</option><option value="Expense">Expense</option></select></div>
+                <div class="form-group"><label for="dedFinAmount">Amount (TZS)</label><input type="number" id="dedFinAmount" required></div>
+                <div class="form-group"><label for="dedFinDesc">Description</label><input type="text" id="dedFinDesc" required></div>
                 <button type="submit" class="btn" style="width:100%;">Authorize & Save Transaction</button>
                 <div id="dedFinMsg" class="alert-msg"></div>
             </form>
@@ -3179,20 +3179,20 @@
             </div>
             <form id="secMeetingForm">
                 <div class="form-row-two-col">
-                    <div class="form-group"><label>Meeting Title *</label><input type="text" id="mtgTitle" placeholder="e.g. Q1 Executive Committee Meeting" required></div>
-                    <div class="form-group"><label>Meeting Type</label><select id="mtgType"><option value="Executive Committee">Executive Committee</option><option value="General Assembly">General Assembly</option><option value="Emergency Meeting">Emergency Meeting</option><option value="Committee Session">Committee Session</option></select></div>
+                    <div class="form-group"><label for="mtgTitle">Meeting Title *</label><input type="text" id="mtgTitle" placeholder="e.g. Q1 Executive Committee Meeting" required></div>
+                    <div class="form-group"><label for="mtgType">Meeting Type</label><select id="mtgType"><option value="Executive Committee">Executive Committee</option><option value="General Assembly">General Assembly</option><option value="Emergency Meeting">Emergency Meeting</option><option value="Committee Session">Committee Session</option></select></div>
                 </div>
                 <div class="form-row-two-col">
-                    <div class="form-group"><label>Date *</label><input type="date" id="mtgDate" required></div>
-                    <div class="form-group"><label>Time *</label><input type="text" id="mtgTime" placeholder="e.g. 02:00 PM - 04:00 PM" required></div>
+                    <div class="form-group"><label for="mtgDate">Date *</label><input type="date" id="mtgDate" required></div>
+                    <div class="form-group"><label for="mtgTime">Time *</label><input type="text" id="mtgTime" placeholder="e.g. 02:00 PM - 04:00 PM" required></div>
                 </div>
                 <div class="form-row-two-col">
-                    <div class="form-group"><label>Venue *</label><input type="text" id="mtgVenue" placeholder="e.g. MoCU Main Boardroom / Hall B" required></div>
-                    <div class="form-group"><label>Status</label><select id="mtgStatus"><option value="Upcoming">Upcoming</option><option value="Completed">Completed (Past)</option></select></div>
+                    <div class="form-group"><label for="mtgVenue">Venue *</label><input type="text" id="mtgVenue" placeholder="e.g. MoCU Main Boardroom / Hall B" required></div>
+                    <div class="form-group"><label for="mtgStatus">Status</label><select id="mtgStatus"><option value="Upcoming">Upcoming</option><option value="Completed">Completed (Past)</option></select></div>
                 </div>
-                <div class="form-group"><label>Invited Participants / Distribution List</label><input type="text" id="mtgInvites" placeholder="e.g. All Executive Leaders, Class Representatives"></div>
-                <div class="form-group"><label>Preliminary Agenda Summary</label><textarea id="mtgAgenda" rows="3" placeholder="Key agenda items for this meeting..."></textarea></div>
-                <div class="form-group"><label>Attached Notice / Briefing Document URL (Optional)</label><input type="text" id="mtgAttachment" placeholder="https://... or /docs/agenda.pdf"></div>
+                <div class="form-group"><label for="mtgInvites">Invited Participants / Distribution List</label><input type="text" id="mtgInvites" placeholder="e.g. All Executive Leaders, Class Representatives"></div>
+                <div class="form-group"><label for="mtgAgenda">Preliminary Agenda Summary</label><textarea id="mtgAgenda" rows="3" placeholder="Key agenda items for this meeting..."></textarea></div>
+                <div class="form-group"><label for="mtgAttachment">Attached Notice / Briefing Document URL (Optional)</label><input type="text" id="mtgAttachment" placeholder="https://... or /docs/agenda.pdf"></div>
                 <button type="submit" class="btn" style="width:100%;">Save & Schedule Meeting</button>
                 <div id="mtgFormMsg" class="alert-msg"></div>
             </form>
@@ -3210,19 +3210,19 @@
             <form id="secAttendanceForm" style="margin-bottom:16px; padding-bottom:14px; border-bottom:1px solid var(--border-color);">
                 <input type="hidden" id="attMeetingId">
                 <div class="form-row-two-col">
-                    <div class="form-group"><label>Member Full Name *</label><input type="text" id="attMemberName" placeholder="Enter member name" required></div>
-                    <div class="form-group"><label>Membership ID (Optional)</label><input type="text" id="attMemberId" placeholder="e.g. MOC-000105"></div>
+                    <div class="form-group"><label for="attMemberName">Member Full Name *</label><input type="text" id="attMemberName" placeholder="Enter member name" required></div>
+                    <div class="form-group"><label for="attMemberId">Membership ID (Optional)</label><input type="text" id="attMemberId" placeholder="e.g. MOC-000105"></div>
                 </div>
                 <div class="form-row-two-col">
                     <div class="form-group">
-                        <label>Attendance Status *</label>
+                        <label for="attStatus">Attendance Status *</label>
                         <select id="attStatus">
                             <option value="Present">Present</option>
                             <option value="Absent">Absent</option>
                             <option value="Apology">Apology (Excused)</option>
                         </select>
                     </div>
-                    <div class="form-group"><label>Remarks (Optional)</label><input type="text" id="attRemarks" placeholder="e.g. Sent written apology"></div>
+                    <div class="form-group"><label for="attRemarks">Remarks (Optional)</label><input type="text" id="attRemarks" placeholder="e.g. Sent written apology"></div>
                 </div>
                 <button type="submit" class="btn" style="width:100%;">Record Attendance Entry</button>
                 <div id="attFormMsg" class="alert-msg"></div>
@@ -3240,15 +3240,15 @@
             </div>
             <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:12px;">Note: The General Secretary records and monitors agreed follow-up actions without overriding executive implementation authority.</p>
             <form id="secActionForm">
-                <div class="form-group"><label>Related Resolution Reference *</label><input type="text" id="actResRef" placeholder="e.g. RES-2026-0101" required></div>
-                <div class="form-group"><label>Action Item Description *</label><input type="text" id="actTitle" placeholder="e.g. Submit semester budget proposal to Treasury" required></div>
+                <div class="form-group"><label for="actResRef">Related Resolution Reference *</label><input type="text" id="actResRef" placeholder="e.g. RES-2026-0101" required></div>
+                <div class="form-group"><label for="actTitle">Action Item Description *</label><input type="text" id="actTitle" placeholder="e.g. Submit semester budget proposal to Treasury" required></div>
                 <div class="form-row-two-col">
-                    <div class="form-group"><label>Responsible Person *</label><input type="text" id="actPerson" placeholder="e.g. Minister of Academics" required></div>
-                    <div class="form-group"><label>Due Date *</label><input type="date" id="actDueDate" required></div>
+                    <div class="form-group"><label for="actPerson">Responsible Person *</label><input type="text" id="actPerson" placeholder="e.g. Minister of Academics" required></div>
+                    <div class="form-group"><label for="actDueDate">Due Date *</label><input type="date" id="actDueDate" required></div>
                 </div>
                 <div class="form-row-two-col">
-                    <div class="form-group"><label>Status</label><select id="actStatus"><option value="Pending">Pending</option><option value="In Progress">In Progress</option><option value="Completed">Completed</option></select></div>
-                    <div class="form-group"><label>Progress Remarks</label><input type="text" id="actRemarks" placeholder="Initial status notes..."></div>
+                    <div class="form-group"><label for="actStatus">Status</label><select id="actStatus"><option value="Pending">Pending</option><option value="In Progress">In Progress</option><option value="Completed">Completed</option></select></div>
+                    <div class="form-group"><label for="actRemarks">Progress Remarks</label><input type="text" id="actRemarks" placeholder="Initial status notes..."></div>
                 </div>
                 <button type="submit" class="btn" style="width:100%;">Register Action Item</button>
                 <div id="actFormMsg" class="alert-msg"></div>
@@ -3265,16 +3265,16 @@
             </div>
             <form id="secCorrespondenceForm">
                 <div class="form-row-two-col">
-                    <div class="form-group"><label>Direction *</label><select id="corrDirection"><option value="Incoming">Incoming Correspondence</option><option value="Outgoing">Outgoing Correspondence</option></select></div>
-                    <div class="form-group"><label>Date Received / Sent *</label><input type="date" id="corrDate" required></div>
+                    <div class="form-group"><label for="corrDirection">Direction *</label><select id="corrDirection"><option value="Incoming">Incoming Correspondence</option><option value="Outgoing">Outgoing Correspondence</option></select></div>
+                    <div class="form-group"><label for="corrDate">Date Received / Sent *</label><input type="date" id="corrDate" required></div>
                 </div>
-                <div class="form-group"><label>Subject / Reference Title *</label><input type="text" id="corrSubject" placeholder="e.g. Invitation to Annual Co-operative Forum" required></div>
+                <div class="form-group"><label for="corrSubject">Subject / Reference Title *</label><input type="text" id="corrSubject" placeholder="e.g. Invitation to Annual Co-operative Forum" required></div>
                 <div class="form-row-two-col">
-                    <div class="form-group"><label>Sender *</label><input type="text" id="corrSender" placeholder="Originating office or person" required></div>
-                    <div class="form-group"><label>Recipient *</label><input type="text" id="corrRecipient" placeholder="Receiving office or person" required></div>
+                    <div class="form-group"><label for="corrSender">Sender *</label><input type="text" id="corrSender" placeholder="Originating office or person" required></div>
+                    <div class="form-group"><label for="corrRecipient">Recipient *</label><input type="text" id="corrRecipient" placeholder="Receiving office or person" required></div>
                 </div>
-                <div class="form-group"><label>Supporting Document URL (Optional)</label><input type="text" id="corrAttachment" placeholder="https://... or /docs/letter.pdf"></div>
-                <div class="form-group"><label>Summary / Registry Notes</label><textarea id="corrNotes" rows="3" placeholder="Brief summary of correspondence contents..."></textarea></div>
+                <div class="form-group"><label for="corrAttachment">Supporting Document URL (Optional)</label><input type="text" id="corrAttachment" placeholder="https://... or /docs/letter.pdf"></div>
+                <div class="form-group"><label for="corrNotes">Summary / Registry Notes</label><textarea id="corrNotes" rows="3" placeholder="Brief summary of correspondence contents..."></textarea></div>
                 <button type="submit" class="btn" style="width:100%;">Save Correspondence Entry</button>
                 <div id="corrFormMsg" class="alert-msg"></div>
             </form>
@@ -3291,20 +3291,20 @@
             <form id="trFullTransactionForm">
                 <div class="form-row-two-col">
                     <div class="form-group">
-                        <label>Transaction Type *</label>
+                        <label for="trTxType">Transaction Type *</label>
                         <select id="trTxType">
                             <option value="Income">Income (Funds Received)</option>
                             <option value="Expense">Expenditure (Funds Spent)</option>
                         </select>
                     </div>
                     <div class="form-group">
-                        <label>Transaction Date *</label>
+                        <label for="trTxDate">Transaction Date *</label>
                         <input type="date" id="trTxDate" required>
                     </div>
                 </div>
                 <div class="form-row-two-col">
                     <div class="form-group">
-                        <label>Category *</label>
+                        <label for="trTxCategory">Category *</label>
                         <select id="trTxCategory">
                             <option value="Membership Contributions">Membership Contributions</option>
                             <option value="Event & Seminar Fees">Event & Seminar Fees</option>
@@ -3315,32 +3315,32 @@
                         </select>
                     </div>
                     <div class="form-group">
-                        <label>Amount (TZS) *</label>
+                        <label for="trTxAmount">Amount (TZS) *</label>
                         <input type="number" id="trTxAmount" min="1" step="0.01" placeholder="e.g. 150000" required>
                     </div>
                 </div>
                 <div class="form-row-two-col">
                     <div class="form-group">
-                        <label>Department or Activity Concerned *</label>
+                        <label for="trTxDept">Department or Activity Concerned *</label>
                         <input type="text" id="trTxDept" placeholder="e.g. Ministry of Academics / General" required>
                     </div>
                     <div class="form-group">
-                        <label id="lblTrSourcePayee">Source of Income / Payee *</label>
+                        <label for="trTxSource" id="lblTrSourcePayee">Source of Income / Payee *</label>
                         <input type="text" id="trTxSource" placeholder="e.g. Member Dues Batch #4 / Supplier" required>
                     </div>
                 </div>
                 <div class="form-row-two-col">
                     <div class="form-group">
-                        <label>Initiated By (Requester) *</label>
+                        <label for="trTxInitiator">Initiated By (Requester) *</label>
                         <input type="text" id="trTxInitiator" placeholder="Name & Role of Initiator" required>
                     </div>
                     <div class="form-group">
-                        <label>Supporting Receipt / Invoice URL</label>
+                        <label for="trTxDocUrl">Supporting Receipt / Invoice URL</label>
                         <input type="text" id="trTxDocUrl" placeholder="https://... or /docs/receipt.pdf">
                     </div>
                 </div>
                 <div class="form-group">
-                    <label>Transaction Description *</label>
+                    <label for="trTxDesc">Transaction Description *</label>
                     <textarea id="trTxDesc" rows="3" placeholder="Provide clear financial details..." required></textarea>
                 </div>
                 <button type="submit" class="btn" style="width:100%;">Save Financial Transaction</button>
@@ -3360,14 +3360,14 @@
             <form id="trBudgetReviewForm">
                 <input type="hidden" id="trReviewBudgetId">
                 <div class="form-group">
-                    <label>Treasurer Review Decision *</label>
+                    <label for="trReviewDecision">Treasurer Review Decision *</label>
                     <select id="trReviewDecision">
                         <option value="Forwarded for Approval">Forward to President / Authorised Committee for Approval</option>
                         <option value="Returned for Clarification">Return to Requesting Department for Clarification</option>
                     </select>
                 </div>
                 <div class="form-group">
-                    <label>Treasurer Review Comments & Budget Comparison Notes *</label>
+                    <label for="trReviewComments">Treasurer Review Comments & Budget Comparison Notes *</label>
                     <textarea id="trReviewComments" rows="3" placeholder="Record budget availability comparison and verification comments..." required></textarea>
                 </div>
                 <button type="submit" class="btn" style="width:100%;">Submit Treasurer Review</button>
@@ -3386,7 +3386,7 @@
             <form id="trDocArchiveForm">
                 <div class="form-row-two-col">
                     <div class="form-group">
-                        <label>Document Type *</label>
+                        <label for="trDocType">Document Type *</label>
                         <select id="trDocType">
                             <option value="Receipt">Receipt</option>
                             <option value="Invoice">Invoice</option>
@@ -3394,26 +3394,26 @@
                         </select>
                     </div>
                     <div class="form-group">
-                        <label>Document Date *</label>
+                        <label for="trDocDate">Document Date *</label>
                         <input type="date" id="trDocDate" required>
                     </div>
                 </div>
                 <div class="form-row-two-col">
                     <div class="form-group">
-                        <label>Document Title *</label>
+                        <label for="trDocTitle">Document Title *</label>
                         <input type="text" id="trDocTitle" placeholder="e.g. Seminar Hall Receipt #042" required>
                     </div>
                     <div class="form-group">
-                        <label>Related Transaction ID</label>
+                        <label for="trDocTxRef">Related Transaction ID</label>
                         <input type="text" id="trDocTxRef" placeholder="e.g. TX-2026-0102">
                     </div>
                 </div>
                 <div class="form-group">
-                    <label>Document / File URL</label>
+                    <label for="trDocFileUrl">Document / File URL</label>
                     <input type="text" id="trDocFileUrl" placeholder="https://... or /docs/invoice.pdf">
                 </div>
                 <div class="form-group">
-                    <label>Notes</label>
+                    <label for="trDocNotes">Notes</label>
                     <textarea id="trDocNotes" rows="2" placeholder="Verification notes..."></textarea>
                 </div>
                 <button type="submit" class="btn" style="width:100%;">Save to Financial Archive</button>
@@ -3433,7 +3433,7 @@
             <form id="trCompletePaymentForm">
                 <input type="hidden" id="payTxId">
                 <div class="form-group">
-                    <label>Approved Payment Channel *</label>
+                    <label for="payChannel">Approved Payment Channel *</label>
                     <select id="payChannel">
                         <option value="Official Club Bank Account">Official Club Bank Account</option>
                         <option value="Institutional Bursar Voucher">Institutional Bursar Voucher</option>
@@ -3441,7 +3441,7 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label>Payment Receipt / Bank Slip Evidence URL *</label>
+                    <label for="payEvidenceUrl">Payment Receipt / Bank Slip Evidence URL *</label>
                     <input type="text" id="payEvidenceUrl" placeholder="https://... or /docs/bank-slip.pdf" required>
                 </div>
                 <button type="submit" class="btn" style="width:100%;">Confirm Payment & Assign Final Record</button>
@@ -3472,40 +3472,40 @@
             <form id="minActivityPlanForm">
                 <div class="form-row-two-col">
                     <div class="form-group">
-                        <label>Activity Title *</label>
+                        <label for="minActTitle">Activity Title *</label>
                         <input type="text" id="minActTitle" placeholder="Name of the proposed activity" required>
                     </div>
                     <div class="form-group">
-                        <label>Planned Date *</label>
+                        <label for="minActDate">Planned Date *</label>
                         <input type="date" id="minActDate" required>
                     </div>
                 </div>
                 <div class="form-group">
-                    <label>Activity Description *</label>
+                    <label for="minActDesc">Activity Description *</label>
                     <textarea id="minActDesc" rows="3" placeholder="Detailed explanation of the proposed activity..." required></textarea>
                 </div>
                 <div class="form-row-two-col">
                     <div class="form-group">
-                        <label>Objectives *</label>
+                        <label for="minActObjectives">Objectives *</label>
                         <textarea id="minActObjectives" rows="2" placeholder="What the department intends to achieve..." required></textarea>
                     </div>
                     <div class="form-group">
-                        <label>Expected Outcomes *</label>
+                        <label for="minActOutcomes">Expected Outcomes *</label>
                         <textarea id="minActOutcomes" rows="2" placeholder="Expected measurable results..." required></textarea>
                     </div>
                 </div>
                 <div class="form-row-two-col">
                     <div class="form-group">
-                        <label>Required Resources</label>
+                        <label for="minActResources">Required Resources</label>
                         <input type="text" id="minActResources" placeholder="e.g. Lecture Hall, Projector, Stationery">
                     </div>
                     <div class="form-group">
-                        <label>Estimated Budget (TZS) *</label>
+                        <label for="minActEstBudget">Estimated Budget (TZS) *</label>
                         <input type="number" id="minActEstBudget" min="0" step="0.01" placeholder="e.g. 250000" required>
                     </div>
                 </div>
                 <div class="form-group">
-                    <label>Supporting Documents URL (Optional)</label>
+                    <label for="minActDocs">Supporting Documents URL (Optional)</label>
                     <input type="text" id="minActDocs" placeholder="https://... or /docs/concept-note.pdf">
                 </div>
                 <button type="submit" class="btn" style="width:100%;">Save & Submit Activity Plan</button>
@@ -3525,29 +3525,29 @@
             <form id="minBudgetRequestForm">
                 <div class="form-row-two-col">
                     <div class="form-group">
-                        <label>Activity Concerned (Reference)</label>
+                        <label for="minBdgActRef">Activity Concerned (Reference)</label>
                         <input type="text" id="minBdgActRef" placeholder="e.g. ACT-DEPT-2026-0101">
                     </div>
                     <div class="form-group">
-                        <label>Requested Amount (TZS) *</label>
+                        <label for="minBdgAmount">Requested Amount (TZS) *</label>
                         <input type="number" id="minBdgAmount" min="1" step="0.01" placeholder="e.g. 250000" required>
                     </div>
                 </div>
                 <div class="form-group">
-                    <label>Purpose of Requested Funds *</label>
+                    <label for="minBdgPurpose">Purpose of Requested Funds *</label>
                     <input type="text" id="minBdgPurpose" placeholder="e.g. Academic Seminar Facilitation & Printing" required>
                 </div>
                 <div class="form-group">
-                    <label>Budget Breakdown *</label>
+                    <label for="minBdgBreakdown">Budget Breakdown *</label>
                     <textarea id="minBdgBreakdown" rows="3" placeholder="Itemized cost breakdown (e.g. Printing: TZS 80,000; Refreshments: TZS 170,000)..." required></textarea>
                 </div>
                 <div class="form-row-two-col">
                     <div class="form-group">
-                        <label>Supporting Documents URL</label>
+                        <label for="minBdgDocs">Supporting Documents URL</label>
                         <input type="text" id="minBdgDocs" placeholder="https://... or /docs/quotation.pdf">
                     </div>
                     <div class="form-group">
-                        <label>Submission Action *</label>
+                        <label for="minBdgSubmitMode">Submission Action *</label>
                         <select id="minBdgSubmitMode">
                             <option value="Submit">Submit for Treasurer Review</option>
                             <option value="Draft">Save as Draft</option>
@@ -3571,7 +3571,7 @@
             <form id="minActivityProgressForm">
                 <input type="hidden" id="minProgActId">
                 <div class="form-group">
-                    <label>Operational Status *</label>
+                    <label for="minProgStatus">Operational Status *</label>
                     <select id="minProgStatus">
                         <option value="Planned">Planned</option>
                         <option value="Approved">Approved</option>
@@ -3582,11 +3582,11 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label>Implementation Progress Details *</label>
+                    <label for="minProgNotes">Implementation Progress Details *</label>
                     <textarea id="minProgNotes" rows="3" placeholder="Describe implementation milestones, attendance, or reasons for postponement..." required></textarea>
                 </div>
                 <div class="form-group">
-                    <label>Relevant Evidence / Photo URL (Optional)</label>
+                    <label for="minProgEvidence">Relevant Evidence / Photo URL (Optional)</label>
                     <input type="text" id="minProgEvidence" placeholder="https://... or /images/event-photo.jpg">
                 </div>
                 <button type="submit" class="btn" style="width:100%;">Save Implementation Update</button>
@@ -3605,45 +3605,45 @@
             <form id="minImplReportForm">
                 <div class="form-row-two-col">
                     <div class="form-group">
-                        <label>Activity Being Reported *</label>
+                        <label for="minRepActTitle">Activity Being Reported *</label>
                         <input type="text" id="minRepActTitle" placeholder="Activity title or reference" required>
                     </div>
                     <div class="form-group">
-                        <label>Actual Implementation Date *</label>
+                        <label for="minRepDate">Actual Implementation Date *</label>
                         <input type="date" id="minRepDate" required>
                     </div>
                 </div>
                 <div class="form-group">
-                    <label>Activities Conducted *</label>
+                    <label for="minRepConducted">Activities Conducted *</label>
                     <textarea id="minRepConducted" rows="3" placeholder="Detail what was conducted during the activity..." required></textarea>
                 </div>
                 <div class="form-row-two-col">
                     <div class="form-group">
-                        <label>Achievements & Results *</label>
+                        <label for="minRepAchievements">Achievements & Results *</label>
                         <textarea id="minRepAchievements" rows="2" placeholder="Key outcomes achieved..." required></textarea>
                     </div>
                     <div class="form-group">
-                        <label>Challenges Encountered</label>
+                        <label for="minRepChallenges">Challenges Encountered</label>
                         <textarea id="minRepChallenges" rows="2" placeholder="Any operational challenges..."></textarea>
                     </div>
                 </div>
                 <div class="form-row-two-col">
                     <div class="form-group">
-                        <label>Actual Recorded Expenditure (TZS)</label>
+                        <label for="minRepExpense">Actual Recorded Expenditure (TZS)</label>
                         <input type="number" id="minRepExpense" min="0" step="0.01" placeholder="e.g. 240000">
                     </div>
                     <div class="form-group">
-                        <label>Supporting Evidence / Photos URL</label>
+                        <label for="minRepEvidence">Supporting Evidence / Photos URL</label>
                         <input type="text" id="minRepEvidence" placeholder="https://... or /docs/report-photos.pdf">
                     </div>
                 </div>
                 <div class="form-row-two-col">
                     <div class="form-group">
-                        <label>Recommendations</label>
+                        <label for="minRepRecs">Recommendations</label>
                         <input type="text" id="minRepRecs" placeholder="Suggested improvements for future activities">
                     </div>
                     <div class="form-group">
-                        <label>Report Action *</label>
+                        <label for="minRepStatus">Report Action *</label>
                         <select id="minRepStatus">
                             <option value="Submitted">Submit Report to Leadership</option>
                             <option value="Draft">Save as Draft</option>
@@ -3666,7 +3666,7 @@
             <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:12px;">Your workspace enforces strict department isolation. Select your assigned MoCUSMA Ministry:</p>
             <form id="minSetDeptForm">
                 <div class="form-group">
-                    <label>Select Department *</label>
+                    <label for="minDeptSelect">Select Department *</label>
                     <select id="minDeptSelect">
                         <option value="Ministry of Academic Affairs">Ministry of Academic Affairs</option>
                         <option value="Ministry of Student Welfare">Ministry of Student Welfare</option>
@@ -3691,17 +3691,17 @@
             <form id="audFindingForm">
                 <div class="form-row-two-col">
                     <div class="form-group">
-                        <label>Finding Title *</label>
+                        <label for="audFndTitle">Finding Title *</label>
                         <input type="text" id="audFndTitle" placeholder="Short description of identified concern" required>
                     </div>
                     <div class="form-group">
-                        <label>Related Transaction ID</label>
+                        <label for="audFndTxRef">Related Transaction ID</label>
                         <input type="text" id="audFndTxRef" placeholder="e.g. TX-2026-0102">
                     </div>
                 </div>
                 <div class="form-row-two-col">
                     <div class="form-group">
-                        <label>Finding Category *</label>
+                        <label for="audFndCategory">Finding Category *</label>
                         <select id="audFndCategory">
                             <option value="Financial">Financial</option>
                             <option value="Documentation">Documentation</option>
@@ -3710,7 +3710,7 @@
                         </select>
                     </div>
                     <div class="form-group">
-                        <label>Risk Level *</label>
+                        <label for="audFndRisk">Risk Level *</label>
                         <select id="audFndRisk">
                             <option value="Low">Low</option>
                             <option value="Medium" selected>Medium</option>
@@ -3720,15 +3720,15 @@
                     </div>
                 </div>
                 <div class="form-group">
-                    <label>Detailed Description of Concern *</label>
+                    <label for="audFndDesc">Detailed Description of Concern *</label>
                     <textarea id="audFndDesc" rows="3" placeholder="Explain the irregularity, missing evidence, or procedural gap..." required></textarea>
                 </div>
                 <div class="form-group">
-                    <label>Supporting Evidence / Record Reference</label>
+                    <label for="audFndEvidence">Supporting Evidence / Record Reference</label>
                     <input type="text" id="audFndEvidence" placeholder="e.g. Missing supplier invoice on TX-2026-0102">
                 </div>
                 <div class="form-group">
-                    <label>Proposed Corrective Recommendation *</label>
+                    <label for="audFndRec">Proposed Corrective Recommendation *</label>
                     <textarea id="audFndRec" rows="2" placeholder="Recommended corrective action for responsible office..." required></textarea>
                 </div>
                 <button type="submit" class="btn" style="width:100%;">Save Formal Audit Finding</button>
@@ -3747,11 +3747,11 @@
             <form id="audRecommendationForm">
                 <div class="form-row-two-col">
                     <div class="form-group">
-                        <label>Related Finding ID (Optional)</label>
+                        <label for="audRecFndRef">Related Finding ID (Optional)</label>
                         <input type="text" id="audRecFndRef" placeholder="e.g. FND-2026-0101">
                     </div>
                     <div class="form-group">
-                        <label>Responsible Office *</label>
+                        <label for="audRecOffice">Responsible Office *</label>
                         <select id="audRecOffice">
                             <option value="Treasurer">Treasurer</option>
                             <option value="General Secretary">General Secretary</option>
@@ -3761,7 +3761,7 @@
                     </div>
                 </div>
                 <div class="form-group">
-                    <label>Corrective Recommendation *</label>
+                    <label for="audRecText">Corrective Recommendation *</label>
                     <textarea id="audRecText" rows="3" placeholder="Specify required corrective documentation or procedural action..." required></textarea>
                 </div>
                 <button type="submit" class="btn" style="width:100%;">Issue Recommendation</button>
@@ -3783,17 +3783,17 @@
                 <input type="hidden" id="presDecRelRef" value="">
                 <div class="form-row-two-col">
                     <div class="form-group">
-                        <label>Request / Decision Title *</label>
+                        <label for="presDecTitle">Request / Decision Title *</label>
                         <input type="text" id="presDecTitle" required>
                     </div>
                     <div class="form-group">
-                        <label>Department Concerned *</label>
+                        <label for="presDecDept">Department Concerned *</label>
                         <input type="text" id="presDecDept" value="Executive" required>
                     </div>
                 </div>
                 <div class="form-row-two-col">
                     <div class="form-group">
-                        <label>Authorised Decision *</label>
+                        <label for="presDecAction">Authorised Decision *</label>
                         <select id="presDecAction">
                             <option value="Approved">Approve Within Constitutional Authority</option>
                             <option value="Returned for Clarification">Return for Clarification</option>
@@ -3802,12 +3802,12 @@
                         </select>
                     </div>
                     <div class="form-group" id="grpPresApprovedAmt">
-                        <label>Approved Amount (TZS ? If Budget)</label>
+                        <label for="presDecApprovedAmt">Approved Amount (TZS ? If Budget)</label>
                         <input type="number" id="presDecApprovedAmt" min="0" step="0.01" placeholder="Leave blank for full requested amount">
                     </div>
                 </div>
                 <div class="form-group">
-                    <label>Decision Comments & Constitutional Reason *</label>
+                    <label for="presDecComments">Decision Comments & Constitutional Reason *</label>
                     <textarea id="presDecComments" rows="3" placeholder="Record official presidential reasoning, conditions, or guidance..." required></textarea>
                 </div>
                 <button type="submit" class="btn" style="width:100%;">Confirm & Record Official Decision</button>
@@ -3827,7 +3827,7 @@
             <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:12px;">Submit a formal verification request to the General Secretary / Super Admin to correct protected membership or university records.</p>
             <form id="memCorrectionForm">
                 <div class="form-group">
-                    <label>Record Field Requiring Correction *</label>
+                    <label for="memCorrField">Record Field Requiring Correction *</label>
                     <select id="memCorrField">
                         <option value="Membership Number">Membership Number</option>
                         <option value="Membership Verification Status">Membership Verification Status</option>
@@ -3837,11 +3837,11 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label>Correct Value Requested *</label>
+                    <label for="memCorrValue">Correct Value Requested *</label>
                     <input type="text" id="memCorrValue" placeholder="Enter the accurate value" required>
                 </div>
                 <div class="form-group">
-                    <label>Explanation / Supporting Reference *</label>
+                    <label for="memCorrReason">Explanation / Supporting Reference *</label>
                     <textarea id="memCorrReason" rows="3" placeholder="Explain why this record requires correction..." required></textarea>
                 </div>
                 <button type="submit" class="btn" style="width:100%;">Submit Correction Request</button>
@@ -3860,12 +3860,12 @@
             <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:12px;">Note: Your Membership Number and Membership Status are protected governance records and cannot be edited directly here.</p>
             <form id="memProfileUpdateForm">
                 <div class="form-row-two-col">
-                    <div class="form-group"><label>Full Name *</label><input type="text" id="memEditName" required></div>
-                    <div class="form-group"><label>Phone Number</label><input type="text" id="memEditPhone" placeholder="+255 XXX XXX XXX"></div>
+                    <div class="form-group"><label for="memEditName">Full Name *</label><input type="text" id="memEditName" required></div>
+                    <div class="form-group"><label for="memEditPhone">Phone Number</label><input type="text" id="memEditPhone" placeholder="+255 XXX XXX XXX"></div>
                 </div>
                 <div class="form-row-two-col">
-                    <div class="form-group"><label>Programme</label><input type="text" id="memEditProgramme"></div>
-                    <div class="form-group"><label>Year of Study</label>
+                    <div class="form-group"><label for="memEditProgramme">Programme</label><input type="text" id="memEditProgramme"></div>
+                    <div class="form-group"><label for="memEditYear">Year of Study</label>
                         <select id="memEditYear">
                             <option value="Year 1">Year 1</option>
                             <option value="Year 2">Year 2</option>
@@ -3875,8 +3875,8 @@
                     </div>
                 </div>
                 <div class="form-row-two-col">
-                    <div class="form-group"><label>University Registration Number</label><input type="text" id="memEditRegNo"></div>
-                    <div class="form-group"><label>Profile Picture URL (Optional)</label><input type="text" id="memEditAvatar"></div>
+                    <div class="form-group"><label for="memEditRegNo">University Registration Number</label><input type="text" id="memEditRegNo"></div>
+                    <div class="form-group"><label for="memEditAvatar">Profile Picture URL (Optional)</label><input type="text" id="memEditAvatar"></div>
                 </div>
                 <button type="submit" class="btn" style="width:100%;">Save Permitted Changes</button>
                 <div id="memProfileMsg" class="alert-msg"></div>
@@ -3892,7 +3892,7 @@
             </div>
             <form id="memWelfareForm">
                 <div class="form-row-two-col">
-                    <div class="form-group"><label>Request Category *</label>
+                    <div class="form-group"><label for="memWfCategory">Request Category *</label>
                         <select id="memWfCategory">
                             <option value="Academic Challenges">1. Academic Challenges</option>
                             <option value="Social Challenges">2. Social Challenges</option>
@@ -3900,10 +3900,10 @@
                             <option value="Other Welfare Matters">4. Other Welfare Matters</option>
                         </select>
                     </div>
-                    <div class="form-group"><label>Subject *</label><input type="text" id="memWfSubject" required></div>
+                    <div class="form-group"><label for="memWfSubject">Subject *</label><input type="text" id="memWfSubject" required></div>
                 </div>
-                <div class="form-group"><label>Description of Challenge *</label><textarea id="memWfDesc" rows="3" required></textarea></div>
-                <div class="form-group"><label>Supporting Documents URL (Optional)</label><input type="text" id="memWfDocUrl"></div>
+                <div class="form-group"><label for="memWfDesc">Description of Challenge *</label><textarea id="memWfDesc" rows="3" required></textarea></div>
+                <div class="form-group"><label for="memWfDocUrl">Supporting Documents URL (Optional)</label><input type="text" id="memWfDocUrl"></div>
                 <button type="submit" class="btn" style="width:100%;">Submit Confidential Request</button>
                 <div id="memWfMsg" class="alert-msg"></div>
             </form>
@@ -3918,7 +3918,7 @@
             </div>
             <form id="memFeedbackForm">
                 <div class="form-row-two-col">
-                    <div class="form-group"><label>Feedback Category *</label>
+                    <div class="form-group"><label for="memFdbCategory">Feedback Category *</label>
                         <select id="memFdbCategory">
                             <option value="Suggestions">Suggestions</option>
                             <option value="Service Improvement">Service Improvement</option>
@@ -3927,10 +3927,10 @@
                             <option value="Other">Other</option>
                         </select>
                     </div>
-                    <div class="form-group"><label>Subject *</label><input type="text" id="memFdbSubject" required></div>
+                    <div class="form-group"><label for="memFdbSubject">Subject *</label><input type="text" id="memFdbSubject" required></div>
                 </div>
-                <div class="form-group"><label>Message *</label><textarea id="memFdbMessage" rows="3" required></textarea></div>
-                <div class="form-group"><label>Supporting Attachment URL (Optional)</label><input type="text" id="memFdbAttach"></div>
+                <div class="form-group"><label for="memFdbMessage">Message *</label><textarea id="memFdbMessage" rows="3" required></textarea></div>
+                <div class="form-group"><label for="memFdbAttach">Supporting Attachment URL (Optional)</label><input type="text" id="memFdbAttach"></div>
                 <button type="submit" class="btn" style="width:100%;">Send Feedback</button>
                 <div id="memFdbMsg" class="alert-msg"></div>
             </form>
@@ -5281,7 +5281,7 @@
                   '</div>' +
                   '<form id="saLeadershipTransitionForm" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px; margin-bottom:18px; padding:14px; border:1px solid var(--border-color, #dce2e6); border-radius:12px;">' +
                     '<div class="form-group"><label>Incoming Officer Account *</label><select id="saLdrUserId" required><option value="">-- Select User --</option>' + userOpts + '</select></div>' +
-                    '<div class="form-group"><label>Approved Leadership Office *</label><select id="saLdrOffice" required>' +
+                    '<div class="form-group"><label for="saLdrOffice">Approved Leadership Office *</label><select id="saLdrOffice" required>' +
                       '<option value="President">President</option>' +
                       '<option value="Vice President">Vice President</option>' +
                       '<option value="General Secretary">General Secretary</option>' +
@@ -5290,10 +5290,10 @@
                       '<option value="Welfare">Welfare Officer</option>' +
                       '<option value="Audit Committee">Supervisory / Audit Committee</option>' +
                     '</select></div>' +
-                    '<div class="form-group"><label>Ministry / Department Scope</label><input type="text" id="saLdrDept" placeholder="e.g. Executive / Academic"></div>' +
-                    '<div class="form-group"><label>Authorised Approval Reference *</label><input type="text" id="saLdrRef" placeholder="e.g. ELECT-2026-PRES-01" required></div>' +
-                    '<div class="form-group"><label>Leadership Start Date *</label><input type="date" id="saLdrStart" required></div>' +
-                    '<div class="form-group"><label>Leadership End Date</label><input type="date" id="saLdrEnd"></div>' +
+                    '<div class="form-group"><label for="saLdrDept">Ministry / Department Scope</label><input type="text" id="saLdrDept" placeholder="e.g. Executive / Academic"></div>' +
+                    '<div class="form-group"><label for="saLdrRef">Authorised Approval Reference *</label><input type="text" id="saLdrRef" placeholder="e.g. ELECT-2026-PRES-01" required></div>' +
+                    '<div class="form-group"><label for="saLdrStart">Leadership Start Date *</label><input type="date" id="saLdrStart" required></div>' +
+                    '<div class="form-group"><label for="saLdrEnd">Leadership End Date</label><input type="date" id="saLdrEnd"></div>' +
                     '<div class="form-group" style="grid-column:1 / -1;"><label style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" id="saLdrRevokePrev" checked style="width:auto;"> <span>Automatically revoke previous officeholder permissions and mark their term completed upon handover</span></label></div>' +
                     '<div style="grid-column:1 / -1;"><button type="submit" class="btn">Execute Authorised Leadership Transition</button></div>' +
                   '</form>' +
@@ -5384,15 +5384,15 @@
                     '<p style="font-size:0.83rem; color:var(--text-muted); margin-bottom:12px;">Immediately suspends a suspected compromised account, invalidates all active sessions, logs the security incident, and notifies authorised leadership.</p>' +
                     '<form id="saEmergencyLockForm" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px;">' +
                       '<div class="form-group"><label>Target Account *</label><select id="saSecTargetUser" required><option value="">-- Select Account --</option>' + userOpts + '</select></div>' +
-                      '<div class="form-group"><label>Incident Category *</label><select id="saSecIncidentType">' +
+                      '<div class="form-group"><label for="saSecIncidentType">Incident Category *</label><select id="saSecIncidentType">' +
                         '<option value="Suspected Account Compromise">Suspected Account Compromise</option>' +
                         '<option value="Suspicious Login Pattern">Suspicious Login Pattern</option>' +
                         '<option value="Unauthorised Access Attempt">Unauthorised Access Attempt</option>' +
                         '<option value="Session Revocation Required">Session Revocation Required</option>' +
                       '</select></div>' +
-                      '<div class="form-group"><label>Severity *</label><select id="saSecSeverity"><option value="High">High</option><option value="Critical">Critical</option><option value="Medium">Medium</option></select></div>' +
-                      '<div class="form-group"><label>Action Scope *</label><select id="saSecActionMode"><option value="suspend_and_revoke">Suspend Account + Terminate All Sessions</option><option value="revoke_only">Terminate All Sessions Only</option></select></div>' +
-                      '<div class="form-group" style="grid-column:1 / -1;"><label>Security Incident Details &amp; Justification *</label><input type="text" id="saSecDesc" placeholder="Document suspicious IP, failed login pattern, or compromise indicators..." required></div>' +
+                      '<div class="form-group"><label for="saSecSeverity">Severity *</label><select id="saSecSeverity"><option value="High">High</option><option value="Critical">Critical</option><option value="Medium">Medium</option></select></div>' +
+                      '<div class="form-group"><label for="saSecActionMode">Action Scope *</label><select id="saSecActionMode"><option value="suspend_and_revoke">Suspend Account + Terminate All Sessions</option><option value="revoke_only">Terminate All Sessions Only</option></select></div>' +
+                      '<div class="form-group" style="grid-column:1 / -1;"><label for="saSecDesc">Security Incident Details &amp; Justification *</label><input type="text" id="saSecDesc" placeholder="Document suspicious IP, failed login pattern, or compromise indicators..." required></div>' +
                       '<div style="grid-column:1 / -1;"><button type="submit" class="btn" style="background:#dc2626; border-color:#dc2626;">Execute Emergency Containment &amp; Notify Leadership</button></div>' +
                     '</form>' +
                   '</div>' +
@@ -5401,11 +5401,11 @@
                     '<span class="clean-kicker">ACCOUNT PROTECTION &amp; EMERGENCY SHUTDOWN PROCEDURE</span>' +
                     '<h4 style="margin:4px 0 8px;">Password Policy &amp; Platform Availability Controls</h4>' +
                     '<form id="saSecurityPolicyForm" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px;">' +
-                      '<div class="form-group"><label>Minimum Password Length *</label><input type="number" id="saPolMinPass" min="6" max="32" value="' + (st.min_password_length || '6') + '" required></div>' +
-                      '<div class="form-group"><label>Strong Password Policy</label><select id="saPolStrongPass"><option value="true"' + (st.require_strong_password !== 'false' ? ' selected' : '') + '>Enforced</option><option value="false"' + (st.require_strong_password === 'false' ? ' selected' : '') + '>Standard</option></select></div>' +
-                      '<div class="form-group"><label>Public Registration</label><select id="saPolPubReg"><option value="true"' + (st.allow_public_registration !== 'false' ? ' selected' : '') + '>Enabled</option><option value="false"' + (st.allow_public_registration === 'false' ? ' selected' : '') + '>Paused</option></select></div>' +
-                      '<div class="form-group"><label>Emergency Platform Lock</label><select id="saPolMaintMode"><option value="false"' + (st.maintenance_mode !== 'true' ? ' selected' : '') + '>Normal Operation</option><option value="true"' + (st.maintenance_mode === 'true' ? ' selected' : '') + '>Emergency Lock Active</option></select></div>' +
-                      '<div class="form-group" style="grid-column:1 / -1;"><label>Approved Emergency Authorisation Reference (Required for Emergency Platform Lock)</label><input type="text" id="saPolEmergRef" placeholder="Enter authorised emergency approval reference if activating platform lock"></div>' +
+                      '<div class="form-group"><label for="saPolMinPass">Minimum Password Length *</label><input type="number" id="saPolMinPass" min="6" max="32" value="' + (st.min_password_length || '6') + '" required></div>' +
+                      '<div class="form-group"><label for="saPolStrongPass">Strong Password Policy</label><select id="saPolStrongPass"><option value="true"' + (st.require_strong_password !== 'false' ? ' selected' : '') + '>Enforced</option><option value="false"' + (st.require_strong_password === 'false' ? ' selected' : '') + '>Standard</option></select></div>' +
+                      '<div class="form-group"><label for="saPolPubReg">Public Registration</label><select id="saPolPubReg"><option value="true"' + (st.allow_public_registration !== 'false' ? ' selected' : '') + '>Enabled</option><option value="false"' + (st.allow_public_registration === 'false' ? ' selected' : '') + '>Paused</option></select></div>' +
+                      '<div class="form-group"><label for="saPolMaintMode">Emergency Platform Lock</label><select id="saPolMaintMode"><option value="false"' + (st.maintenance_mode !== 'true' ? ' selected' : '') + '>Normal Operation</option><option value="true"' + (st.maintenance_mode === 'true' ? ' selected' : '') + '>Emergency Lock Active</option></select></div>' +
+                      '<div class="form-group" style="grid-column:1 / -1;"><label for="saPolEmergRef">Approved Emergency Authorisation Reference (Required for Emergency Platform Lock)</label><input type="text" id="saPolEmergRef" placeholder="Enter authorised emergency approval reference if activating platform lock"></div>' +
                       '<div style="grid-column:1 / -1;"><button type="submit" class="btn">Save Security Policy Settings</button></div>' +
                     '</form>' +
                   '</div>' +
@@ -5609,9 +5609,9 @@
                     '<p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;">1. Identify problem &bull; 2. Notify authorised personnel &bull; 3. Select verified backup &bull; 4. Follow approved procedure &bull; 5. Restore &bull; 6. Verify DB &amp; app &bull; 7. Record recovery operation.</p>' +
                     '<form id="saExecuteRecoveryForm" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px;">' +
                       '<div class="form-group"><label>Step 3: Select Verified Backup *</label><select id="saRecBkpRef" required><option value="">-- Select Recovery-Tested Backup --</option>' + verifiedOpts + '</select></div>' +
-                      '<div class="form-group"><label>Step 2: Notified Authorised Personnel *</label><input type="text" id="saRecNotified" placeholder="e.g. President, General Secretary, Audit Chair" required></div>' +
-                      '<div class="form-group"><label>Step 4: Approved Recovery Procedure Ref *</label><input type="text" id="saRecProcRef" placeholder="e.g. DRP-2026-001" required></div>' +
-                      '<div class="form-group" style="grid-column:1 / -1;"><label>Step 1: Problem Identified &amp; Step 6 Verification Notes *</label><input type="text" id="saRecProblem" placeholder="Describe system incident identified and post-recovery verification checks..." required></div>' +
+                      '<div class="form-group"><label for="saRecNotified">Step 2: Notified Authorised Personnel *</label><input type="text" id="saRecNotified" placeholder="e.g. President, General Secretary, Audit Chair" required></div>' +
+                      '<div class="form-group"><label for="saRecProcRef">Step 4: Approved Recovery Procedure Ref *</label><input type="text" id="saRecProcRef" placeholder="e.g. DRP-2026-001" required></div>' +
+                      '<div class="form-group" style="grid-column:1 / -1;"><label for="saRecProblem">Step 1: Problem Identified &amp; Step 6 Verification Notes *</label><input type="text" id="saRecProblem" placeholder="Describe system incident identified and post-recovery verification checks..." required></div>' +
                       '<div style="grid-column:1 / -1;"><button type="submit" class="btn">Execute Approved Recovery &amp; Record Audit Entry</button></div>' +
                     '</form>' +
                   '</div>' +
@@ -5672,7 +5672,7 @@
                     '<strong>Controlled Maintenance Policy:</strong> Major updates require pre-deployment testing verification and a valid verified backup/recovery plan reference before execution.' +
                   '</div>' +
                   '<form id="saControlledMaintenanceForm" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px; margin-bottom:18px; padding:14px; border:1px solid var(--border-color, #dce2e6); border-radius:12px;">' +
-                    '<div class="form-group"><label>Maintenance Category *</label><select id="saMaintCat">' +
+                    '<div class="form-group"><label for="saMaintCat">Maintenance Category *</label><select id="saMaintCat">' +
                       '<option value="Application Update">Application Update</option>' +
                       '<option value="Security Patch">Security Patch</option>' +
                       '<option value="Database Maintenance">Database Maintenance (ANALYZE)</option>' +
@@ -5680,10 +5680,10 @@
                       '<option value="Performance Improvement">Performance Improvement</option>' +
                       '<option value="Error Resolution">Error Resolution</option>' +
                     '</select></div>' +
-                    '<div class="form-group"><label>Release / Patch Version *</label><input type="text" id="saMaintVer" value="v2.4.2" required></div>' +
-                    '<div class="form-group"><label>Verified Recovery Plan / Backup Ref</label><input type="text" id="saMaintRecRef" placeholder="e.g. BKP-2026-INIT (Required for Major)"></div>' +
-                    '<div class="form-group" style="grid-column:1 / -1;"><label>Update / Maintenance Title *</label><input type="text" id="saMaintTitle" placeholder="Describe update, patch, or technical resolution..." required></div>' +
-                    '<div class="form-group" style="grid-column:1 / -1;"><label>Technical Notes &amp; Verification Summary</label><input type="text" id="saMaintNotes" placeholder="Test results, affected components, and rollback notes..."></div>' +
+                    '<div class="form-group"><label for="saMaintVer">Release / Patch Version *</label><input type="text" id="saMaintVer" value="v2.4.2" required></div>' +
+                    '<div class="form-group"><label for="saMaintRecRef">Verified Recovery Plan / Backup Ref</label><input type="text" id="saMaintRecRef" placeholder="e.g. BKP-2026-INIT (Required for Major)"></div>' +
+                    '<div class="form-group" style="grid-column:1 / -1;"><label for="saMaintTitle">Update / Maintenance Title *</label><input type="text" id="saMaintTitle" placeholder="Describe update, patch, or technical resolution..." required></div>' +
+                    '<div class="form-group" style="grid-column:1 / -1;"><label for="saMaintNotes">Technical Notes &amp; Verification Summary</label><input type="text" id="saMaintNotes" placeholder="Test results, affected components, and rollback notes..."></div>' +
                     '<div class="form-group" style="display:flex; align-items:center; gap:8px;"><input type="checkbox" id="saMaintMajor" style="width:auto;"> <label for="saMaintMajor" style="margin:0; cursor:pointer;">Major System Update</label></div>' +
                     '<div class="form-group" style="display:flex; align-items:center; gap:8px;"><input type="checkbox" id="saMaintTested" checked style="width:auto;"> <label for="saMaintTested" style="margin:0; cursor:pointer;">Pre-deployment testing verified</label></div>' +
                     '<div style="grid-column:1 / -1;"><button type="submit" class="btn">Execute &amp; Record Controlled Maintenance</button></div>' +
@@ -7384,8 +7384,8 @@
                 '</div>' +
 
                 '<div class="form-group"><label>Login Username (Immediate)</label><input type="text" id="mcRegUsername" value="' + (u.username || '') + '" placeholder="3-30 characters"></div>' +
-                '<div class="form-group"><label>Phone Number (Immediate)</label><input type="text" id="mcRegPhone" value="' + (u.phone_number || '') + '"></div>' +
-                '<div class="form-group"><label>Year of Study (Immediate)</label><select id="mcRegYear">' +
+                '<div class="form-group"><label for="mcRegPhone">Phone Number (Immediate)</label><input type="text" id="mcRegPhone" value="' + (u.phone_number || '') + '"></div>' +
+                '<div class="form-group"><label for="mcRegYear">Year of Study (Immediate)</label><select id="mcRegYear">' +
                   '<option value="">-- Select Year --</option>' +
                   [1, 2, 3, 4].map(function (yr) {
                     return '<option value="' + yr + '"' + (Number(u.year_of_study) === yr ? ' selected' : '') + '>Year ' + yr + '</option>';
@@ -7396,17 +7396,17 @@
                   '<span class="clean-kicker">OFFICIAL REGISTRY INFORMATION (REQUIRES ASSIGNED LEADER APPROVAL)</span>' +
                 '</div>' +
 
-                '<div class="form-group"><label>Full Registered Name</label><input type="text" id="mcRegFullName" value="' + (u.full_name || '') + '"></div>' +
-                '<div class="form-group"><label>University Registration Number</label><input type="text" id="mcRegRegNo" value="' + (u.registration_number || '') + '"></div>' +
-                '<div class="form-group"><label>Gender</label><select id="mcRegGender">' +
+                '<div class="form-group"><label for="mcRegFullName">Full Registered Name</label><input type="text" id="mcRegFullName" value="' + (u.full_name || '') + '"></div>' +
+                '<div class="form-group"><label for="mcRegRegNo">University Registration Number</label><input type="text" id="mcRegRegNo" value="' + (u.registration_number || '') + '"></div>' +
+                '<div class="form-group"><label for="mcRegGender">Gender</label><select id="mcRegGender">' +
                   '<option value="">-- Select --</option>' +
                   ['Male', 'Female'].map(function (g) {
                     return '<option value="' + g + '"' + (u.gender === g ? ' selected' : '') + '>' + g + '</option>';
                   }).join('') +
                 '</select></div>' +
-                '<div class="form-group"><label>Academic Program</label><input type="text" id="mcRegProgram" value="' + (u.program || '') + '"></div>' +
-                '<div class="form-group"><label>Ministry / Department</label><input type="text" id="mcRegDept" value="' + (u.department || '') + '"></div>' +
-                '<div class="form-group"><label>Reason for Registry Change</label><input type="text" id="mcRegReason" placeholder="Required if modifying official registry fields"></div>' +
+                '<div class="form-group"><label for="mcRegProgram">Academic Program</label><input type="text" id="mcRegProgram" value="' + (u.program || '') + '"></div>' +
+                '<div class="form-group"><label for="mcRegDept">Ministry / Department</label><input type="text" id="mcRegDept" value="' + (u.department || '') + '"></div>' +
+                '<div class="form-group"><label for="mcRegReason">Reason for Registry Change</label><input type="text" id="mcRegReason" placeholder="Required if modifying official registry fields"></div>' +
 
                 '<div style="grid-column:1 / -1;">' +
                   '<button type="submit" class="btn" style="width:100%;">Save Account &amp; Submit Registry Changes</button>' +
@@ -7849,6 +7849,45 @@
             prevNav(tabName);
           }
         };
+      })();
+    </script>
+
+
+    <script id="mcAutoLabelAssociator">
+      (function () {
+        let dynSeq = 1;
+        function bindUnassociatedLabels(root) {
+          const scope = root && root.querySelectorAll ? root : document;
+          scope.querySelectorAll('label:not([for])').forEach(function (lbl) {
+            if (lbl.querySelector('input, select, textarea')) return;
+            const container = lbl.closest('.form-group, div, form') || lbl.parentElement;
+            if (!container) return;
+            const field = container.querySelector('input:not([type="hidden"]), select, textarea');
+            if (!field) return;
+            if (!field.id) {
+              field.id = 'mc_dyn_field_' + (dynSeq++);
+            }
+            lbl.setAttribute('for', field.id);
+          });
+        }
+
+        const obs = new MutationObserver(function (mutations) {
+          mutations.forEach(function (m) {
+            m.addedNodes.forEach(function (node) {
+              if (node && node.nodeType === 1) bindUnassociatedLabels(node);
+            });
+          });
+        });
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', function () {
+            bindUnassociatedLabels(document);
+            obs.observe(document.body, { childList: true, subtree: true });
+          });
+        } else {
+          bindUnassociatedLabels(document);
+          obs.observe(document.body, { childList: true, subtree: true });
+        }
       })();
     </script>
 
