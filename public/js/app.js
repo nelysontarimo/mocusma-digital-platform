@@ -247,7 +247,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (token && name) {
             { const _el = document.getElementById('userStatus'); if (_el) _el.innerText = `${name} (${role} | ${memNo})`; }
-            authDiv.innerHTML = '<button id="btnOpenProfile" class="btn">My Profile</button><button id="btnLogout" class="btn-outline">Logout</button>';
+            if (authDiv) authDiv.innerHTML = '<button id="btnOpenProfile" class="btn">My Profile</button><button id="btnLogout" class="btn-outline">Logout</button>';
             if (sysAdminSection) sysAdminSection.style.display = (role === 'Super Admin') ? 'block' : 'none';
             renderRoleDashboard(role);
             if (cardMembersTitle) cardMembersTitle.innerText = 'My Profile';
@@ -257,7 +257,7 @@ document.addEventListener('DOMContentLoaded', () => {
             localStorage.clear();
             localStorage.setItem('mocusma_theme', currentTheme);
             { const _el = document.getElementById('userStatus'); if (_el) _el.innerText = 'Public Visitor'; }
-            authDiv.innerHTML = '<button id="btnOpenLogin" class="btn">Login</button><button id="btnOpenRegister" class="btn-outline">Register (Member)</button>';
+            if (authDiv) authDiv.innerHTML = '<button id="btnOpenLogin" class="btn">Login</button><button id="btnOpenRegister" class="btn-outline">Register (Member)</button>';
             if (sysAdminSection) sysAdminSection.style.display = 'none';
             const leaderSec = document.getElementById('leaderDashboardSection');
             if (leaderSec) leaderSec.style.display = 'none';
@@ -342,7 +342,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const isLeader = ['Super Admin', 'President', 'General Secretary', 'Minister'].includes(role);
         const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
 
-        document.getElementById('infoModalTitle').innerText = 'Club Activities & Events';
+        { const _el = document.getElementById('infoModalTitle'); if (_el) _el.innerText = 'Club Activities & Events'; }
         const content = document.getElementById('infoModalContent');
         content.innerHTML = 'Loading events...';
         openModal('infoModal');
@@ -393,9 +393,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const settings = await res.json();
             const map = {};
             settings.forEach(s => map[s.setting_key] = s.setting_value);
-            document.getElementById('secMinPass').value = map.min_password_length || '8';
-            document.getElementById('secAllowReg').value = map.allow_public_registration || 'true';
-            document.getElementById('secMaintMode').value = map.maintenance_mode || 'false';
+            { const _el = document.getElementById('secMinPass'); if (_el) _el.value = map.min_password_length || '8'; }
+            { const _el = document.getElementById('secAllowReg'); if (_el) _el.value = map.allow_public_registration || 'true'; }
+            { const _el = document.getElementById('secMaintMode'); if (_el) _el.value = map.maintenance_mode || 'false'; }
         } else if (modalId === 'adminAuditModal') {
             const res = await fetch('/api/admin/audit-logs', { headers });
             cachedAuditLogs = await res.json();
@@ -543,11 +543,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (target.classList.contains('view-attendees-btn')) {
             const eventId = target.getAttribute('data-id');
             currentEventTitle = target.getAttribute('data-title');
-            document.getElementById('attendeesModalTitle').innerText = `Attendees: ${currentEventTitle}`;
+            { const _el = document.getElementById('attendeesModalTitle'); if (_el) _el.innerText = `Attendees: ${currentEventTitle}`; }
             openModal('eventAttendeesModal');
             const res = await fetch(`/api/events/${eventId}/attendees`, { headers: { 'Authorization': 'Bearer ' + token } });
             cachedAttendees = await res.json();
-            document.getElementById('attendeesCountBadge').innerText = `${cachedAttendees.length} confirmed attendees`;
+            { const _el = document.getElementById('attendeesCountBadge'); if (_el) _el.innerText = `${cachedAttendees.length} confirmed attendees`; }
             document.getElementById('eventAttendeesList').innerHTML = cachedAttendees.length ? cachedAttendees.map((a, idx) => `
                 <div class="user-row" style="font-size:0.88rem;">
                     <strong>${idx + 1}. ${a.full_name}</strong> (${a.membership_number})<br>
@@ -694,24 +694,24 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!token) { alert('Please log in first to report an issue.'); openModal('loginModal'); return; }
             openModal('userSupportModal');
         } else if (card.id === 'cardNotices') {
-            document.getElementById('infoModalTitle').innerText = 'Official Announcements';
+            { const _el = document.getElementById('infoModalTitle'); if (_el) _el.innerText = 'Official Announcements'; }
             openModal('infoModal');
             const data = await (await fetch('/api/announcements')).json();
-            document.getElementById('infoModalContent').innerHTML = data.length ? data.map(n => `<div class="user-row"><strong style="color:var(--emerald);">${n.title}</strong><p style="margin-top:4px; color:var(--text-muted);">${n.content}</p></div>`).join('') : '<p style="color:var(--text-muted);">No announcements yet.</p>';
+            { const _el = document.getElementById('infoModalContent'); if (_el) _el.innerHTML = data.length ? data.map(n => `<div class="user-row"><strong style="color:var(--emerald); }">${n.title}</strong><p style="margin-top:4px; color:var(--text-muted);">${n.content}</p></div>`).join('') : '<p style="color:var(--text-muted);">No announcements yet.</p>';
         } else if (card.id === 'cardAcademics') {
-            document.getElementById('infoModalTitle').innerText = 'Academics & Learning Resources';
+            { const _el = document.getElementById('infoModalTitle'); if (_el) _el.innerText = 'Academics & Learning Resources'; }
             openModal('infoModal');
             const data = await (await fetch('/api/academics')).json();
-            document.getElementById('infoModalContent').innerHTML = data.length ? data.map(a => `<div class="user-row"><strong style="color:var(--emerald);">[${a.course_code}] ${a.title}</strong><br><a href="${a.resource_url}" target="_blank" style="color:var(--emerald); text-decoration:underline;">Open Resource ↗</a></div>`).join('') : '<p style="color:var(--text-muted);">No resources uploaded yet.</p>';
+            { const _el = document.getElementById('infoModalContent'); if (_el) _el.innerHTML = data.length ? data.map(a => `<div class="user-row"><strong style="color:var(--emerald); }">[${a.course_code}] ${a.title}</strong><br><a href="${a.resource_url}" target="_blank" style="color:var(--emerald); text-decoration:underline;">Open Resource ↗</a></div>`).join('') : '<p style="color:var(--text-muted);">No resources uploaded yet.</p>';
         } else if (card.id === 'cardEvents') {
             loadEventsModal();
         } else if (card.id === 'cardFinance') {
             if (!token) { alert('Log in with authorized credentials.'); openModal('loginModal'); return; }
-            document.getElementById('infoModalTitle').innerText = 'Financial Balance & Ledger';
+            { const _el = document.getElementById('infoModalTitle'); if (_el) _el.innerText = 'Financial Balance & Ledger'; }
             openModal('infoModal');
             const res = await fetch('/api/finance', { headers: { 'Authorization': 'Bearer ' + token } });
             const data = await res.json();
-            if (!res.ok) { document.getElementById('infoModalContent').innerHTML = `<p style="color:#ef4444;">${data.error}</p>`; return; }
+            if (!res.ok) { { const _el = document.getElementById('infoModalContent'); if (_el) _el.innerHTML = `<p style="color:#ef4444; }">${data.error}</p>`; return; }
             cachedFinanceRecords = data.records;
             document.getElementById('infoModalContent').innerHTML = `
                 <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:14px;">
@@ -771,7 +771,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (res.ok) {
             msg.innerText = 'System update deployed!';
             { const _el = document.getElementById('sysVersionBadge'); if (_el) _el.innerText = ver; }
-            document.getElementById('systemUpdateForm').reset();
+            document.getElementById('systemUpdateForm')?.reset();
             loadAdminToolData('adminUpdatesModal');
         }
     });
@@ -786,7 +786,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         const data = await res.json();
         msg.innerText = res.ok ? `Ticket submitted! Tracking ID: ${data.ticket_code}` : data.error;
-        if (res.ok) document.getElementById('userSupportForm').reset();
+        if (res.ok) document.getElementById('userSupportForm')?.reset();
     });
 
     document.getElementById('changePasswordForm')?.addEventListener('submit', async (e) => {
@@ -800,7 +800,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const data = await res.json();
         msg.style.color = res.ok ? '#10b981' : '#ef4444';
         msg.innerText = res.ok ? data.message : data.error;
-        if (res.ok) document.getElementById('changePasswordForm').reset();
+        if (res.ok) document.getElementById('changePasswordForm')?.reset();
     });
 
     document.getElementById('ownerRegisterForm')?.addEventListener('submit', async (e) => {
@@ -816,7 +816,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const data = await res.json();
         msg.style.color = res.ok ? '#10b981' : '#ef4444';
         msg.innerText = res.ok ? `Success! ID: ${data.user.membership_number}` : data.error;
-        if (res.ok) document.getElementById('ownerRegisterForm').reset();
+        if (res.ok) document.getElementById('ownerRegisterForm')?.reset();
     });
 
     document.getElementById('registerForm')?.addEventListener('submit', async (e) => {
@@ -856,7 +856,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (res.ok) {
             const memNo = data.user?.membership_number || '';
             msg.innerText = 'Registered! ID: ' + memNo + '. Redirecting to Sign In...';
-            document.getElementById('registerForm').reset();
+            document.getElementById('registerForm')?.reset();
             setTimeout(() => {
                 const regModal = document.getElementById('registerModal');
                 const loginModal = document.getElementById('loginModal');
@@ -909,7 +909,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const data = await res.json();
         msg.style.color = res.ok ? '#10b981' : '#ef4444';
         msg.innerText = res.ok ? `Submitted! Tracking Code: ${data.tracking_code}` : data.error;
-        if (res.ok) document.getElementById('welfareForm').reset();
+        if (res.ok) document.getElementById('welfareForm')?.reset();
     });
 
     document.getElementById('adminNoticeForm')?.addEventListener('submit', async (e) => {
@@ -919,7 +919,7 @@ document.addEventListener('DOMContentLoaded', () => {
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('mocusma_token') },
             body: JSON.stringify({ title: document.getElementById('noticeTitle').value, content: document.getElementById('noticeContent').value })
         });
-        if (res.ok) { document.getElementById('adminNoticeForm').reset(); loadAdminToolData('adminContentModal'); }
+        if (res.ok) { document.getElementById('adminNoticeForm')?.reset(); loadAdminToolData('adminContentModal'); }
     });
 
     document.getElementById('adminAcademicsForm')?.addEventListener('submit', async (e) => {
@@ -929,7 +929,7 @@ document.addEventListener('DOMContentLoaded', () => {
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('mocusma_token') },
             body: JSON.stringify({ course_code: document.getElementById('acadCourse').value, title: document.getElementById('acadTitle').value, resource_url: document.getElementById('acadUrl').value })
         });
-        if (res.ok) { document.getElementById('adminAcademicsForm').reset(); loadAdminToolData('adminContentModal'); }
+        if (res.ok) { document.getElementById('adminAcademicsForm')?.reset(); loadAdminToolData('adminContentModal'); }
     });
 
     document.getElementById('adminEventsForm')?.addEventListener('submit', async (e) => {
@@ -939,7 +939,7 @@ document.addEventListener('DOMContentLoaded', () => {
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('mocusma_token') },
             body: JSON.stringify({ title: document.getElementById('eventTitle').value, event_date: document.getElementById('eventDate').value, location: document.getElementById('eventLocation').value, description: document.getElementById('eventDesc').value })
         });
-        if (res.ok) { document.getElementById('adminEventsForm').reset(); loadAdminToolData('adminContentModal'); }
+        if (res.ok) { document.getElementById('adminEventsForm')?.reset(); loadAdminToolData('adminContentModal'); }
     });
 
     document.getElementById('adminFinanceForm')?.addEventListener('submit', async (e) => {
@@ -949,7 +949,7 @@ document.addEventListener('DOMContentLoaded', () => {
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('mocusma_token') },
             body: JSON.stringify({ type: document.getElementById('finType').value, amount: parseFloat(document.getElementById('finAmount').value), description: document.getElementById('finDesc').value })
         });
-        if (res.ok) { alert('Transaction recorded!'); document.getElementById('adminFinanceForm').reset(); }
+        if (res.ok) { alert('Transaction recorded!'); document.getElementById('adminFinanceForm')?.reset(); }
     });
 
     updateUI();
@@ -1189,7 +1189,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const data = await res.json();
         msg.style.color = res.ok ? '#10b981' : '#ef4444';
         msg.innerText = res.ok ? `Authorized & Saved! Code: ${data.transaction_code}` : data.error;
-        if (res.ok) document.getElementById('dedicatedFinanceForm').reset();
+        if (res.ok) document.getElementById('dedicatedFinanceForm')?.reset();
     });
 
     document.getElementById('dedicatedNoticeForm')?.addEventListener('submit', async (e) => {
@@ -1206,7 +1206,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const data = await res.json();
         msg.style.color = res.ok ? '#10b981' : '#ef4444';
         msg.innerText = res.ok ? 'Official notice published!' : data.error;
-        if (res.ok) { document.getElementById('dedicatedNoticeForm').reset(); loadDedicatedModalData('secretaryNoticeModal'); }
+        if (res.ok) { document.getElementById('dedicatedNoticeForm')?.reset(); loadDedicatedModalData('secretaryNoticeModal'); }
     });
 
     document.getElementById('dedicatedEventForm')?.addEventListener('submit', async (e) => {
@@ -1225,7 +1225,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const data = await res.json();
         msg.style.color = res.ok ? '#10b981' : '#ef4444';
         msg.innerText = res.ok ? 'Club event scheduled!' : data.error;
-        if (res.ok) { document.getElementById('dedicatedEventForm').reset(); loadDedicatedModalData('secretaryEventModal'); }
+        if (res.ok) { document.getElementById('dedicatedEventForm')?.reset(); loadDedicatedModalData('secretaryEventModal'); }
     });
 
     document.getElementById('dedicatedAcademicsForm')?.addEventListener('submit', async (e) => {
@@ -1243,7 +1243,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const data = await res.json();
         msg.style.color = res.ok ? '#10b981' : '#ef4444';
         msg.innerText = res.ok ? 'Academic resource uploaded!' : data.error;
-        if (res.ok) { document.getElementById('dedicatedAcademicsForm').reset(); loadDedicatedModalData('ministerAcademicsModal'); }
+        if (res.ok) { document.getElementById('dedicatedAcademicsForm')?.reset(); loadDedicatedModalData('ministerAcademicsModal'); }
     });
 })();
 (function initHeaderControls() {
@@ -1269,7 +1269,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (token && name) {
             if (statusEl) statusEl.innerText = `${name} • ${role} (${memNo})`;
-            authDiv.innerHTML = `
+            if (authDiv) authDiv.innerHTML = `
                 <button id="btnHeaderNotifications" class="header-icon-btn" title="Notifications">🔔 <span id="notifBadge" class="notif-count">0</span></button>
                 <button id="btnOpenProfile" class="header-icon-btn" title="Account Settings">⚙️ Account Settings</button>
                 <button id="btnThemeToggle" class="header-icon-btn" title="Switch Theme">${themeLabel}</button>
@@ -1277,7 +1277,7 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
         } else {
             if (statusEl) statusEl.innerText = 'Public Visitor';
-            authDiv.innerHTML = `
+            if (authDiv) authDiv.innerHTML = `
                 <button id="btnHeaderNotifications" class="header-icon-btn" title="Notifications">🔔 <span id="notifBadge" class="notif-count">0</span></button>
                 <button id="btnThemeToggle" class="header-icon-btn" title="Switch Theme">${themeLabel}</button>
                 <button id="btnOpenLogin" class="btn" style="min-height:40px;">Login</button>
@@ -1930,21 +1930,21 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (type === 'profile') {
             document.getElementById('btnOpenProfile')?.click();
         } else if (type === 'notices') {
-            document.getElementById('infoModalTitle').innerText = 'Official Announcements';
-            document.getElementById('infoModal').style.display = 'flex';
+            { const _el = document.getElementById('infoModalTitle'); if (_el) _el.innerText = 'Official Announcements'; }
+            { const _el = document.getElementById('infoModal'); if (_el) _el.style.display = 'flex'; }
             const data = await (await fetch('/api/announcements')).json();
-            document.getElementById('infoModalContent').innerHTML = data.length ? data.map(n => `<div class="user-row"><strong style="color:var(--emerald);">${n.title}</strong><p style="margin-top:4px; color:var(--text-muted);">${n.content}</p></div>`).join('') : '<p style="color:var(--text-muted);">No announcements yet.</p>';
+            { const _el = document.getElementById('infoModalContent'); if (_el) _el.innerHTML = data.length ? data.map(n => `<div class="user-row"><strong style="color:var(--emerald); }">${n.title}</strong><p style="margin-top:4px; color:var(--text-muted);">${n.content}</p></div>`).join('') : '<p style="color:var(--text-muted);">No announcements yet.</p>';
         } else if (type === 'academics') {
-            document.getElementById('infoModalTitle').innerText = 'Academics & Learning Resources';
-            document.getElementById('infoModal').style.display = 'flex';
+            { const _el = document.getElementById('infoModalTitle'); if (_el) _el.innerText = 'Academics & Learning Resources'; }
+            { const _el = document.getElementById('infoModal'); if (_el) _el.style.display = 'flex'; }
             const data = await (await fetch('/api/academics')).json();
-            document.getElementById('infoModalContent').innerHTML = data.length ? data.map(a => `<div class="user-row"><strong style="color:var(--emerald);">[${a.course_code}] ${a.title}</strong><br><a href="${a.resource_url}" target="_blank" style="color:var(--emerald); text-decoration:underline;">Open Resource ↗</a></div>`).join('') : '<p style="color:var(--text-muted);">No resources uploaded yet.</p>';
+            { const _el = document.getElementById('infoModalContent'); if (_el) _el.innerHTML = data.length ? data.map(a => `<div class="user-row"><strong style="color:var(--emerald); }">[${a.course_code}] ${a.title}</strong><br><a href="${a.resource_url}" target="_blank" style="color:var(--emerald); text-decoration:underline;">Open Resource ↗</a></div>`).join('') : '<p style="color:var(--text-muted);">No resources uploaded yet.</p>';
         } else if (type === 'events') {
             const token = localStorage.getItem('mocusma_token');
             const role = localStorage.getItem('mocusma_role');
             const isLeader = ['Super Admin', 'President', 'General Secretary', 'Minister'].includes(role);
-            document.getElementById('infoModalTitle').innerText = 'Club Activities & Events';
-            document.getElementById('infoModal').style.display = 'flex';
+            { const _el = document.getElementById('infoModalTitle'); if (_el) _el.innerText = 'Club Activities & Events'; }
+            { const _el = document.getElementById('infoModal'); if (_el) _el.style.display = 'flex'; }
             const data = await (await fetch('/api/events', { headers: token ? { 'Authorization': 'Bearer ' + token } : {} })).json();
             document.getElementById('infoModalContent').innerHTML = data.length ? data.map(ev => `
                 <div class="user-row">
@@ -1959,11 +1959,11 @@ document.addEventListener('DOMContentLoaded', () => {
             `).join('') : '<p style="color:var(--text-muted);">No events scheduled yet.</p>';
         } else if (type === 'finance') {
             const token = localStorage.getItem('mocusma_token');
-            document.getElementById('infoModalTitle').innerText = 'Financial Balance & Ledger';
-            document.getElementById('infoModal').style.display = 'flex';
+            { const _el = document.getElementById('infoModalTitle'); if (_el) _el.innerText = 'Financial Balance & Ledger'; }
+            { const _el = document.getElementById('infoModal'); if (_el) _el.style.display = 'flex'; }
             const res = await fetch('/api/finance', { headers: { 'Authorization': 'Bearer ' + token } });
             const data = await res.json();
-            if (!res.ok) { document.getElementById('infoModalContent').innerHTML = `<p style="color:#ef4444;">${data.error}</p>`; return; }
+            if (!res.ok) { { const _el = document.getElementById('infoModalContent'); if (_el) _el.innerHTML = `<p style="color:#ef4444; }">${data.error}</p>`; return; }
             document.getElementById('infoModalContent').innerHTML = `
                 <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:14px;">
                     <div style="background:var(--bg-main); border:1px solid var(--border-color); border-radius:10px; padding:10px;"><small style="color:var(--text-muted); font-size:0.72rem;">INCOME</small><div style="color:#10b981; font-weight:700; font-size:0.9rem;">TZS ${Number(data.summary.totalIncome).toLocaleString()}</div></div>
@@ -2046,11 +2046,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.addEventListener('click', (e) => {
         if (e.target.id === 'heroBtnRegister') {
-            document.getElementById('registerModal').style.display = 'flex';
+            { const _el = document.getElementById('registerModal'); if (_el) _el.style.display = 'flex'; }
             return;
         }
         if (e.target.id === 'heroBtnLogin') {
-            document.getElementById('loginModal').style.display = 'flex';
+            { const _el = document.getElementById('loginModal'); if (_el) _el.style.display = 'flex'; }
             return;
         }
         if (e.target.id === 'btnLogout') {
@@ -2062,7 +2062,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (pillar) {
             const act = pillar.getAttribute('data-pub-action');
             if (act === 'register') {
-                document.getElementById('registerModal').style.display = 'flex';
+                { const _el = document.getElementById('registerModal'); if (_el) _el.style.display = 'flex'; }
             } else {
                 const navBtn = document.querySelector(`.sidebar-link[data-type="${act}"]`);
                 if (navBtn) navBtn.click();
@@ -2137,7 +2137,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.addEventListener('click', (e) => {
         if (e.target.id === 'navBtnMemberLogin' || e.target.id === 'navBtnAdminLogin') {
-            document.getElementById('loginModal').style.display = 'flex';
+            { const _el = document.getElementById('loginModal'); if (_el) _el.style.display = 'flex'; }
             return;
         }
         if (e.target.id === 'pubThemeToggle') {
@@ -2150,7 +2150,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         const trig = e.target.closest('.pub-nav-trigger');
         if (trig && trig.getAttribute('data-pub-action') === 'login') {
-            document.getElementById('loginModal').style.display = 'flex';
+            { const _el = document.getElementById('loginModal'); if (_el) _el.style.display = 'flex'; }
         }
     });
 
@@ -3332,13 +3332,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (e.target.id === 'detailLoginToRsvpBtn') {
-            document.getElementById('eventDetailModal').style.display = 'none';
-            document.getElementById('loginModal').style.display = 'flex';
+            { const _el = document.getElementById('eventDetailModal'); if (_el) _el.style.display = 'none'; }
+            { const _el = document.getElementById('loginModal'); if (_el) _el.style.display = 'flex'; }
             return;
         }
 
         if (e.target.id === 'btnBackToEvents') {
-            document.getElementById('eventDetailModal').style.display = 'none';
+            { const _el = document.getElementById('eventDetailModal'); if (_el) _el.style.display = 'none'; }
             document.getElementById('pubEventsAnchor')?.scrollIntoView({ behavior: 'smooth' });
             return;
         }
@@ -3874,19 +3874,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 form.reportValidity();
                 return;
             }
-            document.getElementById('welfareConfirmBox').style.display = 'block';
+            { const _el = document.getElementById('welfareConfirmBox'); if (_el) _el.style.display = 'block'; }
             e.target.style.display = 'none';
             return;
         }
 
         if (e.target.id === 'btnCancelWelfareConfirm') {
-            document.getElementById('welfareConfirmBox').style.display = 'none';
-            document.getElementById('btnReviewWelfareSubmit').style.display = 'block';
+            { const _el = document.getElementById('welfareConfirmBox'); if (_el) _el.style.display = 'none'; }
+            { const _el = document.getElementById('btnReviewWelfareSubmit'); if (_el) _el.style.display = 'block'; }
             return;
         }
 
         if (e.target.id === 'btnDoneWelfareReceipt') {
-            document.getElementById('welfareModal').style.display = 'none';
+            { const _el = document.getElementById('welfareModal'); if (_el) _el.style.display = 'none'; }
             loadStudentWelfareHub();
             return;
         }
@@ -3930,10 +3930,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const data = await res.json();
                 if (res.ok) {
                     e.target.reset();
-                    document.getElementById('welfareCategoryDisplay').value = 'Academic';
-                    document.getElementById('welfareStepCategory').style.display = 'none';
-                    document.getElementById('issuedTrackingNumber').innerText = data.tracking_code;
-                    document.getElementById('welfareReceiptScreen').style.display = 'block';
+                    { const _el = document.getElementById('welfareCategoryDisplay'); if (_el) _el.value = 'Academic'; }
+                    { const _el = document.getElementById('welfareStepCategory'); if (_el) _el.style.display = 'none'; }
+                    { const _el = document.getElementById('issuedTrackingNumber'); if (_el) _el.innerText = data.tracking_code; }
+                    { const _el = document.getElementById('welfareReceiptScreen'); if (_el) _el.style.display = 'block'; }
                     loadStudentWelfareHub();
                 } else if (msg) {
                     msg.style.color = '#ef4444';
@@ -3992,8 +3992,8 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        document.getElementById('adminWelfareListView').style.display = 'block';
-        document.getElementById('adminWelfareDetailView').style.display = 'none';
+        { const _el = document.getElementById('adminWelfareListView'); if (_el) _el.style.display = 'block'; }
+        { const _el = document.getElementById('adminWelfareDetailView'); if (_el) _el.style.display = 'none'; }
 
         try {
             const res = await fetch('/api/admin/welfare', {
@@ -4174,8 +4174,8 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         if (e.target.id === 'btnBackToWelfareTable') {
-            document.getElementById('adminWelfareDetailView').style.display = 'none';
-            document.getElementById('adminWelfareListView').style.display = 'block';
+            { const _el = document.getElementById('adminWelfareDetailView'); if (_el) _el.style.display = 'none'; }
+            { const _el = document.getElementById('adminWelfareListView'); if (_el) _el.style.display = 'block'; }
         }
     });
 
@@ -4391,8 +4391,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (e.target.id === 'btnCancelRestore') {
             parsedBackupPayload = null;
-            document.getElementById('restoreConfirmBanner').style.display = 'none';
-            document.getElementById('btnPrepareRestore').style.display = 'block';
+            { const _el = document.getElementById('restoreConfirmBanner'); if (_el) _el.style.display = 'none'; }
+            { const _el = document.getElementById('btnPrepareRestore'); if (_el) _el.style.display = 'block'; }
             return;
         }
     });
@@ -4440,8 +4440,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                     e.target.reset();
                     parsedBackupPayload = null;
-                    document.getElementById('restoreConfirmBanner').style.display = 'none';
-                    document.getElementById('btnPrepareRestore').style.display = 'block';
+                    { const _el = document.getElementById('restoreConfirmBanner'); if (_el) _el.style.display = 'none'; }
+                    { const _el = document.getElementById('btnPrepareRestore'); if (_el) _el.style.display = 'block'; }
                 } else if (msg) {
                     msg.style.color = '#ef4444';
                     msg.innerText = result.error || 'Database restore failed.';
@@ -4572,14 +4572,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             if (msg) msg.innerText = '';
-            document.getElementById('passConfirmBox').style.display = 'block';
+            { const _el = document.getElementById('passConfirmBox'); if (_el) _el.style.display = 'block'; }
             e.target.style.display = 'none';
             return;
         }
 
         if (e.target.id === 'btnCancelPassUpdate') {
-            document.getElementById('passConfirmBox').style.display = 'none';
-            document.getElementById('btnReviewPassUpdate').style.display = 'block';
+            { const _el = document.getElementById('passConfirmBox'); if (_el) _el.style.display = 'none'; }
+            { const _el = document.getElementById('btnReviewPassUpdate'); if (_el) _el.style.display = 'block'; }
         }
     });
 
@@ -4618,8 +4618,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 if (res.ok) {
                     e.target.reset();
-                    document.getElementById('passConfirmBox').style.display = 'none';
-                    document.getElementById('btnReviewPassUpdate').style.display = 'block';
+                    { const _el = document.getElementById('passConfirmBox'); if (_el) _el.style.display = 'none'; }
+                    { const _el = document.getElementById('btnReviewPassUpdate'); if (_el) _el.style.display = 'block'; }
                 }
             } catch (err) {
                 if (msg) {
@@ -4925,9 +4925,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (subCardEl) subCardEl.style.display = 'block';
 
         const spec = MODULE_SPECS[viewKey] || MODULE_SPECS.record;
-        document.getElementById('secActiveModuleKicker').innerText = spec.kicker;
-        document.getElementById('secActiveModuleTitle').innerText = spec.title;
-        document.getElementById('secActiveModuleSub').innerText = spec.sub;
+        { const _el = document.getElementById('secActiveModuleKicker'); if (_el) _el.innerText = spec.kicker; }
+        { const _el = document.getElementById('secActiveModuleTitle'); if (_el) _el.innerText = spec.title; }
+        { const _el = document.getElementById('secActiveModuleSub'); if (_el) _el.innerText = spec.sub; }
 
         const primaryBtn = document.getElementById('btnOpenSecPrimaryAction');
         if (primaryBtn) {
@@ -5099,21 +5099,21 @@ document.addEventListener('DOMContentLoaded', () => {
         const today = new Date().toISOString().slice(0, 10);
 
         if (key === 'meetings' || key === 'attendance' || key === 'notifications') {
-            document.getElementById('mtgFormMsg').innerText = '';
-            document.getElementById('mtgDate').value = today;
-            document.getElementById('secMeetingModal').style.display = 'flex';
+            { const _el = document.getElementById('mtgFormMsg'); if (_el) _el.innerText = ''; }
+            { const _el = document.getElementById('mtgDate'); if (_el) _el.value = today; }
+            { const _el = document.getElementById('secMeetingModal'); if (_el) _el.style.display = 'flex'; }
             return;
         }
         if (key === 'actions') {
-            document.getElementById('actFormMsg').innerText = '';
-            document.getElementById('actDueDate').value = today;
-            document.getElementById('secActionModal').style.display = 'flex';
+            { const _el = document.getElementById('actFormMsg'); if (_el) _el.innerText = ''; }
+            { const _el = document.getElementById('actDueDate'); if (_el) _el.value = today; }
+            { const _el = document.getElementById('secActionModal'); if (_el) _el.style.display = 'flex'; }
             return;
         }
         if (key === 'correspondence') {
-            document.getElementById('corrFormMsg').innerText = '';
-            document.getElementById('corrDate').value = today;
-            document.getElementById('secCorrespondenceModal').style.display = 'flex';
+            { const _el = document.getElementById('corrFormMsg'); if (_el) _el.innerText = ''; }
+            { const _el = document.getElementById('corrDate'); if (_el) _el.value = today; }
+            { const _el = document.getElementById('secCorrespondenceModal'); if (_el) _el.style.display = 'flex'; }
             return;
         }
         if (key === 'reports') {
@@ -5124,32 +5124,32 @@ document.addEventListener('DOMContentLoaded', () => {
         const spec = MODULE_SPECS[key] || MODULE_SPECS.record;
         const ed = spec.editor || MODULE_SPECS.record.editor;
 
-        document.getElementById('secEditorModalTitle').innerText = existingItem ? `Edit ${spec.title}` : ed.modalTitle;
-        document.getElementById('lblSecTitle').innerText = ed.lblT;
-        document.getElementById('lblSecBody').innerText = ed.lblB;
-        document.getElementById('grpSecOutcomes').style.display = ed.out ? 'block' : 'none';
-        document.getElementById('grpSecDocMeta').style.display = ed.doc ? 'grid' : 'none';
-        document.getElementById('secFormMsg').innerText = '';
+        { const _el = document.getElementById('secEditorModalTitle'); if (_el) _el.innerText = existingItem ? `Edit ${spec.title}` : ed.modalTitle; }
+        { const _el = document.getElementById('lblSecTitle'); if (_el) _el.innerText = ed.lblT; }
+        { const _el = document.getElementById('lblSecBody'); if (_el) _el.innerText = ed.lblB; }
+        { const _el = document.getElementById('grpSecOutcomes'); if (_el) _el.style.display = ed.out ? 'block' : 'none'; }
+        { const _el = document.getElementById('grpSecDocMeta'); if (_el) _el.style.display = ed.doc ? 'grid' : 'none'; }
+        { const _el = document.getElementById('secFormMsg'); if (_el) _el.innerText = ''; }
 
-        document.getElementById('secEditId').value = existingItem ? existingItem.id : '';
-        document.getElementById('secModuleType').value = existingItem ? existingItem.module_type : ed.type;
-        document.getElementById('secTitleInput').value = existingItem ? existingItem.title : '';
-        document.getElementById('secCategoryInput').value = existingItem ? existingItem.category : 'Executive';
-        document.getElementById('secDateInput').value = existingItem ? existingItem.record_date : today;
-        document.getElementById('secRelatedInput').value = existingItem ? (existingItem.related_meeting || '') : '';
-        document.getElementById('secFormatInput').value = existingItem ? (existingItem.doc_format || 'Digital Record') : 'Digital Record';
-        document.getElementById('secUrlInput').value = existingItem ? (existingItem.resource_url || '') : '';
-        document.getElementById('secBodyInput').value = existingItem ? existingItem.body_content : '';
-        document.getElementById('secOutcomesInput').value = existingItem ? (existingItem.outcomes_text || '') : '';
+        { const _el = document.getElementById('secEditId'); if (_el) _el.value = existingItem ? existingItem.id : ''; }
+        { const _el = document.getElementById('secModuleType'); if (_el) _el.value = existingItem ? existingItem.module_type : ed.type; }
+        { const _el = document.getElementById('secTitleInput'); if (_el) _el.value = existingItem ? existingItem.title : ''; }
+        { const _el = document.getElementById('secCategoryInput'); if (_el) _el.value = existingItem ? existingItem.category : 'Executive'; }
+        { const _el = document.getElementById('secDateInput'); if (_el) _el.value = existingItem ? existingItem.record_date : today; }
+        { const _el = document.getElementById('secRelatedInput'); if (_el) _el.value = existingItem ? (existingItem.related_meeting || '') : ''; }
+        { const _el = document.getElementById('secFormatInput'); if (_el) _el.value = existingItem ? (existingItem.doc_format || 'Digital Record') : 'Digital Record'; }
+        { const _el = document.getElementById('secUrlInput'); if (_el) _el.value = existingItem ? (existingItem.resource_url || '') : ''; }
+        { const _el = document.getElementById('secBodyInput'); if (_el) _el.value = existingItem ? existingItem.body_content : ''; }
+        { const _el = document.getElementById('secOutcomesInput'); if (_el) _el.value = existingItem ? (existingItem.outcomes_text || '') : ''; }
 
-        document.getElementById('secEditorModal').style.display = 'flex';
+        { const _el = document.getElementById('secEditorModal'); if (_el) _el.style.display = 'flex'; }
     }
 
     function openDocumentPreview(itemId) {
         const item = secState.records.find(i => String(i.id) === String(itemId));
         if (!item) return;
 
-        document.getElementById('secPreviewRefBadge').innerText = item.ref_number;
+        { const _el = document.getElementById('secPreviewRefBadge'); if (_el) _el.innerText = item.ref_number; }
         document.getElementById('secDocPreviewBody').innerHTML = `
             <div class="sec-sheet-letterhead">
                 <div style="display:flex; align-items:center; gap:12px;">
@@ -5186,14 +5186,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
             ` : ''}
         `;
-        document.getElementById('secDocPreviewModal').style.display = 'flex';
+        { const _el = document.getElementById('secDocPreviewModal'); if (_el) _el.style.display = 'flex'; }
     }
 
     async function openAttendanceModal(meetingId, meetingTitle) {
-        document.getElementById('attModalTitle').innerText = `Attendance Register — ${meetingTitle}`;
-        document.getElementById('attMeetingId').value = meetingId;
-        document.getElementById('attFormMsg').innerText = '';
-        document.getElementById('secAttendanceModal').style.display = 'flex';
+        { const _el = document.getElementById('attModalTitle'); if (_el) _el.innerText = `Attendance Register — ${meetingTitle}`; }
+        { const _el = document.getElementById('attMeetingId'); if (_el) _el.value = meetingId; }
+        { const _el = document.getElementById('attFormMsg'); if (_el) _el.innerText = ''; }
+        { const _el = document.getElementById('secAttendanceModal'); if (_el) _el.style.display = 'flex'; }
 
         const res = await fetch(`/api/secretary/attendance/${meetingId}`, {
             headers: { 'Authorization': 'Bearer ' + localStorage.getItem('mocusma_token') }
@@ -5354,7 +5354,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             if (res.ok) {
                 setTimeout(() => {
-                    document.getElementById('secEditorModal').style.display = 'none';
+                    { const _el = document.getElementById('secEditorModal'); if (_el) _el.style.display = 'none'; }
                     loadSecretariatData();
                 }, 400);
             }
@@ -5376,10 +5376,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 })
             });
             const data = await res.json();
-            document.getElementById('mtgFormMsg').innerText = res.ok ? `Meeting scheduled (${data.meeting_ref})!` : data.error;
+            { const _el = document.getElementById('mtgFormMsg'); if (_el) _el.innerText = res.ok ? `Meeting scheduled (${data.meeting_ref})!` : data.error; }
             if (res.ok) {
                 e.target.reset();
-                setTimeout(() => { document.getElementById('secMeetingModal').style.display = 'none'; loadSecretariatData(); }, 400);
+                setTimeout(() => { { const _el = document.getElementById('secMeetingModal'); if (_el) _el.style.display = 'none'; } loadSecretariatData(); }, 400);
             }
         } else if (e.target.id === 'secAttendanceForm') {
             e.preventDefault();
@@ -5397,7 +5397,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             if (res.ok) {
                 e.target.reset();
-                document.getElementById('attMeetingId').value = mtgId;
+                { const _el = document.getElementById('attMeetingId'); if (_el) _el.value = mtgId; }
                 openAttendanceModal(mtgId, document.getElementById('attModalTitle').innerText.replace('Attendance Register — ', ''));
             }
         } else if (e.target.id === 'secActionForm') {
@@ -5415,10 +5415,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 })
             });
             const data = await res.json();
-            document.getElementById('actFormMsg').innerText = res.ok ? `Action logged (${data.action_ref})!` : data.error;
+            { const _el = document.getElementById('actFormMsg'); if (_el) _el.innerText = res.ok ? `Action logged (${data.action_ref})!` : data.error; }
             if (res.ok) {
                 e.target.reset();
-                setTimeout(() => { document.getElementById('secActionModal').style.display = 'none'; loadSecretariatData(); }, 400);
+                setTimeout(() => { { const _el = document.getElementById('secActionModal'); if (_el) _el.style.display = 'none'; } loadSecretariatData(); }, 400);
             }
         } else if (e.target.id === 'secCorrespondenceForm') {
             e.preventDefault();
@@ -5436,10 +5436,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 })
             });
             const data = await res.json();
-            document.getElementById('corrFormMsg').innerText = res.ok ? `Correspondence registered (${data.corr_ref})!` : data.error;
+            { const _el = document.getElementById('corrFormMsg'); if (_el) _el.innerText = res.ok ? `Correspondence registered (${data.corr_ref})!` : data.error; }
             if (res.ok) {
                 e.target.reset();
-                setTimeout(() => { document.getElementById('secCorrespondenceModal').style.display = 'none'; loadSecretariatData(); }, 400);
+                setTimeout(() => { { const _el = document.getElementById('secCorrespondenceModal'); if (_el) _el.style.display = 'none'; } loadSecretariatData(); }, 400);
             }
         }
     }, true);
@@ -5712,7 +5712,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (secPanel) secPanel.style.display = 'none';
         if (wfPanel) wfPanel.style.display = 'none';
 
-        document.getElementById('trWelcomeTitle').innerText = `Welcome, ${name}`;
+        { const _el = document.getElementById('trWelcomeTitle'); if (_el) _el.innerText = `Welcome, ${name}`; }
         renderTreasurerSidebar();
 
         try {
@@ -5727,13 +5727,13 @@ document.addEventListener('DOMContentLoaded', () => {
             trState.budgets = data.budgets || [];
             trState.documents = data.documents || [];
 
-            document.getElementById('trCardIncome').innerText = formatTzs(trState.cards.totalIncome);
-            document.getElementById('trCardExpense').innerText = formatTzs(trState.cards.totalExpenditure);
-            document.getElementById('trCardBalance').innerText = formatTzs(trState.cards.availableBalance);
-            document.getElementById('trCardPendingBudgets').innerText = trState.cards.pendingBudgets || 0;
-            document.getElementById('trCardPendingTx').innerText = trState.cards.pendingTransactions || 0;
-            document.getElementById('trCardApprovedBudgets').innerText = formatTzs(trState.cards.approvedBudgetsTotal);
-            document.getElementById('trNotifBadge').innerText = (trState.cards.pendingBudgets || 0) + (trState.cards.pendingTransactions || 0);
+            { const _el = document.getElementById('trCardIncome'); if (_el) _el.innerText = formatTzs(trState.cards.totalIncome); }
+            { const _el = document.getElementById('trCardExpense'); if (_el) _el.innerText = formatTzs(trState.cards.totalExpenditure); }
+            { const _el = document.getElementById('trCardBalance'); if (_el) _el.innerText = formatTzs(trState.cards.availableBalance); }
+            { const _el = document.getElementById('trCardPendingBudgets'); if (_el) _el.innerText = trState.cards.pendingBudgets || 0; }
+            { const _el = document.getElementById('trCardPendingTx'); if (_el) _el.innerText = trState.cards.pendingTransactions || 0; }
+            { const _el = document.getElementById('trCardApprovedBudgets'); if (_el) _el.innerText = formatTzs(trState.cards.approvedBudgetsTotal); }
+            { const _el = document.getElementById('trNotifBadge'); if (_el) _el.innerText = (trState.cards.pendingBudgets || 0) + (trState.cards.pendingTransactions || 0); }
 
             renderOverviewChartsAndTable();
             if (trState.activeView !== 'overview') {
@@ -5864,9 +5864,9 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const m = metaMap[viewKey] || metaMap.transactions;
-        document.getElementById('trSubKicker').innerText = m[0];
-        document.getElementById('trSubTitle').innerText = m[1];
-        document.getElementById('trSubSubtitle').innerText = m[2];
+        { const _el = document.getElementById('trSubKicker'); if (_el) _el.innerText = m[0]; }
+        { const _el = document.getElementById('trSubTitle'); if (_el) _el.innerText = m[1]; }
+        { const _el = document.getElementById('trSubSubtitle'); if (_el) _el.innerText = m[2]; }
         const actBtn = document.getElementById('btnTrPrimaryAction');
         actBtn.innerText = m[3];
         actBtn.setAttribute('data-tr-action', viewKey);
@@ -6048,26 +6048,26 @@ document.addEventListener('DOMContentLoaded', () => {
         const txOpenBtn = e.target.closest('.tr-open-tx-modal');
         if (txOpenBtn) {
             const defType = txOpenBtn.getAttribute('data-tx-default') || 'Income';
-            document.getElementById('trTxType').value = defType;
-            document.getElementById('trTxDate').value = new Date().toISOString().slice(0, 10);
-            document.getElementById('trTxFormMsg').innerText = '';
-            document.getElementById('trTransactionModal').style.display = 'flex';
+            { const _el = document.getElementById('trTxType'); if (_el) _el.value = defType; }
+            { const _el = document.getElementById('trTxDate'); if (_el) _el.value = new Date().toISOString().slice(0, 10); }
+            { const _el = document.getElementById('trTxFormMsg'); if (_el) _el.innerText = ''; }
+            { const _el = document.getElementById('trTransactionModal'); if (_el) _el.style.display = 'flex'; }
             return;
         }
 
         if (e.target.id === 'btnTrPrimaryAction') {
             const act = e.target.getAttribute('data-tr-action');
             if (act === 'receipts' || act === 'archive') {
-                document.getElementById('trDocDate').value = new Date().toISOString().slice(0, 10);
-                document.getElementById('trDocFormMsg').innerText = '';
-                document.getElementById('trDocArchiveModal').style.display = 'flex';
+                { const _el = document.getElementById('trDocDate'); if (_el) _el.value = new Date().toISOString().slice(0, 10); }
+                { const _el = document.getElementById('trDocFormMsg'); if (_el) _el.innerText = ''; }
+                { const _el = document.getElementById('trDocArchiveModal'); if (_el) _el.style.display = 'flex'; }
             } else if (act === 'reports') {
                 exportFinancialReport('Comprehensive Financial Report', 'excel');
             } else {
-                document.getElementById('trTxType').value = act === 'expenditure' ? 'Expense' : 'Income';
-                document.getElementById('trTxDate').value = new Date().toISOString().slice(0, 10);
-                document.getElementById('trTxFormMsg').innerText = '';
-                document.getElementById('trTransactionModal').style.display = 'flex';
+                { const _el = document.getElementById('trTxType'); if (_el) _el.value = act === 'expenditure' ? 'Expense' : 'Income'; }
+                { const _el = document.getElementById('trTxDate'); if (_el) _el.value = new Date().toISOString().slice(0, 10); }
+                { const _el = document.getElementById('trTxFormMsg'); if (_el) _el.innerText = ''; }
+                { const _el = document.getElementById('trTransactionModal'); if (_el) _el.style.display = 'flex'; }
             }
             return;
         }
@@ -6076,9 +6076,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (revBtn) {
             const bdg = trState.budgets.find(b => String(b.id) === String(revBtn.getAttribute('data-bdg-id')));
             if (!bdg) return;
-            document.getElementById('trReviewBudgetId').value = bdg.id;
-            document.getElementById('trReviewComments').value = bdg.treasurer_comments || '';
-            document.getElementById('trReviewMsg').innerText = '';
+            { const _el = document.getElementById('trReviewBudgetId'); if (_el) _el.value = bdg.id; }
+            { const _el = document.getElementById('trReviewComments'); if (_el) _el.value = bdg.treasurer_comments || ''; }
+            { const _el = document.getElementById('trReviewMsg'); if (_el) _el.innerText = ''; }
             document.getElementById('trBudgetDetailSummary').innerHTML = `
                 <div style="background:var(--input-bg); border:1px solid var(--border-color); border-radius:12px; padding:12px; font-size:0.84rem; line-height:1.55;">
                     <strong>Budget Ref:</strong> ${bdg.budget_ref} • <strong>Department:</strong> ${bdg.department}<br>
@@ -6087,7 +6087,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     ${bdg.description ? `<p style="margin-top:4px; color:var(--text-muted);">${bdg.description}</p>` : ''}
                 </div>
             `;
-            document.getElementById('trBudgetReviewModal').style.display = 'flex';
+            { const _el = document.getElementById('trBudgetReviewModal'); if (_el) _el.style.display = 'flex'; }
             return;
         }
 
@@ -6148,10 +6148,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 })
             });
             const data = await res.json();
-            document.getElementById('trTxFormMsg').innerText = res.ok ? `Recorded (${data.tx_ref})!` : data.error;
+            { const _el = document.getElementById('trTxFormMsg'); if (_el) _el.innerText = res.ok ? `Recorded (${data.tx_ref})!` : data.error; }
             if (res.ok) {
                 e.target.reset();
-                setTimeout(() => { document.getElementById('trTransactionModal').style.display = 'none'; loadTreasurerDashboard(); }, 400);
+                setTimeout(() => { { const _el = document.getElementById('trTransactionModal'); if (_el) _el.style.display = 'none'; } loadTreasurerDashboard(); }, 400);
             }
         } else if (e.target.id === 'trBudgetReviewForm') {
             e.preventDefault();
@@ -6164,9 +6164,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 })
             });
             const data = await res.json();
-            document.getElementById('trReviewMsg').innerText = res.ok ? 'Review recorded and routed!' : data.error;
+            { const _el = document.getElementById('trReviewMsg'); if (_el) _el.innerText = res.ok ? 'Review recorded and routed!' : data.error; }
             if (res.ok) {
-                setTimeout(() => { document.getElementById('trBudgetReviewModal').style.display = 'none'; loadTreasurerDashboard(); }, 400);
+                setTimeout(() => { { const _el = document.getElementById('trBudgetReviewModal'); if (_el) _el.style.display = 'none'; } loadTreasurerDashboard(); }, 400);
             }
         } else if (e.target.id === 'trDocArchiveForm') {
             e.preventDefault();
@@ -6182,10 +6182,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 })
             });
             const data = await res.json();
-            document.getElementById('trDocFormMsg').innerText = res.ok ? `Archived (${data.doc_ref})!` : data.error;
+            { const _el = document.getElementById('trDocFormMsg'); if (_el) _el.innerText = res.ok ? `Archived (${data.doc_ref})!` : data.error; }
             if (res.ok) {
                 e.target.reset();
-                setTimeout(() => { document.getElementById('trDocArchiveModal').style.display = 'none'; loadTreasurerDashboard(); }, 400);
+                setTimeout(() => { { const _el = document.getElementById('trDocArchiveModal'); if (_el) _el.style.display = 'none'; } loadTreasurerDashboard(); }, 400);
             }
         }
     });
@@ -6209,9 +6209,9 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault();
             e.stopImmediatePropagation();
             const txId = paidBtn.getAttribute('data-tx-id');
-            document.getElementById('payTxId').value = txId;
-            document.getElementById('payFormMsg').innerText = '';
-            document.getElementById('trPaymentModal').style.display = 'flex';
+            { const _el = document.getElementById('payTxId'); if (_el) _el.value = txId; }
+            { const _el = document.getElementById('payFormMsg'); if (_el) _el.innerText = ''; }
+            { const _el = document.getElementById('trPaymentModal'); if (_el) _el.style.display = 'flex'; }
             return;
         }
 
@@ -6270,7 +6270,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (res.ok) {
                 e.target.reset();
                 setTimeout(() => {
-                    document.getElementById('trPaymentModal').style.display = 'none';
+                    { const _el = document.getElementById('trPaymentModal'); if (_el) _el.style.display = 'none'; }
                     document.querySelector('[data-tr-view="overview"]')?.click();
                 }, 400);
             }
@@ -6373,15 +6373,15 @@ document.addEventListener('DOMContentLoaded', () => {
             minState.budgets = data.budgets || [];
             minState.reports = data.reports || [];
 
-            document.getElementById('minDeptBadge').innerText = `DEPARTMENT: ${data.department.toUpperCase()}`;
-            document.getElementById('minWelcomeTitle').innerText = `Welcome, ${data.ministerName} (${data.department})`;
+            { const _el = document.getElementById('minDeptBadge'); if (_el) _el.innerText = `DEPARTMENT: ${data.department.toUpperCase()}`; }
+            { const _el = document.getElementById('minWelcomeTitle'); if (_el) _el.innerText = `Welcome, ${data.ministerName} (${data.department})`; }
 
-            document.getElementById('minCardPlanned').innerText = minState.cards.plannedActivities || 0;
-            document.getElementById('minCardOngoing').innerText = minState.cards.ongoingActivities || 0;
-            document.getElementById('minCardCompleted').innerText = minState.cards.completedActivities || 0;
-            document.getElementById('minCardPendingAct').innerText = minState.cards.pendingActivities || 0;
-            document.getElementById('minCardBudgets').innerText = minState.cards.budgetRequests || 0;
-            document.getElementById('minCardPendingRep').innerText = minState.cards.pendingReports || 0;
+            { const _el = document.getElementById('minCardPlanned'); if (_el) _el.innerText = minState.cards.plannedActivities || 0; }
+            { const _el = document.getElementById('minCardOngoing'); if (_el) _el.innerText = minState.cards.ongoingActivities || 0; }
+            { const _el = document.getElementById('minCardCompleted'); if (_el) _el.innerText = minState.cards.completedActivities || 0; }
+            { const _el = document.getElementById('minCardPendingAct'); if (_el) _el.innerText = minState.cards.pendingActivities || 0; }
+            { const _el = document.getElementById('minCardBudgets'); if (_el) _el.innerText = minState.cards.budgetRequests || 0; }
+            { const _el = document.getElementById('minCardPendingRep'); if (_el) _el.innerText = minState.cards.pendingReports || 0; }
 
             renderOverviewChartsAndTable();
             if (minState.activeView !== 'overview') {
@@ -6471,15 +6471,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (viewKey === 'planning') {
-            document.getElementById('minActFormMsg').innerText = '';
-            document.getElementById('minActDate').value = new Date().toISOString().slice(0, 10);
-            document.getElementById('minActivityPlanModal').style.display = 'flex';
+            { const _el = document.getElementById('minActFormMsg'); if (_el) _el.innerText = ''; }
+            { const _el = document.getElementById('minActDate'); if (_el) _el.value = new Date().toISOString().slice(0, 10); }
+            { const _el = document.getElementById('minActivityPlanModal'); if (_el) _el.style.display = 'flex'; }
             return;
         }
 
         if (viewKey === 'submit-budget') {
-            document.getElementById('minBdgFormMsg').innerText = '';
-            document.getElementById('minBudgetRequestModal').style.display = 'flex';
+            { const _el = document.getElementById('minBdgFormMsg'); if (_el) _el.innerText = ''; }
+            { const _el = document.getElementById('minBudgetRequestModal'); if (_el) _el.style.display = 'flex'; }
             return;
         }
 
@@ -6500,9 +6500,9 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const m = titles[viewKey] || titles.activities;
-        document.getElementById('minSubKicker').innerText = m[0];
-        document.getElementById('minSubTitle').innerText = m[1];
-        document.getElementById('minSubSubtitle').innerText = m[2];
+        { const _el = document.getElementById('minSubKicker'); if (_el) _el.innerText = m[0]; }
+        { const _el = document.getElementById('minSubTitle'); if (_el) _el.innerText = m[1]; }
+        { const _el = document.getElementById('minSubSubtitle'); if (_el) _el.innerText = m[2]; }
         const actBtn = document.getElementById('btnMinPrimaryAction');
         actBtn.innerText = m[3];
         actBtn.setAttribute('data-min-action', viewKey);
@@ -6609,35 +6609,35 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (e.target.id === 'btnMinQuickPlanAct') {
-            document.getElementById('minActFormMsg').innerText = '';
-            document.getElementById('minActDate').value = new Date().toISOString().slice(0, 10);
-            document.getElementById('minActivityPlanModal').style.display = 'flex';
+            { const _el = document.getElementById('minActFormMsg'); if (_el) _el.innerText = ''; }
+            { const _el = document.getElementById('minActDate'); if (_el) _el.value = new Date().toISOString().slice(0, 10); }
+            { const _el = document.getElementById('minActivityPlanModal'); if (_el) _el.style.display = 'flex'; }
             return;
         }
 
         if (e.target.id === 'btnMinQuickReqBudget') {
-            document.getElementById('minBdgFormMsg').innerText = '';
-            document.getElementById('minBudgetRequestModal').style.display = 'flex';
+            { const _el = document.getElementById('minBdgFormMsg'); if (_el) _el.innerText = ''; }
+            { const _el = document.getElementById('minBudgetRequestModal'); if (_el) _el.style.display = 'flex'; }
             return;
         }
 
         if (e.target.id === 'btnMinQuickSubmitReport') {
             { const _el = document.getElementById('minRepFormMsg'); if (_el) _el.innerText = ''; }
-            document.getElementById('minRepDate').value = new Date().toISOString().slice(0, 10);
-            document.getElementById('minImplReportModal').style.display = 'flex';
+            { const _el = document.getElementById('minRepDate'); if (_el) _el.value = new Date().toISOString().slice(0, 10); }
+            { const _el = document.getElementById('minImplReportModal'); if (_el) _el.style.display = 'flex'; }
             return;
         }
 
         if (e.target.id === 'btnMinPrimaryAction') {
             const act = e.target.getAttribute('data-min-action');
             if (act === 'my-budgets' || act === 'approved-budgets' || act === 'expenditure-view') {
-                document.getElementById('minBudgetRequestModal').style.display = 'flex';
+                { const _el = document.getElementById('minBudgetRequestModal'); if (_el) _el.style.display = 'flex'; }
             } else if (act === 'impl-reports' || act === 'progress-reports' || act === 'report-history') {
-                document.getElementById('minRepDate').value = new Date().toISOString().slice(0, 10);
-                document.getElementById('minImplReportModal').style.display = 'flex';
+                { const _el = document.getElementById('minRepDate'); if (_el) _el.value = new Date().toISOString().slice(0, 10); }
+                { const _el = document.getElementById('minImplReportModal'); if (_el) _el.style.display = 'flex'; }
             } else {
-                document.getElementById('minActDate').value = new Date().toISOString().slice(0, 10);
-                document.getElementById('minActivityPlanModal').style.display = 'flex';
+                { const _el = document.getElementById('minActDate'); if (_el) _el.value = new Date().toISOString().slice(0, 10); }
+                { const _el = document.getElementById('minActivityPlanModal'); if (_el) _el.style.display = 'flex'; }
             }
             return;
         }
@@ -6646,25 +6646,25 @@ document.addEventListener('DOMContentLoaded', () => {
         if (progBtn) {
             const act = minState.activities.find(a => String(a.id) === String(progBtn.getAttribute('data-act-id')));
             if (!act) return;
-            document.getElementById('minProgActId').value = act.id;
-            document.getElementById('minProgStatus').value = act.status;
-            document.getElementById('minProgNotes').value = act.progress_notes || '';
-            document.getElementById('minProgEvidence').value = act.evidence_url || '';
-            document.getElementById('minProgMsg').innerText = '';
+            { const _el = document.getElementById('minProgActId'); if (_el) _el.value = act.id; }
+            { const _el = document.getElementById('minProgStatus'); if (_el) _el.value = act.status; }
+            { const _el = document.getElementById('minProgNotes'); if (_el) _el.value = act.progress_notes || ''; }
+            { const _el = document.getElementById('minProgEvidence'); if (_el) _el.value = act.evidence_url || ''; }
+            { const _el = document.getElementById('minProgMsg'); if (_el) _el.innerText = ''; }
             document.getElementById('minProgressActSummary').innerHTML = `
                 <div style="background:var(--input-bg); border:1px solid var(--border-color); border-radius:10px; padding:10px; font-size:0.84rem;">
                     <strong>${act.activity_ref}: ${act.title}</strong><br>
                     <small style="color:var(--text-muted);">Planned Date: ${act.planned_date} • Est. Budget: ${formatTzs(act.estimated_budget)}</small>
                 </div>
             `;
-            document.getElementById('minActivityProgressModal').style.display = 'flex';
+            { const _el = document.getElementById('minActivityProgressModal'); if (_el) _el.style.display = 'flex'; }
             return;
         }
 
         if (e.target.id === 'btnOpenMinDeptSwitch') {
-            document.getElementById('minDeptSelect').value = minState.department;
-            document.getElementById('minDeptMsg').innerText = '';
-            document.getElementById('minDeptSwitchModal').style.display = 'flex';
+            { const _el = document.getElementById('minDeptSelect'); if (_el) _el.value = minState.department; }
+            { const _el = document.getElementById('minDeptMsg'); if (_el) _el.innerText = ''; }
+            { const _el = document.getElementById('minDeptSwitchModal'); if (_el) _el.style.display = 'flex'; }
             return;
         }
 
@@ -6706,10 +6706,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 })
             });
             const data = await res.json();
-            document.getElementById('minActFormMsg').innerText = res.ok ? `Activity planned (${data.activity_ref})!` : data.error;
+            { const _el = document.getElementById('minActFormMsg'); if (_el) _el.innerText = res.ok ? `Activity planned (${data.activity_ref})!` : data.error; }
             if (res.ok) {
                 e.target.reset();
-                setTimeout(() => { document.getElementById('minActivityPlanModal').style.display = 'none'; loadMinisterDashboard(); }, 400);
+                setTimeout(() => { { const _el = document.getElementById('minActivityPlanModal'); if (_el) _el.style.display = 'none'; } loadMinisterDashboard(); }, 400);
             }
         } else if (e.target.id === 'minBudgetRequestForm') {
             e.preventDefault();
@@ -6725,10 +6725,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 })
             });
             const data = await res.json();
-            document.getElementById('minBdgFormMsg').innerText = res.ok ? `Budget request saved (${data.budget_ref})!` : data.error;
+            { const _el = document.getElementById('minBdgFormMsg'); if (_el) _el.innerText = res.ok ? `Budget request saved (${data.budget_ref})!` : data.error; }
             if (res.ok) {
                 e.target.reset();
-                setTimeout(() => { document.getElementById('minBudgetRequestModal').style.display = 'none'; loadMinisterDashboard(); }, 400);
+                setTimeout(() => { { const _el = document.getElementById('minBudgetRequestModal'); if (_el) _el.style.display = 'none'; } loadMinisterDashboard(); }, 400);
             }
         } else if (e.target.id === 'minActivityProgressForm') {
             e.preventDefault();
@@ -6742,9 +6742,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 })
             });
             const data = await res.json();
-            document.getElementById('minProgMsg').innerText = res.ok ? 'Implementation status updated!' : data.error;
+            { const _el = document.getElementById('minProgMsg'); if (_el) _el.innerText = res.ok ? 'Implementation status updated!' : data.error; }
             if (res.ok) {
-                setTimeout(() => { document.getElementById('minActivityProgressModal').style.display = 'none'; loadMinisterDashboard(); }, 400);
+                setTimeout(() => { { const _el = document.getElementById('minActivityProgressModal'); if (_el) _el.style.display = 'none'; } loadMinisterDashboard(); }, 400);
             }
         } else if (e.target.id === 'minImplReportForm') {
             e.preventDefault();
@@ -6763,10 +6763,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 })
             });
             const data = await res.json();
-            document.getElementById('minRepMsg').innerText = res.ok ? `Report saved (${data.report_ref})!` : data.error;
+            { const _el = document.getElementById('minRepMsg'); if (_el) _el.innerText = res.ok ? `Report saved (${data.report_ref})!` : data.error; }
             if (res.ok) {
                 e.target.reset();
-                setTimeout(() => { document.getElementById('minImplReportModal').style.display = 'none'; loadMinisterDashboard(); }, 400);
+                setTimeout(() => { { const _el = document.getElementById('minImplReportModal'); if (_el) _el.style.display = 'none'; } loadMinisterDashboard(); }, 400);
             }
         } else if (e.target.id === 'minSetDeptForm') {
             e.preventDefault();
@@ -6775,9 +6775,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 body: JSON.stringify({ department: document.getElementById('minDeptSelect').value })
             });
             const data = await res.json();
-            document.getElementById('minDeptMsg').innerText = res.ok ? 'Department updated!' : data.error;
+            { const _el = document.getElementById('minDeptMsg'); if (_el) _el.innerText = res.ok ? 'Department updated!' : data.error; }
             if (res.ok) {
-                setTimeout(() => { document.getElementById('minDeptSwitchModal').style.display = 'none'; loadMinisterDashboard(); }, 350);
+                setTimeout(() => { { const _el = document.getElementById('minDeptSwitchModal'); if (_el) _el.style.display = 'none'; } loadMinisterDashboard(); }, 350);
             }
         }
     });
@@ -6864,7 +6864,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (el) el.style.display = 'none';
         });
 
-        document.getElementById('audWelcomeTitle').innerText = 'Welcome, ' + name;
+        { const _el = document.getElementById('audWelcomeTitle'); if (_el) _el.innerText = 'Welcome, ' + name; }
         renderAuditSidebar();
 
         try {
@@ -6883,15 +6883,15 @@ document.addEventListener('DOMContentLoaded', () => {
             audState.complianceChecks = data.complianceChecks || [];
             audState.auditLogs = data.auditLogs || [];
 
-            document.getElementById('audCardTotalTx').innerText = audState.cards.totalTransactions || 0;
-            document.getElementById('audCardReviewed').innerText = audState.cards.transactionsReviewed || 0;
-            document.getElementById('audCardPending').innerText = audState.cards.pendingReviews || 0;
-            document.getElementById('audCardFlagged').innerText = audState.cards.flaggedTransactions || 0;
-            document.getElementById('audCardMissingDocs').innerText = audState.cards.missingDocuments || 0;
-            document.getElementById('audCardFindings').innerText = audState.cards.auditFindings || 0;
-            document.getElementById('audCardPendingRecs').innerText = audState.cards.pendingRecommendations || 0;
-            document.getElementById('audCardCompleted').innerText = audState.cards.completedReviews || 0;
-            document.getElementById('audNotifCount').innerText = (audState.cards.pendingReviews || 0) + (audState.cards.missingDocuments || 0);
+            { const _el = document.getElementById('audCardTotalTx'); if (_el) _el.innerText = audState.cards.totalTransactions || 0; }
+            { const _el = document.getElementById('audCardReviewed'); if (_el) _el.innerText = audState.cards.transactionsReviewed || 0; }
+            { const _el = document.getElementById('audCardPending'); if (_el) _el.innerText = audState.cards.pendingReviews || 0; }
+            { const _el = document.getElementById('audCardFlagged'); if (_el) _el.innerText = audState.cards.flaggedTransactions || 0; }
+            { const _el = document.getElementById('audCardMissingDocs'); if (_el) _el.innerText = audState.cards.missingDocuments || 0; }
+            { const _el = document.getElementById('audCardFindings'); if (_el) _el.innerText = audState.cards.auditFindings || 0; }
+            { const _el = document.getElementById('audCardPendingRecs'); if (_el) _el.innerText = audState.cards.pendingRecommendations || 0; }
+            { const _el = document.getElementById('audCardCompleted'); if (_el) _el.innerText = audState.cards.completedReviews || 0; }
+            { const _el = document.getElementById('audNotifCount'); if (_el) _el.innerText = (audState.cards.pendingReviews || 0) + (audState.cards.missingDocuments || 0); }
 
             renderAuditChartsAndQueue();
             if (audState.selectedTxId) {
@@ -6937,7 +6937,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return `<div class="bar-row"><div class="bar-meta"><span>${r.label}</span><strong>${r.val}</strong></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:${r.color};"></div></div></div>`;
         }).join('');
 
-        document.getElementById('audOverviewTxTable').innerHTML = renderAuditTxTable(audState.transactions.slice(0, 10));
+        { const _el = document.getElementById('audOverviewTxTable'); if (_el) _el.innerHTML = renderAuditTxTable(audState.transactions.slice(0, 10)); }
     }
 
     function renderAuditTxTable(rows) {
@@ -6977,14 +6977,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!tx) return;
         audState.selectedTxId = tx.id;
 
-        document.getElementById('audOverviewSection').style.display = 'none';
-        document.getElementById('audSubmoduleCard').style.display = 'none';
+        { const _el = document.getElementById('audOverviewSection'); if (_el) _el.style.display = 'none'; }
+        { const _el = document.getElementById('audSubmoduleCard'); if (_el) _el.style.display = 'none'; }
         const detSec = document.getElementById('audTxDetailWorkspace');
         detSec.style.display = 'block';
 
         const txRef = tx.tx_ref || ('TX-' + tx.id);
-        document.getElementById('audDetHeaderTitle').innerText = txRef + ' ? ' + tx.description;
-        document.getElementById('audDetHeaderSub').innerText = 'Amount: ' + formatTzs(tx.amount) + ' ? Date: ' + (tx.tx_date || 'N/A') + ' ? TX Status: ' + tx.status + ' ? Audit Status: ' + (tx.audit_status || 'Unreviewed');
+        { const _el = document.getElementById('audDetHeaderTitle'); if (_el) _el.innerText = txRef + ' ? ' + tx.description; }
+        { const _el = document.getElementById('audDetHeaderSub'); if (_el) _el.innerText = 'Amount: ' + formatTzs(tx.amount) + ' ? Date: ' + (tx.tx_date || 'N/A') + ' ? TX Status: ' + tx.status + ' ? Audit Status: ' + (tx.audit_status || 'Unreviewed'); }
 
         const relatedFindings = audState.findings.filter(f => (f.related_tx_ref || '').toLowerCase() === txRef.toLowerCase());
         const docUrl = tx.payment_evidence_url || tx.supporting_doc_url;
@@ -7053,7 +7053,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function switchAuditView(viewKey, shouldScroll = true) {
         audState.activeView = viewKey;
         audState.selectedTxId = null;
-        document.getElementById('audTxDetailWorkspace').style.display = 'none';
+        { const _el = document.getElementById('audTxDetailWorkspace'); if (_el) _el.style.display = 'none'; }
 
         document.querySelectorAll('.aud-side-nav').forEach(b => b.classList.toggle('active', b.getAttribute('data-aud-view') === viewKey));
 
@@ -7087,9 +7087,9 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const m = meta[viewKey] || meta.transactions;
-        document.getElementById('audSubKicker').innerText = m[0];
-        document.getElementById('audSubTitle').innerText = m[1];
-        document.getElementById('audSubSubtitle').innerText = m[2];
+        { const _el = document.getElementById('audSubKicker'); if (_el) _el.innerText = m[0]; }
+        { const _el = document.getElementById('audSubTitle'); if (_el) _el.innerText = m[1]; }
+        { const _el = document.getElementById('audSubSubtitle'); if (_el) _el.innerText = m[2]; }
         const actBtn = document.getElementById('btnAudPrimaryAction');
         actBtn.innerText = m[3];
         actBtn.setAttribute('data-aud-act', viewKey);
@@ -7293,15 +7293,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (e.target.id === 'btnAudQuickNewFinding' || (e.target.id === 'btnAudPrimaryAction' && e.target.getAttribute('data-aud-act') !== 'recommendations' && e.target.getAttribute('data-aud-act') !== 'reports')) {
-            document.getElementById('audFndMsg').innerText = '';
-            document.getElementById('audFndTxRef').value = '';
-            document.getElementById('audFindingModal').style.display = 'flex';
+            { const _el = document.getElementById('audFndMsg'); if (_el) _el.innerText = ''; }
+            { const _el = document.getElementById('audFndTxRef'); if (_el) _el.value = ''; }
+            { const _el = document.getElementById('audFindingModal'); if (_el) _el.style.display = 'flex'; }
             return;
         }
 
         if (e.target.id === 'btnAudQuickNewRec' || (e.target.id === 'btnAudPrimaryAction' && e.target.getAttribute('data-aud-act') === 'recommendations')) {
-            document.getElementById('audRecMsg').innerText = '';
-            document.getElementById('audRecommendationModal').style.display = 'flex';
+            { const _el = document.getElementById('audRecMsg'); if (_el) _el.innerText = ''; }
+            { const _el = document.getElementById('audRecommendationModal'); if (_el) _el.style.display = 'flex'; }
             return;
         }
 
@@ -7312,9 +7312,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const fndForTx = e.target.closest('.aud-create-fnd-for-tx');
         if (fndForTx) {
-            document.getElementById('audFndMsg').innerText = '';
-            document.getElementById('audFndTxRef').value = fndForTx.getAttribute('data-tx-ref') || '';
-            document.getElementById('audFindingModal').style.display = 'flex';
+            { const _el = document.getElementById('audFndMsg'); if (_el) _el.innerText = ''; }
+            { const _el = document.getElementById('audFndTxRef'); if (_el) _el.value = fndForTx.getAttribute('data-tx-ref') || ''; }
+            { const _el = document.getElementById('audFindingModal'); if (_el) _el.style.display = 'flex'; }
             return;
         }
 
@@ -7405,10 +7405,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 })
             });
             const data = await res.json();
-            document.getElementById('audFndMsg').innerText = res.ok ? 'Finding recorded (' + data.finding_ref + ')!' : data.error;
+            { const _el = document.getElementById('audFndMsg'); if (_el) _el.innerText = res.ok ? 'Finding recorded (' + data.finding_ref + ')!' : data.error; }
             if (res.ok) {
                 e.target.reset();
-                setTimeout(() => { document.getElementById('audFindingModal').style.display = 'none'; loadAuditDesk(); }, 400);
+                setTimeout(() => { { const _el = document.getElementById('audFindingModal'); if (_el) _el.style.display = 'none'; } loadAuditDesk(); }, 400);
             }
         } else if (e.target.id === 'audRecommendationForm') {
             e.preventDefault();
@@ -7421,10 +7421,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 })
             });
             const data = await res.json();
-            document.getElementById('audRecMsg').innerText = res.ok ? 'Recommendation issued (' + data.rec_ref + ')!' : data.error;
+            { const _el = document.getElementById('audRecMsg'); if (_el) _el.innerText = res.ok ? 'Recommendation issued (' + data.rec_ref + ')!' : data.error; }
             if (res.ok) {
                 e.target.reset();
-                setTimeout(() => { document.getElementById('audRecommendationModal').style.display = 'none'; loadAuditDesk(); }, 400);
+                setTimeout(() => { { const _el = document.getElementById('audRecommendationModal'); if (_el) _el.style.display = 'none'; } loadAuditDesk(); }, 400);
             }
         }
     });
@@ -7516,7 +7516,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (el) el.style.display = 'none';
         });
 
-        document.getElementById('presWelcomeTitle').innerText = 'Welcome, ' + name;
+        { const _el = document.getElementById('presWelcomeTitle'); if (_el) _el.innerText = 'Welcome, ' + name; }
         renderPresidentSidebar();
 
         try {
@@ -7539,15 +7539,15 @@ document.addEventListener('DOMContentLoaded', () => {
             presState.decisions = data.decisions || [];
             presState.auditFindings = data.auditFindings || [];
 
-            document.getElementById('presCardMembers').innerText = presState.cards.totalMembers || 0;
-            document.getElementById('presCardDepts').innerText = presState.cards.activeDepartments || 0;
-            document.getElementById('presCardPendingApp').innerText = presState.cards.pendingApprovals || 0;
-            document.getElementById('presCardActivities').innerText = presState.cards.departmentActivities || 0;
-            document.getElementById('presCardPendingRep').innerText = presState.cards.pendingReports || 0;
-            document.getElementById('presCardMeetings').innerText = presState.cards.upcomingMeetings || 0;
-            document.getElementById('presCardPendingBdg').innerText = presState.cards.pendingBudgetRequests || 0;
-            document.getElementById('presCardWelfare').innerText = presState.cards.welfareTotal || 0;
-            document.getElementById('presNotifCount').innerText = (presState.cards.pendingApprovals || 0) + (presState.cards.pendingReports || 0);
+            { const _el = document.getElementById('presCardMembers'); if (_el) _el.innerText = presState.cards.totalMembers || 0; }
+            { const _el = document.getElementById('presCardDepts'); if (_el) _el.innerText = presState.cards.activeDepartments || 0; }
+            { const _el = document.getElementById('presCardPendingApp'); if (_el) _el.innerText = presState.cards.pendingApprovals || 0; }
+            { const _el = document.getElementById('presCardActivities'); if (_el) _el.innerText = presState.cards.departmentActivities || 0; }
+            { const _el = document.getElementById('presCardPendingRep'); if (_el) _el.innerText = presState.cards.pendingReports || 0; }
+            { const _el = document.getElementById('presCardMeetings'); if (_el) _el.innerText = presState.cards.upcomingMeetings || 0; }
+            { const _el = document.getElementById('presCardPendingBdg'); if (_el) _el.innerText = presState.cards.pendingBudgetRequests || 0; }
+            { const _el = document.getElementById('presCardWelfare'); if (_el) _el.innerText = presState.cards.welfareTotal || 0; }
+            { const _el = document.getElementById('presNotifCount'); if (_el) _el.innerText = (presState.cards.pendingApprovals || 0) + (presState.cards.pendingReports || 0); }
 
             renderPresidentOverview();
             if (presState.activeView !== 'overview') {
@@ -7622,17 +7622,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function openConstitutionalApprovalModal(itemType, itemId, relRef, title, dept, summaryHtml, defaultAmt = '') {
-        document.getElementById('presDecItemType').value = itemType;
-        document.getElementById('presDecItemId').value = itemId || '';
-        document.getElementById('presDecRelRef').value = relRef || '';
-        document.getElementById('presDecTitle').value = title || '';
-        document.getElementById('presDecDept').value = dept || 'Executive';
-        document.getElementById('presDecApprovedAmt').value = defaultAmt || '';
-        document.getElementById('presDecComments').value = '';
-        document.getElementById('presDecMsg').innerText = '';
-        document.getElementById('grpPresApprovedAmt').style.display = itemType === 'budget' ? 'block' : 'none';
-        document.getElementById('presApprovalSummaryBox').innerHTML = summaryHtml || '';
-        document.getElementById('presApprovalDetailModal').style.display = 'flex';
+        { const _el = document.getElementById('presDecItemType'); if (_el) _el.value = itemType; }
+        { const _el = document.getElementById('presDecItemId'); if (_el) _el.value = itemId || ''; }
+        { const _el = document.getElementById('presDecRelRef'); if (_el) _el.value = relRef || ''; }
+        { const _el = document.getElementById('presDecTitle'); if (_el) _el.value = title || ''; }
+        { const _el = document.getElementById('presDecDept'); if (_el) _el.value = dept || 'Executive'; }
+        { const _el = document.getElementById('presDecApprovedAmt'); if (_el) _el.value = defaultAmt || ''; }
+        { const _el = document.getElementById('presDecComments'); if (_el) _el.value = ''; }
+        { const _el = document.getElementById('presDecMsg'); if (_el) _el.innerText = ''; }
+        { const _el = document.getElementById('grpPresApprovedAmt'); if (_el) _el.style.display = itemType === 'budget' ? 'block' : 'none'; }
+        { const _el = document.getElementById('presApprovalSummaryBox'); if (_el) _el.innerHTML = summaryHtml || ''; }
+        { const _el = document.getElementById('presApprovalDetailModal'); if (_el) _el.style.display = 'flex'; }
     }
 
     function switchPresidentView(viewKey, shouldScroll = true) {
@@ -7671,10 +7671,10 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const m = meta[viewKey] || meta['pending-approvals'];
-        document.getElementById('presSubKicker').innerText = m[0];
-        document.getElementById('presSubTitle').innerText = m[1];
-        document.getElementById('presSubSubtitle').innerText = m[2];
-        document.getElementById('btnPresPrimaryAction').innerText = m[3];
+        { const _el = document.getElementById('presSubKicker'); if (_el) _el.innerText = m[0]; }
+        { const _el = document.getElementById('presSubTitle'); if (_el) _el.innerText = m[1]; }
+        { const _el = document.getElementById('presSubSubtitle'); if (_el) _el.innerText = m[2]; }
+        { const _el = document.getElementById('btnPresPrimaryAction'); if (_el) _el.innerText = m[3]; }
 
         renderPresidentSubmoduleContent(viewKey);
         if (shouldScroll) setTimeout(() => subEl.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
@@ -7949,7 +7949,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             if (res.ok) {
                 setTimeout(() => {
-                    document.getElementById('presApprovalDetailModal').style.display = 'none';
+                    { const _el = document.getElementById('presApprovalDetailModal'); if (_el) _el.style.display = 'none'; }
                     loadPresidentDashboard();
                 }, 450);
             }
@@ -8062,23 +8062,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const p = memState.profile;
             const initials = (p.full_name || 'MC').split(' ').map(s => s[0]).join('').slice(0, 2).toUpperCase();
-            document.getElementById('memWelcomeTitle').innerText = 'Welcome back, ' + (p.full_name || 'Member') + '!';
+            { const _el = document.getElementById('memWelcomeTitle'); if (_el) _el.innerText = 'Welcome back, ' + (p.full_name || 'Member') + '!'; }
             document.getElementById('memAvatarCircle').innerHTML = p.avatar_url
                 ? `<img src="${p.avatar_url}" alt="Avatar" style="width:100%; height:100%; border-radius:50%; object-fit:cover;">`
                 : initials;
-            document.getElementById('memCardFullName').innerText = p.full_name || 'Member';
-            document.getElementById('memCardNoBadge').innerText = p.membership_number || ('MC-2026-' + String(p.id || 1).padStart(5, '0'));
-            document.getElementById('memCardStatusBadge').innerHTML = '<i class="st-dot"></i> ' + (p.status || 'Active');
-            document.getElementById('memCardAcademicLine').innerText = (p.programme || 'Health Records and Information Technology') + ' ? ' + (p.year_of_study || 'Year 1') + ' ? ' + (p.academic_institution || 'MoCU');
-            document.getElementById('memCardContactLine').innerText = 'Email: ' + (p.email || '') + ' ? Phone: ' + (p.phone_number || 'Not provided');
+            { const _el = document.getElementById('memCardFullName'); if (_el) _el.innerText = p.full_name || 'Member'; }
+            { const _el = document.getElementById('memCardNoBadge'); if (_el) _el.innerText = p.membership_number || ('MC-2026-' + String(p.id || 1).padStart(5, '0')); }
+            { const _el = document.getElementById('memCardStatusBadge'); if (_el) _el.innerHTML = '<i class="st-dot"></i> ' + (p.status || 'Active'); }
+            { const _el = document.getElementById('memCardAcademicLine'); if (_el) _el.innerText = (p.programme || 'Health Records and Information Technology') + ' ? ' + (p.year_of_study || 'Year 1') + ' ? ' + (p.academic_institution || 'MoCU'); }
+            { const _el = document.getElementById('memCardContactLine'); if (_el) _el.innerText = 'Email: ' + (p.email || '') + ' ? Phone: ' + (p.phone_number || 'Not provided'); }
 
-            document.getElementById('memSumStatus').innerText = memState.cards.membershipStatus || 'Active';
-            document.getElementById('memSumAnnouncements').innerText = memState.cards.newAnnouncements || 0;
-            document.getElementById('memSumEvents').innerText = memState.cards.upcomingEvents || 0;
-            document.getElementById('memSumWelfare').innerText = String(memState.cards.welfareRequests || 0).padStart(2, '0');
-            document.getElementById('memSumResources').innerText = memState.cards.academicResources || 0;
-            document.getElementById('memSumNotifs').innerText = memState.cards.notifications || 0;
-            document.getElementById('memNotifBadge').innerText = memState.cards.notifications || 0;
+            { const _el = document.getElementById('memSumStatus'); if (_el) _el.innerText = memState.cards.membershipStatus || 'Active'; }
+            { const _el = document.getElementById('memSumAnnouncements'); if (_el) _el.innerText = memState.cards.newAnnouncements || 0; }
+            { const _el = document.getElementById('memSumEvents'); if (_el) _el.innerText = memState.cards.upcomingEvents || 0; }
+            { const _el = document.getElementById('memSumWelfare'); if (_el) _el.innerText = String(memState.cards.welfareRequests || 0).padStart(2, '0'); }
+            { const _el = document.getElementById('memSumResources'); if (_el) _el.innerText = memState.cards.academicResources || 0; }
+            { const _el = document.getElementById('memSumNotifs'); if (_el) _el.innerText = memState.cards.notifications || 0; }
+            { const _el = document.getElementById('memNotifBadge'); if (_el) _el.innerText = memState.cards.notifications || 0; }
 
             renderMemberOverview();
             if (memState.activeView !== 'overview') {
@@ -8134,14 +8134,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function openEditProfileModal() {
         const p = memState.profile;
-        document.getElementById('memEditName').value = p.full_name || '';
-        document.getElementById('memEditPhone').value = p.phone_number || '';
-        document.getElementById('memEditProgramme').value = p.programme || 'Health Records and Information Technology';
-        document.getElementById('memEditYear').value = p.year_of_study || 'Year 1';
-        document.getElementById('memEditRegNo').value = p.registration_number || '';
-        document.getElementById('memEditAvatar').value = p.avatar_url || '';
-        document.getElementById('memProfileMsg').innerText = '';
-        document.getElementById('memUpdateProfileModal').style.display = 'flex';
+        { const _el = document.getElementById('memEditName'); if (_el) _el.value = p.full_name || ''; }
+        { const _el = document.getElementById('memEditPhone'); if (_el) _el.value = p.phone_number || ''; }
+        { const _el = document.getElementById('memEditProgramme'); if (_el) _el.value = p.programme || 'Health Records and Information Technology'; }
+        { const _el = document.getElementById('memEditYear'); if (_el) _el.value = p.year_of_study || 'Year 1'; }
+        { const _el = document.getElementById('memEditRegNo'); if (_el) _el.value = p.registration_number || ''; }
+        { const _el = document.getElementById('memEditAvatar'); if (_el) _el.value = p.avatar_url || ''; }
+        { const _el = document.getElementById('memProfileMsg'); if (_el) _el.innerText = ''; }
+        { const _el = document.getElementById('memUpdateProfileModal'); if (_el) _el.style.display = 'flex'; }
     }
 
     function switchMemberView(viewKey, shouldScroll = true) {
@@ -8173,9 +8173,9 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const m = meta[viewKey] || meta.announcements;
-        document.getElementById('memSubKicker').innerText = m[0];
-        document.getElementById('memSubTitle').innerText = m[1];
-        document.getElementById('memSubSubtitle').innerText = m[2];
+        { const _el = document.getElementById('memSubKicker'); if (_el) _el.innerText = m[0]; }
+        { const _el = document.getElementById('memSubTitle'); if (_el) _el.innerText = m[1]; }
+        { const _el = document.getElementById('memSubSubtitle'); if (_el) _el.innerText = m[2]; }
         const actBtn = document.getElementById('btnMemPrimaryAction');
         actBtn.innerText = m[3];
         actBtn.setAttribute('data-mem-act', viewKey);
@@ -8397,28 +8397,28 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (e.target.id === 'btnOpenMemCorrModal') {
-            document.getElementById('memCorrMsg').innerText = '';
-            document.getElementById('memCorrectionModal').style.display = 'flex';
+            { const _el = document.getElementById('memCorrMsg'); if (_el) _el.innerText = ''; }
+            { const _el = document.getElementById('memCorrectionModal'); if (_el) _el.style.display = 'flex'; }
             return;
         }
 
         if (e.target.id === 'btnMemQuickWelfare' || e.target.id === 'memSideSubmitWelfareBtn') {
-            document.getElementById('memWfMsg').innerText = '';
-            document.getElementById('memWelfareSubmitModal').style.display = 'flex';
+            { const _el = document.getElementById('memWfMsg'); if (_el) _el.innerText = ''; }
+            { const _el = document.getElementById('memWelfareSubmitModal'); if (_el) _el.style.display = 'flex'; }
             return;
         }
 
         if (e.target.id === 'btnMemQuickFeedback' || e.target.id === 'memSideFeedbackBtn') {
-            document.getElementById('memFdbMsg').innerText = '';
-            document.getElementById('memFeedbackModal').style.display = 'flex';
+            { const _el = document.getElementById('memFdbMsg'); if (_el) _el.innerText = ''; }
+            { const _el = document.getElementById('memFeedbackModal'); if (_el) _el.style.display = 'flex'; }
             return;
         }
 
         if (e.target.id === 'btnMemPrimaryAction') {
             const act = e.target.getAttribute('data-mem-act');
             if (act === 'profile') openEditProfileModal();
-            else if (act === 'welfare' || act === 'notifications') document.getElementById('memWelfareSubmitModal').style.display = 'flex';
-            else document.getElementById('memFeedbackModal').style.display = 'flex';
+            else if (act === 'welfare' || act === 'notifications') { const _el = document.getElementById('memWelfareSubmitModal'); if (_el) _el.style.display = 'flex'; }
+            else { const _el = document.getElementById('memFeedbackModal'); if (_el) _el.style.display = 'flex'; }
             return;
         }
 
@@ -8443,12 +8443,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (annBtn) {
             const ann = memState.announcements.find(a => String(a.id) === String(annBtn.getAttribute('data-ann-id')));
             if (!ann) return;
-            document.getElementById('memReaderTitle').innerText = ann.title;
+            { const _el = document.getElementById('memReaderTitle'); if (_el) _el.innerText = ann.title; }
             document.getElementById('memReaderBody').innerHTML = `
                 <span class="feat-cat-pill" style="margin-bottom:10px; display:inline-block;">${ann.category || 'Official Announcement'} ? Published: ${new Date(ann.created_at).toLocaleDateString()}</span>
                 <p style="white-space:pre-line; color:var(--text-main);">${ann.content}</p>
             `;
-            document.getElementById('memDetailReaderModal').style.display = 'flex';
+            { const _el = document.getElementById('memDetailReaderModal'); if (_el) _el.style.display = 'flex'; }
             return;
         }
 
@@ -8456,12 +8456,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (evtBtn) {
             const ev = memState.events.find(x => String(x.id) === String(evtBtn.getAttribute('data-evt-id')));
             if (!ev) return;
-            document.getElementById('memReaderTitle').innerText = ev.title;
+            { const _el = document.getElementById('memReaderTitle'); if (_el) _el.innerText = ev.title; }
             document.getElementById('memReaderBody').innerHTML = `
                 <p><strong>Date:</strong> ${ev.event_date || 'TBA'} ? <strong>Venue:</strong> ${ev.venue || 'MoCU Campus'}</p>
                 <p style="margin-top:10px; white-space:pre-line; color:var(--text-main);">${ev.description || 'Details provided by organising ministry.'}</p>
             `;
-            document.getElementById('memDetailReaderModal').style.display = 'flex';
+            { const _el = document.getElementById('memDetailReaderModal'); if (_el) _el.style.display = 'flex'; }
             return;
         }
 
@@ -8493,10 +8493,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 })
             });
             const data = await res.json();
-            document.getElementById('memProfileMsg').innerText = res.ok ? 'Profile updated!' : (data.error || 'Update failed.');
+            { const _el = document.getElementById('memProfileMsg'); if (_el) _el.innerText = res.ok ? 'Profile updated!' : (data.error || 'Update failed.'); }
             if (res.ok) {
                 localStorage.setItem('mocusma_name', data.full_name);
-                setTimeout(() => { document.getElementById('memUpdateProfileModal').style.display = 'none'; loadMemberDashboard(); }, 400);
+                setTimeout(() => { { const _el = document.getElementById('memUpdateProfileModal'); if (_el) _el.style.display = 'none'; } loadMemberDashboard(); }, 400);
             }
         } else if (e.target.id === 'memCorrectionForm') {
             e.preventDefault();
@@ -8509,10 +8509,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 })
             });
             const data = await res.json();
-            document.getElementById('memCorrMsg').innerText = res.ok ? 'Correction request submitted (' + data.request_ref + ')!' : (data.error || 'Failed.');
+            { const _el = document.getElementById('memCorrMsg'); if (_el) _el.innerText = res.ok ? 'Correction request submitted (' + data.request_ref + ')!' : (data.error || 'Failed.'); }
             if (res.ok) {
                 e.target.reset();
-                setTimeout(() => { document.getElementById('memCorrectionModal').style.display = 'none'; }, 450);
+                setTimeout(() => { { const _el = document.getElementById('memCorrectionModal'); if (_el) _el.style.display = 'none'; } }, 450);
             }
         } else if (e.target.id === 'memWelfareForm') {
             e.preventDefault();
@@ -8526,10 +8526,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 })
             });
             const data = await res.json();
-            document.getElementById('memWfMsg').innerText = res.ok ? 'Confidential request submitted (' + (data.case_ref || 'MW-2026') + ')!' : (data.error || 'Submission failed.');
+            { const _el = document.getElementById('memWfMsg'); if (_el) _el.innerText = res.ok ? 'Confidential request submitted (' + (data.case_ref || 'MW-2026') + ')!' : (data.error || 'Submission failed.'); }
             if (res.ok) {
                 e.target.reset();
-                setTimeout(() => { document.getElementById('memWelfareSubmitModal').style.display = 'none'; loadMemberDashboard(); }, 450);
+                setTimeout(() => { { const _el = document.getElementById('memWelfareSubmitModal'); if (_el) _el.style.display = 'none'; } loadMemberDashboard(); }, 450);
             }
         } else if (e.target.id === 'memFeedbackForm') {
             e.preventDefault();
@@ -8543,10 +8543,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 })
             });
             const data = await res.json();
-            document.getElementById('memFdbMsg').innerText = res.ok ? 'Feedback received (' + data.feedback_ref + ')!' : (data.error || 'Submission failed.');
+            { const _el = document.getElementById('memFdbMsg'); if (_el) _el.innerText = res.ok ? 'Feedback received (' + data.feedback_ref + ')!' : (data.error || 'Submission failed.'); }
             if (res.ok) {
                 e.target.reset();
-                setTimeout(() => { document.getElementById('memFeedbackModal').style.display = 'none'; }, 450);
+                setTimeout(() => { { const _el = document.getElementById('memFeedbackModal'); if (_el) _el.style.display = 'none'; } }, 450);
             }
         }
     });
@@ -8709,14 +8709,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await res.json();
             vpState = data;
 
-            document.getElementById('vpCardAssigned').textContent = data.summary.assigned_responsibilities;
-            document.getElementById('vpCardPending').textContent = data.summary.pending_tasks;
-            document.getElementById('vpCardCompleted').textContent = data.summary.completed_tasks;
-            document.getElementById('vpCardMatters').textContent = data.summary.pending_matters;
-            document.getElementById('vpNotifCount').textContent = (data.notifications || []).length;
+            { const _el = document.getElementById('vpCardAssigned'); if (_el) _el.textContent = data.summary.assigned_responsibilities; }
+            { const _el = document.getElementById('vpCardPending'); if (_el) _el.textContent = data.summary.pending_tasks; }
+            { const _el = document.getElementById('vpCardCompleted'); if (_el) _el.textContent = data.summary.completed_tasks; }
+            { const _el = document.getElementById('vpCardMatters'); if (_el) _el.textContent = data.summary.pending_matters; }
+            { const _el = document.getElementById('vpNotifCount'); if (_el) _el.textContent = (data.notifications || []).length; }
 
-            document.getElementById('vpOverviewDelegationsTable').innerHTML = renderDelegationsTable(data.delegations);
-            document.getElementById('vpOverviewReportsTable').innerHTML = renderReportsTable(data.reports);
+            { const _el = document.getElementById('vpOverviewDelegationsTable'); if (_el) _el.innerHTML = renderDelegationsTable(data.delegations); }
+            { const _el = document.getElementById('vpOverviewReportsTable'); if (_el) _el.innerHTML = renderReportsTable(data.reports); }
         } catch (err) {
             console.error('VP Dashboard load error:', err);
         }
@@ -8786,7 +8786,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.target.id === 'btnVpBackOverview') openVpView('dashboard');
 
         if (e.target.id === 'btnVpOpenNewReport' || e.target.id === 'btnVpPrimaryAction') {
-            document.getElementById('vpReportModal').style.display = 'flex';
+            { const _el = document.getElementById('vpReportModal'); if (_el) _el.style.display = 'flex'; }
         }
 
         if (e.target.id === 'vpQuickProfileBtn' || e.target.id === 'vpSideAccountBtn') {
@@ -8802,16 +8802,16 @@ document.addEventListener('DOMContentLoaded', () => {
             const id = Number(taskBtn.getAttribute('data-id'));
             const item = vpState.delegations.find(d => d.id === id);
             if (item) {
-                document.getElementById('vpTaskEditId').value = item.id;
-                document.getElementById('vpTaskStatus').value = item.status;
-                document.getElementById('vpTaskNotes').value = item.progress_notes || '';
+                { const _el = document.getElementById('vpTaskEditId'); if (_el) _el.value = item.id; }
+                { const _el = document.getElementById('vpTaskStatus'); if (_el) _el.value = item.status; }
+                { const _el = document.getElementById('vpTaskNotes'); if (_el) _el.value = item.progress_notes || ''; }
                 document.getElementById('vpTaskDetailSummary').innerHTML = `
                     <strong>${item.delegation_ref}: ${item.title}</strong>
                     <p style="font-size:0.85rem; color:var(--text-muted); margin-top:4px;">${item.instructions}</p>
                 `;
                 const authGrp = document.getElementById('vpApproveBehalfGroup');
                 if (authGrp) authGrp.style.display = item.can_approve_on_behalf ? 'block' : 'none';
-                document.getElementById('vpTaskActionModal').style.display = 'flex';
+                { const _el = document.getElementById('vpTaskActionModal'); if (_el) _el.style.display = 'flex'; }
             }
         }
     });
@@ -8835,7 +8835,7 @@ document.addEventListener('DOMContentLoaded', () => {
         msg.innerText = res.ok ? 'Delegated responsibility updated successfully!' : (data.error || 'Update failed.');
         if (res.ok) {
             setTimeout(() => {
-                document.getElementById('vpTaskActionModal').style.display = 'none';
+                { const _el = document.getElementById('vpTaskActionModal'); if (_el) _el.style.display = 'none'; }
                 msg.innerText = '';
                 loadVicePresidentDashboard();
             }, 700);
@@ -8861,9 +8861,9 @@ document.addEventListener('DOMContentLoaded', () => {
         msg.style.color = res.ok ? '#10b981' : '#ef4444';
         msg.innerText = res.ok ? 'Progress report submitted to President (' + data.report_ref + ')!' : (data.error || 'Failed to submit report.');
         if (res.ok) {
-            document.getElementById('vpReportForm').reset();
+            document.getElementById('vpReportForm')?.reset();
             setTimeout(() => {
-                document.getElementById('vpReportModal').style.display = 'none';
+                { const _el = document.getElementById('vpReportModal'); if (_el) _el.style.display = 'none'; }
                 msg.innerText = '';
                 loadVicePresidentDashboard();
             }, 800);
@@ -8891,9 +8891,9 @@ document.addEventListener('DOMContentLoaded', () => {
         msg.style.color = res.ok ? '#10b981' : '#ef4444';
         msg.innerText = res.ok ? 'Delegation issued (' + data.delegation_ref + ')!' : (data.error || 'Failed to delegate.');
         if (res.ok) {
-            document.getElementById('presDelegateVpForm').reset();
+            document.getElementById('presDelegateVpForm')?.reset();
             setTimeout(() => {
-                document.getElementById('presDelegateVpModal').style.display = 'none';
+                { const _el = document.getElementById('presDelegateVpModal'); if (_el) _el.style.display = 'none'; }
                 msg.innerText = '';
             }, 800);
         }
