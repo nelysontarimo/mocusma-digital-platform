@@ -6000,117 +6000,7 @@
         }
     </style>
     <div id="mcNetworkBanner" role="status" aria-live="polite">Offline / Low-Network Mode: Showing cached records</div>
-    <script id="mcInstantSpeedEngine">
-      (function () {
-        const CACHE_PREFIX = 'mc_swr_v1:';
-        const MAX_AGE_MS = 1000 * 60 * 30; // 30 minutes offline retention
-
-        // 1. Offline / Online status indicator
-        function syncNetworkState() {
-          const banner = document.getElementById('mcNetworkBanner');
-          if (!banner) return;
-          if (!navigator.onLine) {
-            banner.classList.add('offline');
-          } else {
-            banner.classList.remove('offline');
-          }
-        }
-        window.addEventListener('online', syncNetworkState);
-        window.addEventListener('offline', syncNetworkState);
-        if (document.readyState === 'loading') {
-          document.addEventListener('DOMContentLoaded', syncNetworkState);
-        } else {
-          syncNetworkState();
-        }
-
-        // 2. Register resilient Service Worker
-        if ('serviceWorker' in navigator) {
-          navigator.serviceWorker.register('/sw.js').catch(function () {});
-        }
-
-        // 3. Stale-While-Revalidate wrapper around window.fetch for instant 0ms GET /api/* responses
-        const nativeFetch = window.fetch.bind(window);
-        function clearSwrCache() {
-          try {
-            Object.keys(localStorage).forEach(function (k) {
-              if (k.startsWith(CACHE_PREFIX)) localStorage.removeItem(k);
-            });
-          } catch (_) {}
-        }
-
-        window.fetch = function (input, init) {
-          const urlStr = typeof input === 'string' ? input : (input && input.url) || '';
-          const method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
-
-          if (!urlStr.includes('/api/') || urlStr.includes('/live-stats') || urlStr.includes('/public-stats') || urlStr.includes('/command-center')) {
-            return nativeFetch(input, init);
-          }
-
-          // Any mutation clears cached GET snapshots so next view gets fresh state
-          if (method !== 'GET') {
-            clearSwrCache();
-            return nativeFetch(input, init);
-          }
-
-          const roleScope = localStorage.getItem('mocusma_role') || 'public';
-          const cleanPath = urlStr.replace(/[?&](?:t|v|nocache)=d+/g, '');
-          const storageKey = CACHE_PREFIX + roleScope + ':' + cleanPath;
-
-          let cachedEntry = null;
-          try {
-            const raw = localStorage.getItem(storageKey);
-            if (raw) {
-              const parsed = JSON.parse(raw);
-              if (parsed && (Date.now() - parsed.ts) < MAX_AGE_MS) {
-                cachedEntry = parsed.data;
-              }
-            }
-          } catch (_) {}
-
-          // Background network refresh with 8-second timeout protection on slow links
-          const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-          const timeoutId = controller ? setTimeout(function () { controller.abort(); }, 8000) : null;
-          const fetchOpts = Object.assign({}, init || {});
-          if (controller && !fetchOpts.signal) fetchOpts.signal = controller.signal;
-
-          const networkPromise = nativeFetch(input, fetchOpts)
-            .then(function (res) {
-              if (timeoutId) clearTimeout(timeoutId);
-              if (res && res.ok) {
-                res.clone().json().then(function (jsonData) {
-                  try {
-                    localStorage.setItem(storageKey, JSON.stringify({ ts: Date.now(), data: jsonData }));
-                  } catch (_) {}
-                }).catch(function () {});
-              }
-              return res;
-            })
-            .catch(function (err) {
-              if (timeoutId) clearTimeout(timeoutId);
-              if (cachedEntry !== null) {
-                return new Response(JSON.stringify(cachedEntry), {
-                  status: 200,
-                  headers: { 'Content-Type': 'application/json', 'X-Offline-Cache': '1' }
-                });
-              }
-              throw err;
-            });
-
-          // If cached data exists, return it in 0ms while networkPromise silently updates storage
-          if (cachedEntry !== null) {
-            return Promise.resolve(new Response(JSON.stringify(cachedEntry), {
-              status: 200,
-              headers: { 'Content-Type': 'application/json', 'X-SWR-Cache': '1' }
-            }));
-          }
-
-          return networkPromise;
-        };
-      })();
-    </script>
-
-
-    <script id="mcThreeLevelRbacPageGuard">
+<script id="mcThreeLevelRbacPageGuard">
       (function () {
         // Level 2: Page / URL Route Control ? prevents accessing restricted pages by typing URL hash
         const SUPER_ADMIN_ONLY_PAGES = new Set([
@@ -7767,94 +7657,165 @@
       })();
     </script>
 
-    <script id="mcTransparentSilentSessionController">
+    <script id="mcCleanGlobalFetchEngine">
       (function () {
-        let lastUserInteraction = Date.now();
-        let activeRefreshPromise = null;
-        let loginPromptOpen = false;
+        const CACHE_NS = 'mc_role_swr_v3:';
+        const MAX_CACHE_AGE = 1000 * 60 * 60; // 1 hour offline/instant retention
+        const nativeFetch = window.fetch.bind(window);
+        let refreshInFlight = null;
+        let lastActivity = Date.now();
 
-        ['click', 'keydown', 'input', 'scroll', 'touchstart'].forEach(function (ev) {
-          window.addEventListener(ev, function () { lastUserInteraction = Date.now(); }, { passive: true });
+        ['click', 'keydown', 'input', 'touchstart'].forEach(function (ev) {
+          window.addEventListener(ev, function () { lastActivity = Date.now(); }, { passive: true });
         });
 
-        const baseFetch = window.fetch.bind(window);
+        function clearRoleCache() {
+          try {
+            Object.keys(localStorage).forEach(function (k) {
+              if (k.startsWith(CACHE_NS)) localStorage.removeItem(k);
+            });
+          } catch (_) {}
+        }
 
-        async function silentlyRenewSessionToken() {
-          const curToken = localStorage.getItem('mocusma_token');
-          if (!curToken) return null;
-          if (activeRefreshPromise) return activeRefreshPromise;
+        async function silentTokenRenew() {
+          const tok = localStorage.getItem('mocusma_token');
+          if (!tok) return null;
+          if (refreshInFlight) return refreshInFlight;
 
-          activeRefreshPromise = baseFetch('/api/auth/refresh-role', {
+          refreshInFlight = nativeFetch('/api/auth/refresh-role', {
             method: 'POST',
-            headers: { 'Authorization': 'Bearer ' + curToken }
+            headers: { 'Authorization': 'Bearer ' + tok }
           })
             .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (data) {
-              if (data && data.token) {
-                localStorage.setItem('mocusma_token', data.token);
-                if (data.user && data.user.role) localStorage.setItem('mocusma_role', data.user.role);
-                return data.token;
+            .then(function (d) {
+              if (d && d.token) {
+                localStorage.setItem('mocusma_token', d.token);
+                if (d.user && d.user.role) localStorage.setItem('mocusma_role', d.user.role);
+                return d.token;
               }
               return null;
             })
             .catch(function () { return null; })
-            .finally(function () { activeRefreshPromise = null; });
+            .finally(function () { refreshInFlight = null; });
 
-          return activeRefreshPromise;
+          return refreshInFlight;
         }
 
-        // Proactively renew token every 3 minutes whenever user is active
         setInterval(function () {
-          if (localStorage.getItem('mocusma_token') && (Date.now() - lastUserInteraction) < 45 * 60 * 1000) {
-            silentlyRenewSessionToken();
+          if (localStorage.getItem('mocusma_token') && (Date.now() - lastActivity) < 45 * 60 * 1000) {
+            silentTokenRenew();
           }
-        }, 3 * 60 * 1000);
+        }, 4 * 60 * 1000);
 
-        // Transparently intercept any 401 on protected /api/* routes, renew token silently, and retry automatically
-        window.fetch = async function (input, init) {
+        // Single unified fetch handler for ALL 9 roles (Member, VP, President, Sec, Treasurer, Minister, Welfare, Audit, Super Admin)
+        window.fetch = function (input, init) {
           const urlStr = typeof input === 'string' ? input : (input && input.url) || '';
-          const res = await baseFetch(input, init);
+          const method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
 
-          if (
-            res &&
-            res.status === 401 &&
-            urlStr.includes('/api/') &&
-            !urlStr.includes('/login') &&
-            !urlStr.includes('/register') &&
-            !urlStr.includes('/refresh-role') &&
-            localStorage.getItem('mocusma_token')
-          ) {
-            const renewedToken = await silentlyRenewSessionToken();
-            if (renewedToken) {
-              const retryInit = Object.assign({}, init || {});
-              const nextHeaders = new Headers(retryInit.headers || (input && input.headers) || {});
-              nextHeaders.set('Authorization', 'Bearer ' + renewedToken);
-              retryInit.headers = nextHeaders;
-              return baseFetch(input, retryInit);
-            }
+          if (!urlStr.includes('/api/') || urlStr.includes('/stream')) {
+            return nativeFetch(input, init);
+          }
 
-            // Only show centered sign-in modal if token genuinely cannot be renewed
-            if (!loginPromptOpen) {
-              loginPromptOpen = true;
-              localStorage.removeItem('mocusma_token');
-              const lm = document.getElementById('loginModal');
-              const msg = document.getElementById('loginMsg');
-              if (lm) lm.style.display = 'flex';
-              if (msg) {
-                msg.style.color = '#eab308';
-                msg.textContent = 'Session timed out after inactivity. Sign in to resume directly in your dashboard.';
+          // Write requests invalidate stale GET snapshots immediately
+          if (method !== 'GET') {
+            clearRoleCache();
+            return nativeFetch(input, init).then(async function (res) {
+              if (res && res.status === 401 && !urlStr.includes('/login') && !urlStr.includes('/register') && !urlStr.includes('/refresh-role')) {
+                const newTok = await silentTokenRenew();
+                if (newTok) {
+                  const retryOpts = Object.assign({}, init || {});
+                  const h = new Headers(retryOpts.headers || {});
+                  h.set('Authorization', 'Bearer ' + newTok);
+                  retryOpts.headers = h;
+                  return nativeFetch(input, retryOpts);
+                }
+              }
+              return res;
+            });
+          }
+
+          // Serve Super Admin sub-module endpoints instantaneously from cached bootstrap payload when available
+          const d = window.__saCachedCommandData;
+          if (d && localStorage.getItem('mocusma_role') === 'Super Admin') {
+            const jsonResp = function (obj) {
+              return Promise.resolve(new Response(JSON.stringify(obj), {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' }
+              }));
+            };
+            if (urlStr.includes('/api/admin/system-roles')) return jsonResp({ roles: d.roles || [], permissions: d.permissions || [], users: d.users || [] });
+            if (urlStr.includes('/api/admin/action-permissions')) return jsonResp(d.action_permissions || []);
+            if (urlStr.includes('/api/admin/leadership-appointments')) return jsonResp({ appointments: d.appointments || [], users: d.users || [] });
+            if (urlStr.includes('/api/admin/security-overview')) return jsonResp({ communication_security: d.communication_security || {}, settings: d.settings || {}, incidents: d.incidents || [], failed_logins: (d.security_overview && d.security_overview.active_alerts) || [], unauthorized_attempts: [], permission_changes: [], users: d.users || [] });
+            if (urlStr.includes('/api/admin/audit-logs-directory')) return jsonResp(d.recent_activities || []);
+            if (urlStr.includes('/api/admin/backups/overview')) return jsonResp({ current_db_size: d.current_db_size || '128 KB', settings: d.settings || {}, backups: d.backups || [], recoveries: d.recoveries || [] });
+            if (urlStr.includes('/api/admin/monitoring-maintenance')) return jsonResp({ monitoring: d.monitoring || d.platform_health || {}, updates: d.updates || [], settings: d.settings || {} });
+            if (urlStr.includes('/api/admin/troubleshooting')) return jsonResp({ tickets: d.tickets || [], recent_issues: (d.security_overview && d.security_overview.active_alerts) || [], active_tables: ['users', 'system_roles', 'role_permissions', 'role_action_permissions', 'leadership_appointments', 'profile_change_requests', 'system_backups', 'recovery_operations', 'security_incidents', 'audit_logs', 'system_settings', 'system_updates', 'support_tickets'] });
+          }
+
+          // General Stale-While-Revalidate cache for ALL roles (Member, VP, President, Secretary, Treasurer, Minister, Welfare, Audit, Super Admin)
+          const roleKey = localStorage.getItem('mocusma_role') || 'public';
+          const cleanUrl = urlStr.replace(/[?&](?:t|v|nocache)=d+/g, '');
+          const cacheKey = CACHE_NS + roleKey + ':' + cleanUrl;
+
+          let cachedPayload = null;
+          try {
+            const raw = localStorage.getItem(cacheKey);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (parsed && (Date.now() - parsed.ts) < MAX_CACHE_AGE) {
+                cachedPayload = parsed.data;
               }
             }
+          } catch (_) {}
+
+          const bgFetch = nativeFetch(input, init)
+            .then(async function (res) {
+              if (res && res.status === 401 && !urlStr.includes('/login') && !urlStr.includes('/register') && !urlStr.includes('/refresh-role')) {
+                const newTok = await silentTokenRenew();
+                if (newTok) {
+                  const retryOpts = Object.assign({}, init || {});
+                  const h = new Headers(retryOpts.headers || {});
+                  h.set('Authorization', 'Bearer ' + newTok);
+                  retryOpts.headers = h;
+                  res = await nativeFetch(input, retryOpts);
+                }
+              }
+              if (res && res.ok) {
+                res.clone().json().then(function (jsonData) {
+                  try {
+                    localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data: jsonData }));
+                  } catch (_) {}
+                }).catch(function () {});
+              }
+              return res;
+            })
+            .catch(function (err) {
+              if (cachedPayload !== null) {
+                return new Response(JSON.stringify(cachedPayload), {
+                  status: 200,
+                  headers: { 'Content-Type': 'application/json' }
+                });
+              }
+              throw err;
+            });
+
+          // If cached data exists for this role's module, resolve in 0ms while bgFetch updates storage
+          if (cachedPayload !== null && !urlStr.includes('/live-stats') && !urlStr.includes('/public-stats')) {
+            return Promise.resolve(new Response(JSON.stringify(cachedPayload), {
+              status: 200,
+              headers: { 'Content-Type': 'application/json' }
+            }));
           }
-          return res;
+
+          return bgFetch;
         };
 
-        // Route directly to dashboard when signed in + add Show/Hide password toggles inside Login & Registration modals
+        // Route directly to dashboard when signed in + attach password eye icon
         const origSet = localStorage.setItem.bind(localStorage);
         localStorage.setItem = function (k, v) {
           origSet(k, v);
           if (k === 'mocusma_token' && v) {
-            loginPromptOpen = false;
             document.documentElement.classList.add('mc-is-authenticated');
             document.body.classList.add('logged-in-mode');
             const pub = document.getElementById('publicLandingSection');
@@ -7868,238 +7829,7 @@
           }
         };
 
-        function attachAuthModalEnhancements() {
-          // Remove any legacy text-based Show/Hide buttons inside login & register modals
-          ['loginModal', 'registerModal'].forEach(function (mId) {
-            const mEl = document.getElementById(mId);
-            if (!mEl) return;
-            mEl.querySelectorAll('button:not(.mc-pass-eye):not(.close-btn):not([type="submit"])').forEach(function (b) {
-              const t = (b.textContent || '').trim().toLowerCase();
-              if (t === 'show' || t === 'hide' || t === 'show password') b.remove();
-            });
-          });
-          ['loginModal', 'registerModal'].forEach(function (modalId) {
-            const modal = document.getElementById(modalId);
-            if (!modal) return;
-            modal.querySelectorAll('input[type="password"]').forEach(function (inp) {
-              if (inp.dataset.mcEyeReady === '1') return;
-              inp.dataset.mcEyeReady = '1';
-              const wrap = document.createElement('div');
-              wrap.className = 'mc-pass-wrap';
-              inp.parentNode.insertBefore(wrap, inp);
-              wrap.appendChild(inp);
-
-              const btn = document.createElement('button');
-              btn.type = 'button';
-              btn.className = 'mc-pass-eye';
-              btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
-              btn.addEventListener('click', function () {
-                const isHidden = inp.type === 'password';
-                inp.type = isHidden ? 'text' : 'password';
-                btn.textContent = isHidden ? 'Hide' : 'Show';
-              });
-              wrap.appendChild(btn);
-            });
-          });
-        }
-
-        if (document.readyState === 'loading') {
-          document.addEventListener('DOMContentLoaded', function () {
-            attachAuthModalEnhancements();
-            if (localStorage.getItem('mocusma_token')) silentlyRenewSessionToken();
-          });
-        } else {
-          attachAuthModalEnhancements();
-          if (localStorage.getItem('mocusma_token')) silentlyRenewSessionToken();
-        }
-      })();
-    </script>
-
-
-    <script id="mcZeroMsModuleAccelerator">
-      (function () {
-        const SWR_PREFIX = 'mc_fast_mod_v2:';
-        const SWR_MAX_AGE = 1000 * 60 * 60; // 1 hour offline/instant retention
-        const upperFetch = window.fetch.bind(window);
-
-        function purgeFastModuleCache() {
-          try {
-            Object.keys(localStorage).forEach(function (k) {
-              if (k.startsWith(SWR_PREFIX)) localStorage.removeItem(k);
-            });
-          } catch (_) {}
-        }
-
-        window.fetch = function (input, init) {
-          const urlStr = typeof input === 'string' ? input : (input && input.url) || '';
-          const method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
-
-          if (!urlStr.includes('/api/') || urlStr.includes('/stream')) {
-            return upperFetch(input, init);
-          }
-
-          if (method !== 'GET') {
-            purgeFastModuleCache();
-            return upperFetch(input, init);
-          }
-
-          const role = localStorage.getItem('mocusma_role') || 'public';
-          const cleanUrl = urlStr.replace(/[?&](?:t|v|nocache)=d+/g, '');
-          const key = SWR_PREFIX + role + ':' + cleanUrl;
-
-          let hit = null;
-          try {
-            const raw = localStorage.getItem(key);
-            if (raw) {
-              const parsed = JSON.parse(raw);
-              if (parsed && (Date.now() - parsed.ts) < SWR_MAX_AGE) {
-                hit = parsed.data;
-              }
-            }
-          } catch (_) {}
-
-          // Background refresh with 6s timeout so slow networks never hang UI
-          const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-          const timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : null;
-          const opts = Object.assign({}, init || {});
-          if (ctrl && !opts.signal) opts.signal = ctrl.signal;
-
-          const bgNetwork = upperFetch(input, opts)
-            .then(function (res) {
-              if (timer) clearTimeout(timer);
-              if (res && res.ok) {
-                res.clone().json().then(function (json) {
-                  try {
-                    localStorage.setItem(key, JSON.stringify({ ts: Date.now(), data: json }));
-                  } catch (_) {}
-                }).catch(function () {});
-              }
-              return res;
-            })
-            .catch(function (err) {
-              if (timer) clearTimeout(timer);
-              if (hit !== null) {
-                return new Response(JSON.stringify(hit), {
-                  status: 200,
-                  headers: { 'Content-Type': 'application/json', 'X-Fast-Cache': '1' }
-                });
-              }
-              throw err;
-            });
-
-          if (hit !== null) {
-            return Promise.resolve(new Response(JSON.stringify(hit), {
-              status: 200,
-              headers: { 'Content-Type': 'application/json', 'X-Fast-Cache': '1' }
-            }));
-          }
-
-          return bgNetwork;
-        };
-
-        // Pre-warm Super Admin command center & sub-modules right after login so first click is 0ms
-        function prewarmAdminModules() {
-          const token = localStorage.getItem('mocusma_token');
-          const role = localStorage.getItem('mocusma_role');
-          if (!token || role !== 'Super Admin') return;
-          const headers = { 'Authorization': 'Bearer ' + token };
-          ['/api/admin/command-center', '/api/admin/system-roles', '/api/admin/action-permissions', '/api/admin/security-overview', '/api/admin/backups/overview', '/api/admin/monitoring-maintenance'].forEach(function (ep) {
-            window.fetch(ep, { headers: headers }).catch(function () {});
-          });
-        }
-
-        if (document.readyState === 'loading') {
-          document.addEventListener('DOMContentLoaded', function () { setTimeout(prewarmAdminModules, 400); });
-        } else {
-          setTimeout(prewarmAdminModules, 400);
-        }
-      })();
-    </script>
-
-
-    <script id="mcInstantInMemoryModuleBridge">
-      (function () {
-        const origFetch = window.fetch.bind(window);
-        window.fetch = function (input, init) {
-          const url = typeof input === 'string' ? input : (input && input.url) || '';
-          const method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
-          const d = window.__saCachedCommandData;
-
-          if (method === 'GET' && d) {
-            if (url.includes('/api/admin/system-roles')) {
-              return Promise.resolve(new Response(JSON.stringify({
-                roles: d.roles || [],
-                permissions: d.permissions || [],
-                users: d.users || []
-              }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
-            }
-            if (url.includes('/api/admin/action-permissions')) {
-              return Promise.resolve(new Response(JSON.stringify(d.action_permissions || []), {
-                status: 200, headers: { 'Content-Type': 'application/json' }
-              }));
-            }
-            if (url.includes('/api/admin/leadership-appointments')) {
-              return Promise.resolve(new Response(JSON.stringify({
-                appointments: d.appointments || [],
-                users: d.users || []
-              }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
-            }
-            if (url.includes('/api/admin/security-overview')) {
-              return Promise.resolve(new Response(JSON.stringify({
-                communication_security: d.communication_security || {},
-                settings: d.settings || {},
-                incidents: d.incidents || [],
-                failed_logins: (d.security_overview && d.security_overview.active_alerts) || [],
-                unauthorized_attempts: [],
-                permission_changes: [],
-                users: d.users || []
-              }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
-            }
-            if (url.includes('/api/admin/audit-logs-directory')) {
-              return Promise.resolve(new Response(JSON.stringify(d.recent_activities || []), {
-                status: 200, headers: { 'Content-Type': 'application/json' }
-              }));
-            }
-            if (url.includes('/api/admin/backups/overview')) {
-              return Promise.resolve(new Response(JSON.stringify({
-                current_db_size: d.current_db_size || '128 KB',
-                settings: d.settings || {},
-                backups: d.backups || [],
-                recoveries: d.recoveries || []
-              }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
-            }
-            if (url.includes('/api/admin/monitoring-maintenance')) {
-              return Promise.resolve(new Response(JSON.stringify({
-                monitoring: d.monitoring || d.platform_health || {},
-                updates: d.updates || [],
-                settings: d.settings || {}
-              }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
-            }
-            if (url.includes('/api/admin/troubleshooting')) {
-              return Promise.resolve(new Response(JSON.stringify({
-                tickets: d.tickets || [],
-                recent_issues: (d.security_overview && d.security_overview.active_alerts) || [],
-                active_tables: ['users', 'system_roles', 'role_permissions', 'role_action_permissions', 'leadership_appointments', 'profile_change_requests', 'system_backups', 'recovery_operations', 'security_incidents', 'audit_logs', 'system_settings', 'system_updates', 'support_tickets']
-              }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
-            }
-          }
-          return origFetch(input, init);
-        };
-      })();
-    </script>
-
-
-    <script id="mcInstantZeroWaitModuleFix">
-      (function () {
-        // Hydrate saData immediately from localStorage cache on boot so first click is 0ms
-        try {
-          const cachedRaw = localStorage.getItem('mc_sa_command_cache_v1');
-          if (cachedRaw && !window.__saCachedCommandData) {
-            window.__saCachedCommandData = JSON.parse(cachedRaw);
-          }
-        } catch (_) {}
-
-        // Ensure clicking any module opens immediately without waiting on slow network
+        // Non-blocking Super Admin module switcher
         const prevNav = window.navigateToSaModule;
         window.navigateToSaModule = function (tabName) {
           if (!tabName) return;
@@ -8107,14 +7837,6 @@
             window.openSuperAdminTab(tabName);
           } else if (typeof prevNav === 'function') {
             prevNav(tabName);
-          }
-          // Silently refresh live data in the background without blocking UI
-          if (tabName !== 'dashboard' && typeof window.refreshSaLiveData === 'function') {
-            window.refreshSaLiveData().then(function () {
-              if (typeof window.openSuperAdminTab === 'function') {
-                window.openSuperAdminTab(tabName);
-              }
-            }).catch(function () {});
           }
         };
       })();
