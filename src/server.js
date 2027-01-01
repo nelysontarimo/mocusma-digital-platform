@@ -51,6 +51,10 @@ async function ensureAllMocusmaTablesSafe() {
                 "ALTER TABLE IF EXISTS role_permissions ADD COLUMN IF NOT EXISTS permissions TEXT DEFAULT 'Standard authorised access', ADD COLUMN IF NOT EXISTS review_status VARCHAR(60) DEFAULT 'Verified'",
         "ALTER TABLE IF EXISTS role_permissions ALTER COLUMN permissions SET DEFAULT 'Standard authorised access'",
         "ALTER TABLE IF EXISTS role_permissions ALTER COLUMN permissions DROP NOT NULL",
+        "ALTER TABLE IF EXISTS role_permissions ADD COLUMN IF NOT EXISTS can_view_members BOOLEAN DEFAULT FALSE, ADD COLUMN IF NOT EXISTS can_manage_events BOOLEAN DEFAULT FALSE, ADD COLUMN IF NOT EXISTS can_manage_finance BOOLEAN DEFAULT FALSE, ADD COLUMN IF NOT EXISTS can_audit_finance BOOLEAN DEFAULT FALSE, ADD COLUMN IF NOT EXISTS can_manage_welfare BOOLEAN DEFAULT FALSE, ADD COLUMN IF NOT EXISTS can_approve_budgets BOOLEAN DEFAULT FALSE, ADD COLUMN IF NOT EXISTS can_delegate_duties BOOLEAN DEFAULT FALSE",
+        "ALTER TABLE IF EXISTS role_permissions ADD COLUMN IF NOT EXISTS perm_dashboard VARCHAR(60) DEFAULT 'Yes', ADD COLUMN IF NOT EXISTS perm_membership VARCHAR(60) DEFAULT 'Own profile', ADD COLUMN IF NOT EXISTS perm_finance VARCHAR(60) DEFAULT 'No', ADD COLUMN IF NOT EXISTS perm_department VARCHAR(60) DEFAULT 'No', ADD COLUMN IF NOT EXISTS perm_welfare VARCHAR(60) DEFAULT 'Own requests', ADD COLUMN IF NOT EXISTS perm_audit VARCHAR(60) DEFAULT 'No'",
+        "ALTER TABLE IF EXISTS role_permissions ALTER COLUMN permissions SET DEFAULT 'Standard authorised access'",
+        "ALTER TABLE IF EXISTS role_permissions ALTER COLUMN permissions DROP NOT NULL",
         "CREATE TABLE IF NOT EXISTS role_action_permissions (id SERIAL PRIMARY KEY, role_name VARCHAR(80) NOT NULL, module_name VARCHAR(80) NOT NULL, scope VARCHAR(50) DEFAULT 'none', can_view BOOLEAN DEFAULT FALSE, can_create BOOLEAN DEFAULT FALSE, can_edit BOOLEAN DEFAULT FALSE, can_delete BOOLEAN DEFAULT FALSE, can_approve BOOLEAN DEFAULT FALSE, can_reject BOOLEAN DEFAULT FALSE, can_export BOOLEAN DEFAULT FALSE, can_manage BOOLEAN DEFAULT FALSE, updated_by VARCHAR(150) DEFAULT 'System', updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, UNIQUE (role_name, module_name))",
         "CREATE TABLE IF NOT EXISTS system_backups (id SERIAL PRIMARY KEY, backup_ref VARCHAR(60) UNIQUE NOT NULL, backup_type VARCHAR(60) DEFAULT 'Full PostgreSQL Snapshot', storage_target VARCHAR(120) DEFAULT 'Cloud Managed Volume', backup_size VARCHAR(60) DEFAULT '128 KB', checksum_sha256 VARCHAR(128) DEFAULT '', is_encrypted BOOLEAN DEFAULT TRUE, status VARCHAR(40) DEFAULT 'Successful', recovery_verified BOOLEAN DEFAULT TRUE, verification_status VARCHAR(60) DEFAULT 'Verified (Recovery Tested)', verified_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, initiated_by VARCHAR(150) DEFAULT 'System', notes TEXT DEFAULT '', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)",
         "ALTER TABLE IF EXISTS system_backups ADD COLUMN IF NOT EXISTS backup_size VARCHAR(60) DEFAULT '128 KB', ADD COLUMN IF NOT EXISTS checksum_sha256 VARCHAR(128) DEFAULT '', ADD COLUMN IF NOT EXISTS is_encrypted BOOLEAN DEFAULT TRUE, ADD COLUMN IF NOT EXISTS verification_status VARCHAR(60) DEFAULT 'Verified (Recovery Tested)'",
@@ -857,6 +861,15 @@ app.use(function mcSecureErrorSanitizer(req, res, next) {
         }
         return origJson(payload);
     };
+    next();
+});
+
+
+// Security Hardening: Prevent browser/proxy caching of authenticated API responses
+app.use('/api', function mcNoStoreApiCacheGuard(req, res, next) {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
     next();
 });
 

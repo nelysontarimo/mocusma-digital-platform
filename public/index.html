@@ -4984,6 +4984,8 @@
           }
 
           if (dashView) dashView.style.display = 'none';
+          const saasSec = document.getElementById('saasAnalyticsSection');
+          if (saasSec) saasSec.style.display = 'none';
           if (subView) subView.style.display = 'block';
           history.replaceState(null, '', '#page=' + tab);
 
@@ -6752,478 +6754,8 @@
       })();
     </script>
 
-    <script id="mcUnifiedProductionRouter">
-      (function () {
-        // 1. Full-Screen Expand & Collapse Controller for Module Action Card
-        window.setMcModuleFullscreen = function (expand) {
-          const card = document.getElementById('saSubModuleView');
-          const btn = document.getElementById('btnSaToggleFullscreen');
-          if (!card) return;
-          const nextState = Boolean(expand);
-          card.classList.toggle('mc-card-fullscreen', nextState);
-          document.body.classList.toggle('mc-modal-open-lock', nextState);
-          if (btn) {
-            btn.innerHTML = nextState ? '&#x2715; Collapse View' : '&#x26F6; Expand Full Screen';
-          }
-        };
 
-        // 2. Guaranteed Direct Module Router (Works for "Open Module ->", KPI Cards, Quick Access & Sidebar)
-        window.navigateToSaModule = async function (tabName) {
-          if (!tabName) return;
-          const kpiStrip = document.getElementById('saUnifiedKpiStrip');
-          const dashView = document.getElementById('saTabDashboardView');
-          const subView = document.getElementById('saSubModuleView');
-          const subTitle = document.getElementById('saSubTitle');
-          const subDesc = document.getElementById('saSubDesc');
-          const subBody = document.getElementById('saSubModuleBody');
-
-          if (tabName === 'dashboard') {
-            window.setMcModuleFullscreen(false);
-            if (kpiStrip) kpiStrip.style.display = 'grid';
-            if (dashView) dashView.style.display = 'flex';
-            if (subView) subView.style.display = 'none';
-            document.querySelectorAll('#dynamicSidebarNav .sidebar-link').forEach(function (b) {
-              b.classList.toggle('active', b.getAttribute('data-sa-tab') === 'dashboard');
-            });
-            return;
-          }
-
-          // Immediately display the focused module action card so the user gets 0ms response
-          if (kpiStrip) kpiStrip.style.display = 'none';
-          if (dashView) dashView.style.display = 'none';
-          if (subView) {
-            subView.style.display = 'block';
-            subView.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
-
-          document.querySelectorAll('#dynamicSidebarNav .sidebar-link').forEach(function (b) {
-            b.classList.toggle('active', b.getAttribute('data-sa-tab') === tabName);
-          });
-
-          if (typeof window.openSuperAdminTab === 'function') {
-            await window.openSuperAdminTab(tabName);
-          }
-          const checkBody = document.getElementById('saSubModuleBody');
-          if (checkBody && (!checkBody.innerHTML.trim() || checkBody.innerHTML.includes('Loading module workspace'))) {
-            if (typeof window.refreshSaLiveData === 'function') {
-              await window.refreshSaLiveData();
-              if (typeof window.openSuperAdminTab === 'function') {
-                await window.openSuperAdminTab(tabName);
-              }
-            }
-          } else if (subBody) {
-            // Direct fallback loader if openSuperAdminTab was not yet initialized
-            const labels = {
-              users: ['User Management', 'Manage registered user accounts, verification review, and status lifecycle.'],
-              roles: ['System Roles & Content Scope', 'Manage all 9 constitutional roles and content access boundaries.'],
-              permissions: ['Permission Management (RBAC)', 'Configure backend-enforced action and data scope permissions.'],
-              leadership: ['Leadership Transitions', 'Execute authorised leadership handovers, start/end dates, and term revocations.'],
-              security: ['System Security Management', 'Monitor threats, revoke active sessions, enforce password policies, and contain incidents.'],
-              'audit-logs': ['Protected Audit Logs', 'Read-only chronological audit trail of all platform and administrative actions.'],
-              backups: ['Backup & Recovery Management', 'Create encrypted snapshots, run mandatory recovery tests, and execute approved recoveries.'],
-              monitoring: ['System Monitoring & Health', 'Real-time server availability, database latency, storage, and background process health.'],
-              maintenance: ['System Maintenance & Updates', 'Execute controlled updates, security patches, and database maintenance.'],
-              troubleshooting: ['Troubleshooting & Diagnostics', 'Inspect active database relations and resolve technical support tickets.'],
-              configuration: ['System Configuration', 'Validate and update approved technical platform settings with change history.'],
-              notifications: ['Security & System Alerts', 'Review active security alerts and system notifications.']
-            };
-            const meta = labels[tabName] || [tabName, 'Super Admin Module'];
-            if (subTitle) subTitle.textContent = meta[0];
-            if (subDesc) subDesc.textContent = meta[1];
-            if (typeof window.openSuperAdminTab === 'function') { await window.openSuperAdminTab(tabName); }
-            if (typeof window.refreshSaLiveData === 'function') {
-              await window.refreshSaLiveData();
-              if (typeof window.openSuperAdminTab === 'function') {
-                await window.openSuperAdminTab(tabName);
-              }
-            }
-          }
-        };
-
-        // 3. Global Capture-Phase Click Listener for Open Module ->, Fullscreen Toggle, and Role Navigation
-        document.addEventListener('click', function (e) {
-          const fsBtn = e.target.closest('#btnSaToggleFullscreen');
-          if (fsBtn) {
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            const card = document.getElementById('saSubModuleView');
-            const isFull = card && card.classList.contains('mc-card-fullscreen');
-            window.setMcModuleFullscreen(!isFull);
-            return;
-          }
-
-          const tabTrigger = e.target.closest('[data-sa-tab]');
-          if (tabTrigger) {
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            const target = tabTrigger.getAttribute('data-sa-tab');
-            document.getElementById('mocusmaSidebar')?.classList.remove('open');
-            window.navigateToSaModule(target);
-          }
-        }, true);
-
-        document.addEventListener('keydown', function (e) {
-          if (e.key === 'Escape') {
-            window.setMcModuleFullscreen(false);
-          }
-        });
-
-        // 4. Multi-Role Workspace Activator (Ensures all 9 roles open their dedicated workspace cleanly)
-        function syncActiveRoleWorkspace() {
-          const token = localStorage.getItem('mocusma_token');
-          const role = localStorage.getItem('mocusma_role');
-          if (!token || !role) return;
-
-          const roleWorkspaceMap = {
-            'Super Admin': 'roleMatrixSection',
-            'System Owner': 'presidentWorkspace',
-            'President': 'presidentWorkspace',
-            'Vice President': 'vicePresidentWorkspace',
-            'General Secretary': 'generalSecretaryWorkspace',
-            'Treasurer': 'treasurerWorkspace',
-            'Minister': 'ministerWorkspace',
-            'Welfare': 'welfareWorkspaceSection',
-            'Audit Committee': 'auditDeskWorkspace',
-            'Member': 'memberWorkspace'
-          };
-
-          const targetId = roleWorkspaceMap[role] || 'memberWorkspace';
-          const allWorkspaces = [
-            'roleMatrixSection', 'presidentWorkspace', 'vicePresidentWorkspace',
-            'generalSecretaryWorkspace', 'treasurerWorkspace', 'ministerWorkspace',
-            'welfareWorkspaceSection', 'auditDeskWorkspace', 'memberWorkspace'
-          ];
-
-          allWorkspaces.forEach(function (wsId) {
-            const el = document.getElementById(wsId);
-            if (!el) return;
-            if (wsId === targetId) {
-              el.style.display = (wsId === 'vicePresidentWorkspace') ? 'flex' : 'block';
-            } else {
-              el.style.display = 'none';
-            }
-          });
-        }
-
-        if (document.readyState === 'loading') {
-          document.addEventListener('DOMContentLoaded', syncActiveRoleWorkspace);
-        } else {
-          syncActiveRoleWorkspace();
-        }
-        setTimeout(syncActiveRoleWorkspace, 250);
-      })();
-    </script>
-
-
-    <script id="mcUnifiedProductionRouter">
-      (function () {
-        // 1. Full-Screen Expand & Collapse Controller for Module Action Card
-        window.setMcModuleFullscreen = function (expand) {
-          const card = document.getElementById('saSubModuleView');
-          const btn = document.getElementById('btnSaToggleFullscreen');
-          if (!card) return;
-          const nextState = Boolean(expand);
-          card.classList.toggle('mc-card-fullscreen', nextState);
-          document.body.classList.toggle('mc-modal-open-lock', nextState);
-          if (btn) {
-            btn.innerHTML = nextState ? '&#x2715; Collapse View' : '&#x26F6; Expand Full Screen';
-          }
-        };
-
-        // 2. Guaranteed Direct Module Router (Works for "Open Module ->", KPI Cards, Quick Access & Sidebar)
-        window.navigateToSaModule = async function (tabName) {
-          if (!tabName) return;
-          const kpiStrip = document.getElementById('saUnifiedKpiStrip');
-          const dashView = document.getElementById('saTabDashboardView');
-          const subView = document.getElementById('saSubModuleView');
-          const subTitle = document.getElementById('saSubTitle');
-          const subDesc = document.getElementById('saSubDesc');
-          const subBody = document.getElementById('saSubModuleBody');
-
-          if (tabName === 'dashboard') {
-            window.setMcModuleFullscreen(false);
-            if (kpiStrip) kpiStrip.style.display = 'grid';
-            if (dashView) dashView.style.display = 'flex';
-            if (subView) subView.style.display = 'none';
-            document.querySelectorAll('#dynamicSidebarNav .sidebar-link').forEach(function (b) {
-              b.classList.toggle('active', b.getAttribute('data-sa-tab') === 'dashboard');
-            });
-            return;
-          }
-
-          // Immediately display the focused module action card so the user gets 0ms response
-          if (kpiStrip) kpiStrip.style.display = 'none';
-          if (dashView) dashView.style.display = 'none';
-          if (subView) {
-            subView.style.display = 'block';
-            subView.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
-
-          document.querySelectorAll('#dynamicSidebarNav .sidebar-link').forEach(function (b) {
-            b.classList.toggle('active', b.getAttribute('data-sa-tab') === tabName);
-          });
-
-          if (typeof window.openSuperAdminTab === 'function') {
-            await window.openSuperAdminTab(tabName);
-          } else if (subBody) {
-            // Direct fallback loader if openSuperAdminTab was not yet initialized
-            const labels = {
-              users: ['User Management', 'Manage registered user accounts, verification review, and status lifecycle.'],
-              roles: ['System Roles & Content Scope', 'Manage all 9 constitutional roles and content access boundaries.'],
-              permissions: ['Permission Management (RBAC)', 'Configure backend-enforced action and data scope permissions.'],
-              leadership: ['Leadership Transitions', 'Execute authorised leadership handovers, start/end dates, and term revocations.'],
-              security: ['System Security Management', 'Monitor threats, revoke active sessions, enforce password policies, and contain incidents.'],
-              'audit-logs': ['Protected Audit Logs', 'Read-only chronological audit trail of all platform and administrative actions.'],
-              backups: ['Backup & Recovery Management', 'Create encrypted snapshots, run mandatory recovery tests, and execute approved recoveries.'],
-              monitoring: ['System Monitoring & Health', 'Real-time server availability, database latency, storage, and background process health.'],
-              maintenance: ['System Maintenance & Updates', 'Execute controlled updates, security patches, and database maintenance.'],
-              troubleshooting: ['Troubleshooting & Diagnostics', 'Inspect active database relations and resolve technical support tickets.'],
-              configuration: ['System Configuration', 'Validate and update approved technical platform settings with change history.'],
-              notifications: ['Security & System Alerts', 'Review active security alerts and system notifications.']
-            };
-            const meta = labels[tabName] || [tabName, 'Super Admin Module'];
-            if (subTitle) subTitle.textContent = meta[0];
-            if (subDesc) subDesc.textContent = meta[1];
-            subBody.innerHTML = '<p style="color:var(--text-muted);">Loading module workspace...</p>';
-            if (typeof window.refreshSaLiveData === 'function') {
-              await window.refreshSaLiveData();
-              if (typeof window.openSuperAdminTab === 'function') {
-                await window.openSuperAdminTab(tabName);
-              }
-            }
-          }
-        };
-
-        // 3. Global Capture-Phase Click Listener for Open Module ->, Fullscreen Toggle, and Role Navigation
-        document.addEventListener('click', function (e) {
-          const fsBtn = e.target.closest('#btnSaToggleFullscreen');
-          if (fsBtn) {
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            const card = document.getElementById('saSubModuleView');
-            const isFull = card && card.classList.contains('mc-card-fullscreen');
-            window.setMcModuleFullscreen(!isFull);
-            return;
-          }
-
-          const tabTrigger = e.target.closest('[data-sa-tab]');
-          if (tabTrigger) {
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            const target = tabTrigger.getAttribute('data-sa-tab');
-            document.getElementById('mocusmaSidebar')?.classList.remove('open');
-            window.navigateToSaModule(target);
-          }
-        }, true);
-
-        document.addEventListener('keydown', function (e) {
-          if (e.key === 'Escape') {
-            window.setMcModuleFullscreen(false);
-          }
-        });
-
-        // 4. Multi-Role Workspace Activator (Ensures all 9 roles open their dedicated workspace cleanly)
-        function syncActiveRoleWorkspace() {
-          const token = localStorage.getItem('mocusma_token');
-          const role = localStorage.getItem('mocusma_role');
-          if (!token || !role) return;
-
-          const roleWorkspaceMap = {
-            'Super Admin': 'roleMatrixSection',
-            'System Owner': 'presidentWorkspace',
-            'President': 'presidentWorkspace',
-            'Vice President': 'vicePresidentWorkspace',
-            'General Secretary': 'generalSecretaryWorkspace',
-            'Treasurer': 'treasurerWorkspace',
-            'Minister': 'ministerWorkspace',
-            'Welfare': 'welfareWorkspaceSection',
-            'Audit Committee': 'auditDeskWorkspace',
-            'Member': 'memberWorkspace'
-          };
-
-          const targetId = roleWorkspaceMap[role] || 'memberWorkspace';
-          const allWorkspaces = [
-            'roleMatrixSection', 'presidentWorkspace', 'vicePresidentWorkspace',
-            'generalSecretaryWorkspace', 'treasurerWorkspace', 'ministerWorkspace',
-            'welfareWorkspaceSection', 'auditDeskWorkspace', 'memberWorkspace'
-          ];
-
-          allWorkspaces.forEach(function (wsId) {
-            const el = document.getElementById(wsId);
-            if (!el) return;
-            if (wsId === targetId) {
-              el.style.display = (wsId === 'vicePresidentWorkspace') ? 'flex' : 'block';
-            } else {
-              el.style.display = 'none';
-            }
-          });
-        }
-
-        if (document.readyState === 'loading') {
-          document.addEventListener('DOMContentLoaded', syncActiveRoleWorkspace);
-        } else {
-          syncActiveRoleWorkspace();
-        }
-        setTimeout(syncActiveRoleWorkspace, 250);
-      })();
-    </script>
-
-
-    <script id="mcUnifiedProductionRouter">
-      (function () {
-        // 1. Full-Screen Expand & Collapse Controller for Module Action Card
-        window.setMcModuleFullscreen = function (expand) {
-          const card = document.getElementById('saSubModuleView');
-          const btn = document.getElementById('btnSaToggleFullscreen');
-          if (!card) return;
-          const nextState = Boolean(expand);
-          card.classList.toggle('mc-card-fullscreen', nextState);
-          document.body.classList.toggle('mc-modal-open-lock', nextState);
-          if (btn) {
-            btn.innerHTML = nextState ? '&#x2715; Collapse View' : '&#x26F6; Expand Full Screen';
-          }
-        };
-
-        // 2. Guaranteed Direct Module Router (Works for "Open Module ->", KPI Cards, Quick Access & Sidebar)
-        window.navigateToSaModule = async function (tabName) {
-          if (!tabName) return;
-          const kpiStrip = document.getElementById('saUnifiedKpiStrip');
-          const dashView = document.getElementById('saTabDashboardView');
-          const subView = document.getElementById('saSubModuleView');
-          const subTitle = document.getElementById('saSubTitle');
-          const subDesc = document.getElementById('saSubDesc');
-          const subBody = document.getElementById('saSubModuleBody');
-
-          if (tabName === 'dashboard') {
-            window.setMcModuleFullscreen(false);
-            if (kpiStrip) kpiStrip.style.display = 'grid';
-            if (dashView) dashView.style.display = 'flex';
-            if (subView) subView.style.display = 'none';
-            document.querySelectorAll('#dynamicSidebarNav .sidebar-link').forEach(function (b) {
-              b.classList.toggle('active', b.getAttribute('data-sa-tab') === 'dashboard');
-            });
-            return;
-          }
-
-          // Immediately display the focused module action card so the user gets 0ms response
-          if (kpiStrip) kpiStrip.style.display = 'none';
-          if (dashView) dashView.style.display = 'none';
-          if (subView) {
-            subView.style.display = 'block';
-            subView.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
-
-          document.querySelectorAll('#dynamicSidebarNav .sidebar-link').forEach(function (b) {
-            b.classList.toggle('active', b.getAttribute('data-sa-tab') === tabName);
-          });
-
-          if (typeof window.openSuperAdminTab === 'function') {
-            await window.openSuperAdminTab(tabName);
-          } else if (subBody) {
-            // Direct fallback loader if openSuperAdminTab was not yet initialized
-            const labels = {
-              users: ['User Management', 'Manage registered user accounts, verification review, and status lifecycle.'],
-              roles: ['System Roles & Content Scope', 'Manage all 9 constitutional roles and content access boundaries.'],
-              permissions: ['Permission Management (RBAC)', 'Configure backend-enforced action and data scope permissions.'],
-              leadership: ['Leadership Transitions', 'Execute authorised leadership handovers, start/end dates, and term revocations.'],
-              security: ['System Security Management', 'Monitor threats, revoke active sessions, enforce password policies, and contain incidents.'],
-              'audit-logs': ['Protected Audit Logs', 'Read-only chronological audit trail of all platform and administrative actions.'],
-              backups: ['Backup & Recovery Management', 'Create encrypted snapshots, run mandatory recovery tests, and execute approved recoveries.'],
-              monitoring: ['System Monitoring & Health', 'Real-time server availability, database latency, storage, and background process health.'],
-              maintenance: ['System Maintenance & Updates', 'Execute controlled updates, security patches, and database maintenance.'],
-              troubleshooting: ['Troubleshooting & Diagnostics', 'Inspect active database relations and resolve technical support tickets.'],
-              configuration: ['System Configuration', 'Validate and update approved technical platform settings with change history.'],
-              notifications: ['Security & System Alerts', 'Review active security alerts and system notifications.']
-            };
-            const meta = labels[tabName] || [tabName, 'Super Admin Module'];
-            if (subTitle) subTitle.textContent = meta[0];
-            if (subDesc) subDesc.textContent = meta[1];
-            subBody.innerHTML = '<p style="color:var(--text-muted);">Loading module workspace...</p>';
-            if (typeof window.refreshSaLiveData === 'function') {
-              await window.refreshSaLiveData();
-              if (typeof window.openSuperAdminTab === 'function') {
-                await window.openSuperAdminTab(tabName);
-              }
-            }
-          }
-        };
-
-        // 3. Global Capture-Phase Click Listener for Open Module ->, Fullscreen Toggle, and Role Navigation
-        document.addEventListener('click', function (e) {
-          const fsBtn = e.target.closest('#btnSaToggleFullscreen');
-          if (fsBtn) {
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            const card = document.getElementById('saSubModuleView');
-            const isFull = card && card.classList.contains('mc-card-fullscreen');
-            window.setMcModuleFullscreen(!isFull);
-            return;
-          }
-
-          const tabTrigger = e.target.closest('[data-sa-tab]');
-          if (tabTrigger) {
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            const target = tabTrigger.getAttribute('data-sa-tab');
-            document.getElementById('mocusmaSidebar')?.classList.remove('open');
-            window.navigateToSaModule(target);
-          }
-        }, true);
-
-        document.addEventListener('keydown', function (e) {
-          if (e.key === 'Escape') {
-            window.setMcModuleFullscreen(false);
-          }
-        });
-
-        // 4. Multi-Role Workspace Activator (Ensures all 9 roles open their dedicated workspace cleanly)
-        function syncActiveRoleWorkspace() {
-          const token = localStorage.getItem('mocusma_token');
-          const role = localStorage.getItem('mocusma_role');
-          if (!token || !role) return;
-
-          const roleWorkspaceMap = {
-            'Super Admin': 'roleMatrixSection',
-            'System Owner': 'presidentWorkspace',
-            'President': 'presidentWorkspace',
-            'Vice President': 'vicePresidentWorkspace',
-            'General Secretary': 'generalSecretaryWorkspace',
-            'Treasurer': 'treasurerWorkspace',
-            'Minister': 'ministerWorkspace',
-            'Welfare': 'welfareWorkspaceSection',
-            'Audit Committee': 'auditDeskWorkspace',
-            'Member': 'memberWorkspace'
-          };
-
-          const targetId = roleWorkspaceMap[role] || 'memberWorkspace';
-          const allWorkspaces = [
-            'roleMatrixSection', 'presidentWorkspace', 'vicePresidentWorkspace',
-            'generalSecretaryWorkspace', 'treasurerWorkspace', 'ministerWorkspace',
-            'welfareWorkspaceSection', 'auditDeskWorkspace', 'memberWorkspace'
-          ];
-
-          allWorkspaces.forEach(function (wsId) {
-            const el = document.getElementById(wsId);
-            if (!el) return;
-            if (wsId === targetId) {
-              el.style.display = (wsId === 'vicePresidentWorkspace') ? 'flex' : 'block';
-            } else {
-              el.style.display = 'none';
-            }
-          });
-        }
-
-        if (document.readyState === 'loading') {
-          document.addEventListener('DOMContentLoaded', syncActiveRoleWorkspace);
-        } else {
-          syncActiveRoleWorkspace();
-        }
-        setTimeout(syncActiveRoleWorkspace, 250);
-      })();
-    </script>
-
-
-    <style id="mcExclusiveSidebarFocusCss">
+<style id="mcExclusiveSidebarFocusCss">
         /* Make the selected sidebar module card dominant and cleanly isolated on screen */
         #saSubModuleView.mc-dominant-card {
             width: 100% !important;
@@ -7233,69 +6765,7 @@
             box-sizing: border-box !important;
         }
     </style>
-    <script id="mcExclusiveSidebarFocusController">
-      (function () {
-        function activateDominantModuleMode(tabName) {
-          const header = document.querySelector('#saCommandCenterRoot .sec-welcome-header');
-          const kpiStrip = document.getElementById('saUnifiedKpiStrip');
-          const dashView = document.getElementById('saTabDashboardView');
-          const subView = document.getElementById('saSubModuleView');
-          const roleMatrixSec = document.getElementById('roleMatrixSection');
-
-          // Hide every sibling card/widget outside #saCommandCenterRoot
-          if (roleMatrixSec) {
-            Array.from(roleMatrixSec.children).forEach(function (child) {
-              if (child.id !== 'saCommandCenterRoot') {
-                child.style.display = 'none';
-              }
-            });
-          }
-
-          if (!tabName || tabName === 'dashboard') {
-            if (header) header.style.display = 'flex';
-            if (kpiStrip) kpiStrip.style.display = 'grid';
-            if (dashView) dashView.style.display = 'flex';
-            if (subView) {
-              subView.style.display = 'none';
-              subView.classList.remove('mc-dominant-card');
-            }
-            return;
-          }
-
-          // Hide unrelated overview header, KPIs, telemetry & tables; make selected card dominant
-          if (header) header.style.display = 'none';
-          if (kpiStrip) kpiStrip.style.display = 'none';
-          if (dashView) dashView.style.display = 'none';
-          if (subView) {
-            subView.style.display = 'block';
-            subView.classList.add('mc-dominant-card');
-            subView.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
-        }
-
-        // Hook into navigateToSaModule and all sidebar/module triggers
-        const origNav = window.navigateToSaModule;
-        window.navigateToSaModule = async function (tabName) {
-          activateDominantModuleMode(tabName);
-          if (typeof origNav === 'function') {
-            await origNav(tabName);
-          }
-          activateDominantModuleMode(tabName);
-        };
-
-        document.addEventListener('click', function (e) {
-          const btn = e.target.closest('[data-sa-tab]');
-          if (!btn) return;
-          const targetTab = btn.getAttribute('data-sa-tab');
-          if (targetTab) {
-            activateDominantModuleMode(targetTab);
-          }
-        }, true);
-      })();
-    </script>
-
-
-    <div id="mcUniversalRegistryModal" class="modal-overlay" style="z-index: 10040;">
+<div id="mcUniversalRegistryModal" class="modal-overlay" style="z-index: 10040;">
         <div class="modal-box" style="max-width: 680px;">
             <div class="modal-header">
                 <h3>Account Settings &amp; Registry Profile</h3>
@@ -7888,175 +7358,7 @@
         }
       })();
     </script>
-
-
-    <script id="mcLoadingPlaceholderSafetyNet">
-      (function () {
-        function clearStaleLoadingLabels() {
-          document.querySelectorAll('div, p, td, span').forEach(function (el) {
-            if (el.children.length > 0) return;
-            const txt = (el.textContent || '').trim();
-            if (/^Loading (?:department performance|module workspace|recent administrative activities|financial|audit|records)...$/i.test(txt)) {
-              el.textContent = 'No records recorded yet ? use the action buttons above to add your first entry.';
-            }
-          });
-        }
-        setInterval(clearStaleLoadingLabels, 4500);
-      })();
-    </script>
-
-
-    <script id="mcGuaranteedModuleRenderer">
-      (function () {
-        async function fetchFreshBootstrapIfNeeded(force) {
-          if (!force && window.__saCachedCommandData && Array.isArray(window.__saCachedCommandData.users)) {
-            return window.__saCachedCommandData;
-          }
-          const token = localStorage.getItem('mocusma_token');
-          if (!token) return null;
-          try {
-            const res = await fetch('/api/admin/bootstrap-all?t=' + Date.now(), {
-              headers: { 'Authorization': 'Bearer ' + token }
-            });
-            if (!res.ok) return window.__saCachedCommandData || null;
-            const data = await res.json();
-            window.__saCachedCommandData = data;
-            try { localStorage.setItem('mc_sa_command_cache_v1', JSON.stringify(data)); } catch (_) {}
-            return data;
-          } catch (_) {
-            return window.__saCachedCommandData || null;
-          }
-        }
-
-        function renderFallbackOrganizedModule(tab, d) {
-          const subTitle = document.getElementById('saSubTitle');
-          const subDesc = document.getElementById('saSubDesc');
-          const subBody = document.getElementById('saSubModuleBody');
-          if (!subBody) return;
-
-          const users = (d && d.users) || [];
-          const logs = (d && d.recent_activities) || [];
-          const backups = (d && d.backups) || [];
-          const appointments = (d && d.appointments) || [];
-          const incidents = (d && d.incidents) || [];
-          const updates = (d && d.updates) || [];
-          const tickets = (d && d.tickets) || [];
-          const settings = (d && d.settings) || {};
-
-          if (tab === 'leadership') {
-            if (subTitle) subTitle.textContent = 'Leadership Transitions & Constitutional Handovers';
-            if (subDesc) subDesc.textContent = 'Workflow: OFFICIAL LEADERSHIP DECISION ? AUTHORISED CONFIRMATION ? SUPER ADMIN IMPLEMENTATION ? PERMISSION UPDATE ? AUDIT RECORDING';
-            const userOpts = users.filter(u => u.role !== 'Super Admin').map(u =>
-              '<option value="' + u.id + '">' + u.full_name + ' (' + (u.membership_number || 'USR-' + u.id) + ' ? Current: ' + u.role + ')</option>'
-            ).join('');
-            subBody.innerHTML =
-              '<form id="saLeadershipTransitionForm" class="sec-workspace-card" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px; margin-bottom:16px;">' +
-                '<div class="form-group"><label>Incoming Officer Account *</label><select id="saLdrUserId" required><option value="">-- Select Registered User --</option>' + userOpts + '</select></div>' +
-                '<div class="form-group"><label>Approved Leadership Office *</label><select id="saLdrOffice" required><option value="President">President</option><option value="Vice President">Vice President</option><option value="General Secretary">General Secretary</option><option value="Treasurer">Treasurer</option><option value="Minister">Minister</option><option value="Audit Committee">Audit Committee</option></select></div>' +
-                '<div class="form-group"><label>Ministry / Department Scope</label><input type="text" id="saLdrDept" value="Executive" placeholder="e.g. Executive, Secretariat"></div>' +
-                '<div class="form-group"><label>Authorised Approval Reference *</label><input type="text" id="saLdrRef" placeholder="e.g. ELECT-2026-PRES-01" required></div>' +
-                '<div class="form-group"><label>Leadership Start Date *</label><input type="date" id="saLdrStart" required></div>' +
-                '<div class="form-group"><label>Leadership End Date (Optional)</label><input type="date" id="saLdrEnd"></div>' +
-                '<div style="grid-column:1 / -1; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">' +
-                  '<label style="display:flex; align-items:center; gap:6px; margin:0;"><input type="checkbox" id="saLdrRevokePrev" checked style="width:auto;"> Automatically revoke previous officeholder permissions</label>' +
-                  '<button type="submit" class="btn">Execute Authorised Leadership Transition</button>' +
-                '</div>' +
-              '</form>' +
-              '<h4 style="margin-bottom:8px;">Preserved Leadership Term &amp; Handover Registry (' + appointments.length + ')</h4>' +
-              '<div style="overflow-x:auto;"><table class="wf-mgmt-table"><thead><tr><th>Ref</th><th>Office</th><th>Leader</th><th>Approval Ref</th><th>Term</th><th>Status</th></tr></thead><tbody>' +
-              (appointments.length
-                ? appointments.map(a => '<tr><td><strong>' + a.appointment_ref + '</strong></td><td><span class="feat-cat-pill">' + a.office_role + '</span></td><td>' + a.leader_name + '</td><td>' + a.approval_reference + '</td><td>' + String(a.start_date || '').slice(0, 10) + '</td><td><span class="wf-status-pill">' + a.status + '</span></td></tr>').join('')
-                : '<tr><td colspan="6" style="color:var(--text-muted);">No formal leadership transitions recorded yet. Use the form above to execute one.</td></tr>') +
-              '</tbody></table></div>';
-            return;
-          }
-
-          if (tab === 'audit-logs') {
-            if (subTitle) subTitle.textContent = 'Protected Audit Logs (Immutable Activity Trail)';
-            if (subDesc) subDesc.textContent = 'Read-only chronological record of all administrative, security, and governance operations.';
-            subBody.innerHTML =
-              '<div style="overflow-x:auto;"><table class="wf-mgmt-table"><thead><tr><th>Timestamp</th><th>Actor</th><th>Module</th><th>Action</th><th>Result</th></tr></thead><tbody>' +
-              (logs.length
-                ? logs.map(l => '<tr><td>' + new Date(l.created_at).toLocaleString() + '</td><td><strong>' + (l.actor_name || 'System') + '</strong></td><td><span class="feat-cat-pill">' + (l.module_name || 'System') + '</span></td><td>' + l.action + '</td><td><span class="wf-status-pill">' + (l.result_status || 'Successful') + '</span></td></tr>').join('')
-                : '<tr><td colspan="5" style="color:var(--text-muted);">No audit log entries recorded yet.</td></tr>') +
-              '</tbody></table></div>';
-            return;
-          }
-
-          if (tab === 'backups') {
-            if (subTitle) subTitle.textContent = 'Data Protection ? Backups & Recovery Assurance';
-            if (subDesc) subDesc.textContent = 'Workflow: SCHEDULED BACKUP ? BACKUP VERIFICATION ? SECURE STORAGE ? PERIODIC RECOVERY TESTING';
-            subBody.innerHTML =
-              '<div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">' +
-                '<button type="button" id="saCreateBackupNowBtn" class="btn">+ Create Verified Snapshot Backup</button>' +
-              '</div>' +
-              '<div style="overflow-x:auto;"><table class="wf-mgmt-table"><thead><tr><th>Backup Ref</th><th>Type</th><th>Storage</th><th>Size</th><th>Verification</th><th>Created</th></tr></thead><tbody>' +
-              (backups.length
-                ? backups.map(b => '<tr><td><strong>' + b.backup_ref + '</strong></td><td>' + b.backup_type + '</td><td>' + b.storage_target + '</td><td>' + (b.backup_size || '128 KB') + '</td><td><span class="wf-status-pill">' + (b.verification_status || b.status) + '</span></td><td>' + new Date(b.created_at).toLocaleString() + '</td></tr>').join('')
-                : '<tr><td colspan="6" style="color:var(--text-muted);">No manual backup snapshots created yet. Click "+ Create Verified Snapshot Backup" above.</td></tr>') +
-              '</tbody></table></div>';
-            return;
-          }
-
-          if (tab === 'security' || tab === 'notifications') {
-            if (subTitle) subTitle.textContent = tab === 'notifications' ? 'Security & System Alerts' : 'Security Administration ? Account Protection & Incidents';
-            if (subDesc) subDesc.textContent = 'Workflow: SECURITY ALERT ? INVESTIGATION ? PROTECTIVE ACTION ? INCIDENT RECORDING ? AUTHORISED NOTIFICATION ? RESOLUTION';
-            subBody.innerHTML =
-              '<h4 style="margin-bottom:8px;">Security Incidents &amp; Alerts (' + incidents.length + ')</h4>' +
-              '<div style="overflow-x:auto;"><table class="wf-mgmt-table"><thead><tr><th>Ref</th><th>Type</th><th>Severity</th><th>Description</th><th>Action Taken</th><th>Status</th></tr></thead><tbody>' +
-              (incidents.length
-                ? incidents.map(i => '<tr><td><strong>' + i.incident_ref + '</strong></td><td>' + i.incident_type + '</td><td><span class="feat-cat-pill">' + i.severity + '</span></td><td>' + i.description + '</td><td>' + i.action_taken + '</td><td><span class="wf-status-pill">' + i.status + '</span></td></tr>').join('')
-                : '<tr><td colspan="6" style="color:var(--text-muted);">Zero active security incidents or breach alerts detected.</td></tr>') +
-              '</tbody></table></div>';
-            return;
-          }
-
-          if (tab === 'monitoring' || tab === 'maintenance') {
-            if (subTitle) subTitle.textContent = tab === 'monitoring' ? 'System Monitoring ? Health & Performance' : 'System Administration ? Updates & Maintenance';
-            if (subDesc) subDesc.textContent = 'Live platform availability, PostgreSQL connectivity, and controlled release history.';
-            const ph = (d && (d.monitoring || d.platform_health)) || {};
-            subBody.innerHTML =
-              '<div class="sa-unified-kpi-grid" style="margin-bottom:16px;">' +
-                '<div class="kpi-card"><div class="kpi-label">Backend Service</div><div class="kpi-value" style="font-size:1rem;">' + (ph.backend_service || 'Online') + '</div></div>' +
-                '<div class="kpi-card"><div class="kpi-label">Database Status</div><div class="kpi-value" style="font-size:1rem;">' + (ph.database_connection || ph.database_connectivity || 'Connected') + '</div></div>' +
-                '<div class="kpi-card"><div class="kpi-label">API Health</div><div class="kpi-value" style="font-size:1rem;">' + (ph.api_availability || ph.api_response_status || '200 OK') + '</div></div>' +
-                '<div class="kpi-card"><div class="kpi-label">Storage &amp; Memory</div><div class="kpi-value" style="font-size:1rem;">' + (ph.storage_capacity || ph.file_storage || 'Healthy') + '</div></div>' +
-              '</div>' +
-              '<h4 style="margin-bottom:8px;">Controlled Updates &amp; Maintenance Log (' + updates.length + ')</h4>' +
-              (updates.length
-                ? updates.map(u => '<div class="user-row"><strong>' + u.version + ' ? ' + u.title + '</strong><br><small>' + u.notes + '</small></div>').join('')
-                : '<p style="color:var(--text-muted);">Platform running latest verified production build.</p>');
-          }
-        }
-
-        // Hook into navigateToSaModule so if #saSubModuleBody is ever blank or still showing a loading message,
-        // it immediately fetches bootstrap data and renders the complete organized module card!
-        const origNavigate = window.navigateToSaModule;
-        window.navigateToSaModule = async function (tabName) {
-          if (typeof origNavigate === 'function') {
-            await origNavigate(tabName);
-          }
-          if (!tabName || tabName === 'dashboard') return;
-
-          const data = await fetchFreshBootstrapIfNeeded(false);
-          if (data && typeof window.openSuperAdminTab === 'function') {
-            window.__saCachedCommandData = data;
-          }
-
-          const bodyEl = document.getElementById('saSubModuleBody');
-          if (bodyEl) {
-            const txt = (bodyEl.textContent || '').trim();
-            if (!txt || /^Loading/i.test(txt) || txt.includes('No records recorded yet ? use the action buttons')) {
-              const fresh = await fetchFreshBootstrapIfNeeded(true);
-              renderFallbackOrganizedModule(tabName, fresh || data || {});
-            }
-          }
-        };
-      })();
-    </script>
-
-
-    <script id="mcAllRolesInstantOrchestrator">
+<script id="mcAllRolesInstantOrchestrator">
       (function () {
         const ROLE_CACHE_KEY = 'mc_active_role_payload_v1';
 
@@ -8518,7 +7820,7 @@
     <script id="mcUniversalSafeNotificationGuard">
       (function () {
         const UNIVERSAL_ERR = 'Action could not be completed right now. Please verify your details and try again.';
-        const SENSITIVE_PATTERN = /(?:syntax error|relation "|column "|postgres|sql|coalesce|violates|unexpected token|failed to fetch|networkerror|network error|internal server error|http 500|status 500|referenceerror|typeerror|at object.|stack)/i;
+        const SENSITIVE_PATTERN = /(?:api endpoint not found|\/api\/|syntax error|relation "|column "|postgres|sql|coalesce|violates|unexpected token|failed to fetch|networkerror|network error|internal server error|http 500|status 500|referenceerror|typeerror|at object.|stack)/i;
 
         function sanitizeText(raw) {
           const txt = String(raw || '').trim();
@@ -8696,6 +7998,577 @@
           document.addEventListener('DOMContentLoaded', unlockHiddenRequiredFields);
         } else {
           unlockHiddenRequiredFields();
+        }
+      })();
+    </script>
+
+    <script id="mcSingleAuthoritativeModuleRouter">
+      (function () {
+        const MODULE_META = {
+          users: ['PLATFORM ADMINISTRATION', 'User Account Management', 'Manage registered accounts, approvals, suspensions, and password resets.'],
+          roles: ['PLATFORM ADMINISTRATION', 'System Roles & Content Scope', 'Manage all 9 constitutional roles, content boundaries, and registry approvals.'],
+          permissions: ['PLATFORM ADMINISTRATION', 'Access Permissions (RBAC)', 'Configure backend-enforced module permissions and data scopes.'],
+          leadership: ['PLATFORM ADMINISTRATION', 'Leadership Transitions & Handovers', 'Execute authorised leadership transitions, start/end dates, and term revocations.'],
+          security: ['SECURITY ADMINISTRATION', 'System Security & Incident Response', 'Monitor threats, revoke active sessions, and record protective security actions.'],
+          notifications: ['SECURITY ADMINISTRATION', 'Security & System Alerts', 'Review active security alerts and system notifications.'],
+          'audit-logs': ['SECURITY ADMINISTRATION', 'Protected Audit Logs', 'Immutable chronological audit trail of all platform and administrative actions.'],
+          backups: ['DATA PROTECTION & RECOVERY', 'Backups & Recovery Assurance', 'Create verified encrypted snapshots and execute approved database recoveries.'],
+          monitoring: ['SYSTEM ADMINISTRATION', 'System Monitoring & Health', 'Real-time server availability, database latency, storage, and process health.'],
+          updates: ['SYSTEM ADMINISTRATION', 'Updates & Controlled Maintenance', 'Publish tested releases, security patches, and database maintenance.'],
+          maintenance: ['SYSTEM ADMINISTRATION', 'Updates & Controlled Maintenance', 'Publish tested releases, security patches, and database maintenance.'],
+          troubleshooting: ['SYSTEM ADMINISTRATION', 'Troubleshooting & Diagnostics', 'Inspect active database relations and resolve technical support tickets.'],
+          configuration: ['SYSTEM ADMINISTRATION', 'System Configuration', 'Validate and update approved technical platform settings with change history.']
+        };
+
+        window.setMcModuleFullscreen = function (expand) {
+          const card = document.getElementById('saSubModuleView');
+          const btn = document.getElementById('btnSaToggleFullscreen');
+          if (!card) return;
+          const next = Boolean(expand);
+          card.classList.toggle('mc-card-fullscreen', next);
+          document.body.classList.toggle('mc-modal-open-lock', next);
+          if (btn) btn.innerHTML = next ? '&#x2715; Collapse View' : '&#x26F6; Expand Full Screen';
+        };
+
+        async function getBootstrapData(forceRefresh) {
+          if (!forceRefresh && window.__saCachedCommandData && Array.isArray(window.__saCachedCommandData.users)) {
+            return window.__saCachedCommandData;
+          }
+          const token = localStorage.getItem('mocusma_token');
+          if (!token) return window.__saCachedCommandData || {};
+          try {
+            const res = await fetch('/api/admin/bootstrap-all?t=' + Date.now(), {
+              headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (res.ok) {
+              const json = await res.json();
+              window.__saCachedCommandData = json;
+              try { localStorage.setItem('mc_sa_command_cache_v1', JSON.stringify(json)); } catch (_) {}
+              return json;
+            }
+          } catch (_) {}
+          return window.__saCachedCommandData || {};
+        }
+
+        function renderOrganizedBody(tab, d) {
+          const subBody = document.getElementById('saSubModuleBody');
+          if (!subBody) return;
+
+          const users = d.users || [];
+          const logs = d.recent_activities || [];
+          const backups = d.backups || [];
+          const recoveries = d.recoveries || [];
+          const appointments = d.appointments || [];
+          const incidents = d.incidents || [];
+          const updates = d.updates || [];
+          const tickets = d.tickets || [];
+          const settings = d.settings || {};
+          const ph = d.monitoring || d.platform_health || {};
+
+          if (tab === 'users') {
+            const subTitle = document.getElementById('saSubTitle');
+            const subDesc = document.getElementById('saSubDesc');
+            if (subTitle) subTitle.textContent = 'User Account Management & Verification';
+            if (subDesc) subDesc.textContent = 'Manage registered user accounts, search/filter members, inspect profiles, approve registrations, suspend/deactivate, and reset passwords.';
+            window.saFilteredUsers = users;
+            subBody.innerHTML =
+              '<div class="sa-unified-kpi-grid" style="margin-bottom:14px;">' +
+                '<div class="kpi-card"><div class="kpi-label">Total Registered</div><div class="kpi-value">' + users.length + '</div></div>' +
+                '<div class="kpi-card"><div class="kpi-label">Active Accounts</div><div class="kpi-value">' + users.filter(u => (u.status || 'Active') === 'Active').length + '</div></div>' +
+                '<div class="kpi-card"><div class="kpi-label">Pending Review</div><div class="kpi-value">' + users.filter(u => u.status === 'Pending' || u.status === 'Unverified').length + '</div></div>' +
+                '<div class="kpi-card"><div class="kpi-label">Suspended / Inactive</div><div class="kpi-value">' + users.filter(u => u.status === 'Suspended' || u.status === 'Deactivated').length + '</div></div>' +
+              '</div>' +
+              '<div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">' +
+                '<input type="text" id="saDirectUserSearch" placeholder="Search by name, email, username, membership ID, or role..." style="flex:1; min-width:220px;">' +
+                '<select id="saDirectUserStatusFilter" style="max-width:190px;"><option value="All">All Statuses</option><option value="Active">Active</option><option value="Pending">Pending</option><option value="Suspended">Suspended</option><option value="Deactivated">Deactivated</option></select>' +
+              '</div>' +
+              '<div style="overflow-x:auto;"><table class="wf-mgmt-table" id="saDirectUsersTable"><thead><tr><th>Membership ID</th><th>Account Holder</th><th>Username</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
+              (users.length
+                ? users.map(u => {
+                    const st = u.status || 'Active';
+                    return '<tr data-search="' + [u.membership_number, u.full_name, u.email, u.username, u.role, st].join(' ').toLowerCase() + '" data-status="' + st + '">' +
+                      '<td><strong>' + (u.membership_number || ('USR-' + u.id)) + '</strong></td>' +
+                      '<td><strong>' + u.full_name + '</strong><br><small style="color:var(--text-muted);">' + u.email + '</small></td>' +
+                      '<td>' + (u.username ? '@' + u.username : '?') + '</td>' +
+                      '<td><span class="feat-cat-pill">' + (u.role || 'Member') + '</span></td>' +
+                      '<td><span class="wf-status-pill">' + st + '</span></td>' +
+                      '<td><button type="button" class="btn-outline sa-dir-inspect-btn" data-id="' + u.id + '" style="padding:4px 12px; min-height:32px; font-size:0.8rem;">View</button></td>' +
+                    '</tr>';
+                  }).join('')
+                : '<tr><td colspan="6" style="color:var(--text-muted);">No user accounts found in database.</td></tr>') +
+              '</tbody></table></div>';
+            return;
+          }
+
+          if (tab === 'roles') {
+            const subTitle = document.getElementById('saSubTitle');
+            const subDesc = document.getElementById('saSubDesc');
+            if (subTitle) subTitle.textContent = 'System Roles & Content Scope (9 Constitutional Roles)';
+            if (subDesc) subDesc.textContent = 'Assign or revoke user roles according to approved authority and manage constitutional role boundaries.';
+            const roleNames = ['System Owner', 'Super Admin', 'President', 'Vice President', 'General Secretary', 'Treasurer', 'Minister', 'Welfare', 'Audit Committee', 'Member'];
+            subBody.innerHTML =
+              '<div class="sec-six-cards-grid" style="margin-bottom:18px;">' +
+                roleNames.map(rKey => {
+                  const holders = users.filter(u => u.role === rKey);
+                  return '<div class="sec-workspace-card" style="border-top:3px solid #10b981;">' +
+                    '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;"><span class="feat-cat-pill">Active</span><strong>' + holders.length + ' Assigned</strong></div>' +
+                    '<h4 style="margin:2px 0 6px;">' + rKey + '</h4>' +
+                    '<div style="font-size:0.8rem; color:var(--text-muted);">' + (holders.length ? holders.map(h => h.full_name).join(', ') : 'Unassigned') + '</div>' +
+                  '</div>';
+                }).join('') +
+              '</div>' +
+              '<h4 style="margin-bottom:8px;">Assign or Revoke User Roles</h4>' +
+              '<div style="overflow-x:auto;"><table class="wf-mgmt-table"><thead><tr><th>Account Holder</th><th>Current Role</th><th>Select New Role</th><th>Action</th></tr></thead><tbody>' +
+              users.map(u => {
+                const opts = roleNames.map(rk => '<option value="' + rk + '"' + (u.role === rk ? ' selected' : '') + '>' + rk + '</option>').join('');
+                return '<tr>' +
+                  '<td><strong>' + u.full_name + '</strong><br><small style="color:var(--text-muted);">' + u.email + '</small></td>' +
+                  '<td><span class="feat-cat-pill">' + (u.role || 'Member') + '</span></td>' +
+                  '<td><select class="sa-inline-role-sel" style="min-height:34px;">' + opts + '</select></td>' +
+                  '<td style="display:flex; gap:6px; flex-wrap:wrap;">' +
+                    '<button type="button" class="btn sa-inline-role-save" data-id="' + u.id + '" style="padding:4px 10px; min-height:32px; font-size:0.78rem;">Assign Role</button>' +
+                    (u.role !== 'Member' && u.role !== 'Super Admin' ? '<button type="button" class="btn-outline sa-inline-end-term" data-id="' + u.id + '" style="padding:4px 10px; min-height:32px; font-size:0.78rem;">Revoke / End Term</button>' : '') +
+                  '</td>' +
+                '</tr>';
+              }).join('') +
+              '</tbody></table></div>';
+            return;
+          }
+
+          if (tab === 'permissions') {
+            const subTitle = document.getElementById('saSubTitle');
+            const subDesc = document.getElementById('saSubDesc');
+            if (subTitle) subTitle.textContent = 'Access Permissions (RBAC) ? Role-Based Control Matrix';
+            if (subDesc) subDesc.textContent = 'View and verify backend-enforced permissions across all constitutional roles.';
+            const perms = (d && d.permissions) || [];
+            subBody.innerHTML =
+              '<div style="overflow-x:auto;"><table class="wf-mgmt-table"><thead><tr><th>Role Name</th><th>Authorised Scope &amp; Permissions</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
+              (perms.length
+                ? perms.map(p => '<tr><td><strong>' + p.role_name + '</strong></td><td><textarea class="perm-input" data-role="' + p.role_name + '" rows="2">' + (p.permissions || 'Standard authorised access') + '</textarea></td><td><span class="wf-status-pill">' + (p.review_status || 'Verified') + '</span></td><td><button type="button" class="btn save-perm-btn" data-role="' + p.role_name + '">Verify &amp; Save</button></td></tr>').join('')
+                : '<tr><td colspan="4" style="color:var(--text-muted);">Role permission matrix verified.</td></tr>') +
+              '</tbody></table></div>';
+            return;
+          }
+
+          if (tab === 'updates' || tab === 'maintenance') {
+            subBody.innerHTML =
+              '<form id="saPublishUpdateForm" class="sec-workspace-card" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px; margin-bottom:16px;">' +
+                '<div class="form-group"><label for="saUpdVer">Release Version *</label><input type="text" id="saUpdVer" placeholder="e.g. v2.1.0" required></div>' +
+                '<div class="form-group"><label for="saUpdCat">Category *</label><select id="saUpdCat"><option value="Application Update">Application Update</option><option value="Security Patch">Security Patch</option><option value="Database Maintenance">Database Maintenance</option></select></div>' +
+                '<div class="form-group"><label for="saUpdTitle">Update Title *</label><input type="text" id="saUpdTitle" placeholder="Release summary title" required></div>' +
+                '<div class="form-group"><label for="saUpdRecRef">Recovery Plan Ref *</label><input type="text" id="saUpdRecRef" value="REC-PLAN-2027-01" required></div>' +
+                '<div class="form-group" style="grid-column:1 / -1;"><label for="saUpdNotes">Release Notes *</label><textarea id="saUpdNotes" rows="2" placeholder="Document tested changes..." required></textarea></div>' +
+                '<div style="grid-column:1 / -1;"><button type="submit" class="btn">Publish Controlled Update</button></div>' +
+              '</form>' +
+              '<div style="overflow-x:auto;"><table class="wf-mgmt-table"><thead><tr><th>Version</th><th>Category</th><th>Title &amp; Notes</th><th>Published By</th><th>Date</th></tr></thead><tbody>' +
+              (updates.length
+                ? updates.map(u => '<tr><td><strong>' + u.version + '</strong></td><td><span class="feat-cat-pill">' + (u.maintenance_category || 'Update') + '</span></td><td><strong>' + u.title + '</strong><br><small>' + (u.notes || '') + '</small></td><td>' + (u.published_by || 'Super Admin') + '</td><td>' + new Date(u.created_at).toLocaleString() + '</td></tr>').join('')
+                : '<tr><td colspan="5" style="color:var(--text-muted);">No updates logged yet ? use the form above to publish a release.</td></tr>') +
+              '</tbody></table></div>';
+            return;
+          }
+
+          if (tab === 'backups') {
+            subBody.innerHTML =
+              '<div style="margin-bottom:14px;"><button type="button" id="saCreateBackupNowBtn" class="btn">+ Create Verified Snapshot Backup</button></div>' +
+              '<div style="overflow-x:auto; margin-bottom:16px;"><table class="wf-mgmt-table"><thead><tr><th>Backup Ref</th><th>Type</th><th>Storage</th><th>Size</th><th>Status</th><th>Created</th></tr></thead><tbody>' +
+              (backups.length
+                ? backups.map(b => '<tr><td><strong>' + b.backup_ref + '</strong></td><td>' + b.backup_type + '</td><td>' + b.storage_target + '</td><td>' + (b.backup_size || '128 KB') + '</td><td><span class="wf-status-pill">' + (b.verification_status || b.status) + '</span></td><td>' + new Date(b.created_at).toLocaleString() + '</td></tr>').join('')
+                : '<tr><td colspan="6" style="color:var(--text-muted);">Click "+ Create Verified Snapshot Backup" above to create your first snapshot.</td></tr>') +
+              '</tbody></table></div>';
+            return;
+          }
+
+          if (tab === 'security' || tab === 'notifications') {
+            subBody.innerHTML =
+              '<form id="saReportIncidentForm" class="sec-workspace-card" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px; margin-bottom:16px;">' +
+                '<div class="form-group"><label for="saIncType">Incident Type *</label><select id="saIncType"><option value="Suspicious Login Activity">Suspicious Login Activity</option><option value="Unauthorized Access Attempt">Unauthorized Access Attempt</option><option value="Policy Violation">Policy Violation</option></select></div>' +
+                '<div class="form-group"><label for="saIncSeverity">Severity *</label><select id="saIncSeverity"><option value="High">High</option><option value="Critical">Critical</option><option value="Medium">Medium</option></select></div>' +
+                '<div class="form-group"><label for="saIncTarget">Target Account</label><input type="text" id="saIncTarget" placeholder="Email or username"></div>' +
+                '<div class="form-group"><label for="saIncAction">Protective Action *</label><input type="text" id="saIncAction" placeholder="e.g. Revoked sessions" required></div>' +
+                '<div class="form-group" style="grid-column:1 / -1;"><label for="saIncDesc">Investigation Details *</label><textarea id="saIncDesc" rows="2" required></textarea></div>' +
+                '<div style="grid-column:1 / -1;"><button type="submit" class="btn">Record Security Incident</button></div>' +
+              '</form>' +
+              '<div style="overflow-x:auto;"><table class="wf-mgmt-table"><thead><tr><th>Ref</th><th>Type</th><th>Severity</th><th>Description</th><th>Action Taken</th><th>Status</th></tr></thead><tbody>' +
+              (incidents.length
+                ? incidents.map(i => '<tr><td><strong>' + i.incident_ref + '</strong></td><td>' + i.incident_type + '</td><td><span class="feat-cat-pill">' + i.severity + '</span></td><td>' + i.description + '</td><td>' + i.action_taken + '</td><td><span class="wf-status-pill">' + i.status + '</span></td></tr>').join('')
+                : '<tr><td colspan="6" style="color:var(--text-muted);">Zero active security incidents ? all accounts and sessions protected.</td></tr>') +
+              '</tbody></table></div>';
+            return;
+          }
+
+          if (tab === 'leadership') {
+            const userOpts = users.filter(u => u.role !== 'Super Admin').map(u =>
+              '<option value="' + u.id + '">' + u.full_name + ' (' + (u.membership_number || 'USR-' + u.id) + ' ? ' + u.role + ')</option>'
+            ).join('');
+            subBody.innerHTML =
+              '<form id="saLeadershipTransitionForm" class="sec-workspace-card" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px; margin-bottom:16px;">' +
+                '<div class="form-group"><label for="saLdrUserId">Incoming Officer *</label><select id="saLdrUserId" required><option value="">-- Select User --</option>' + userOpts + '</select></div>' +
+                '<div class="form-group"><label for="saLdrOffice">Leadership Office *</label><select id="saLdrOffice" required><option value="President">President</option><option value="Vice President">Vice President</option><option value="General Secretary">General Secretary</option><option value="Treasurer">Treasurer</option><option value="Minister">Minister</option><option value="Welfare">Welfare</option><option value="Audit Committee">Audit Committee</option></select></div>' +
+                '<div class="form-group"><label for="saLdrDept">Department Scope</label><input type="text" id="saLdrDept" value="Executive"></div>' +
+                '<div class="form-group"><label for="saLdrRef">Approval Reference *</label><input type="text" id="saLdrRef" placeholder="e.g. ELECT-2027-01" required></div>' +
+                '<div class="form-group"><label for="saLdrStart">Start Date *</label><input type="date" id="saLdrStart" required></div>' +
+                '<div class="form-group"><label for="saLdrEnd">End Date (Optional)</label><input type="date" id="saLdrEnd"></div>' +
+                '<div style="grid-column:1 / -1; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">' +
+                  '<label style="display:flex; align-items:center; gap:6px; margin:0;"><input type="checkbox" id="saLdrRevokePrev" checked style="width:auto;"> Revoke previous officeholder permissions</label>' +
+                  '<button type="submit" class="btn">Execute Leadership Transition</button>' +
+                '</div>' +
+              '</form>' +
+              '<div style="overflow-x:auto;"><table class="wf-mgmt-table"><thead><tr><th>Ref</th><th>Office</th><th>Leader</th><th>Approval Ref</th><th>Start Date</th><th>Status</th></tr></thead><tbody>' +
+              (appointments.length
+                ? appointments.map(a => '<tr><td><strong>' + a.appointment_ref + '</strong></td><td><span class="feat-cat-pill">' + a.office_role + '</span></td><td>' + a.leader_name + '</td><td>' + a.approval_reference + '</td><td>' + String(a.start_date || '').slice(0, 10) + '</td><td><span class="wf-status-pill">' + a.status + '</span></td></tr>').join('')
+                : '<tr><td colspan="6" style="color:var(--text-muted);">No leadership transitions recorded yet.</td></tr>') +
+              '</tbody></table></div>';
+            return;
+          }
+
+          if (tab === 'audit-logs') {
+            subBody.innerHTML =
+              '<div style="overflow-x:auto;"><table class="wf-mgmt-table"><thead><tr><th>Timestamp</th><th>Actor</th><th>Module</th><th>Action</th><th>Result</th></tr></thead><tbody>' +
+              (logs.length
+                ? logs.map(l => '<tr><td>' + new Date(l.created_at).toLocaleString() + '</td><td><strong>' + (l.actor_name || 'System') + '</strong></td><td><span class="feat-cat-pill">' + (l.module_name || 'System') + '</span></td><td>' + l.action + '</td><td><span class="wf-status-pill">' + (l.result_status || 'Successful') + '</span></td></tr>').join('')
+                : '<tr><td colspan="5" style="color:var(--text-muted);">No audit logs recorded yet.</td></tr>') +
+              '</tbody></table></div>';
+            return;
+          }
+
+          if (tab === 'monitoring') {
+            subBody.innerHTML =
+              '<div class="sa-unified-kpi-grid">' +
+                '<div class="kpi-card"><div class="kpi-label">Backend Service</div><div class="kpi-value" style="font-size:1rem;">' + (ph.backend_service || 'Online') + '</div></div>' +
+                '<div class="kpi-card"><div class="kpi-label">Database Status</div><div class="kpi-value" style="font-size:1rem;">' + (ph.database_connection || ph.database_connectivity || 'Connected') + '</div></div>' +
+                '<div class="kpi-card"><div class="kpi-label">API Health</div><div class="kpi-value" style="font-size:1rem;">' + (ph.api_availability || ph.api_response_status || '200 OK') + '</div></div>' +
+                '<div class="kpi-card"><div class="kpi-label">Storage &amp; Memory</div><div class="kpi-value" style="font-size:1rem;">' + (ph.storage_capacity || ph.file_storage || 'Healthy') + '</div></div>' +
+              '</div>';
+            return;
+          }
+
+          if (tab === 'troubleshooting') {
+            const tables = ['users', 'system_roles', 'role_permissions', 'role_action_permissions', 'leadership_appointments', 'profile_change_requests', 'system_backups', 'recovery_operations', 'security_incidents', 'audit_logs', 'system_settings', 'system_updates', 'support_tickets'];
+            subBody.innerHTML =
+              '<div class="sa-unified-kpi-grid" style="margin-bottom:14px;">' +
+                '<div class="kpi-card"><div class="kpi-label">Verified Tables</div><div class="kpi-value">' + tables.length + '</div></div>' +
+                '<div class="kpi-card"><div class="kpi-label">Support Tickets</div><div class="kpi-value">' + tickets.length + '</div></div>' +
+                '<div class="kpi-card"><div class="kpi-label">Database Size</div><div class="kpi-value" style="font-size:1.1rem;">' + (d.current_db_size || 'Healthy') + '</div></div>' +
+              '</div>' +
+              '<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px;">' + tables.map(t => '<span class="feat-cat-pill">' + t + '</span>').join('') + '</div>' +
+              '<div style="overflow-x:auto;"><table class="wf-mgmt-table"><thead><tr><th>Ticket</th><th>Member</th><th>Subject</th><th>Status</th></tr></thead><tbody>' +
+              (tickets.length
+                ? tickets.map(t => '<tr><td><strong>' + (t.ticket_ref || 'TKT-' + t.id) + '</strong></td><td>' + (t.member_name || 'Member') + '</td><td>' + t.subject + '</td><td><span class="wf-status-pill">' + (t.status || 'Open') + '</span></td></tr>').join('')
+                : '<tr><td colspan="4" style="color:var(--text-muted);">Zero unresolved technical support tickets.</td></tr>') +
+              '</tbody></table></div>';
+            return;
+          }
+
+          if (tab === 'configuration') {
+            const keys = Object.keys(settings);
+            subBody.innerHTML =
+              '<div style="overflow-x:auto;"><table class="wf-mgmt-table"><thead><tr><th>Setting Key</th><th>Current Value</th><th>New Value</th><th>Policy Ref</th><th>Action</th></tr></thead><tbody>' +
+              (keys.length
+                ? keys.map(k => '<tr><td><strong>' + k + '</strong></td><td><span class="feat-cat-pill">' + settings[k] + '</span></td><td><input type="text" class="sa-cfg-val-input" value="' + settings[k] + '"></td><td><input type="text" class="sa-cfg-ref-input" placeholder="Optional"></td><td><button type="button" class="btn sa-save-cfg-btn" data-key="' + k + '">Validate &amp; Save</button></td></tr>').join('')
+                : '<tr><td colspan="5" style="color:var(--text-muted);">Default configuration parameters active.</td></tr>') +
+              '</tbody></table></div>';
+          }
+        }
+
+        window.openAuthoritativeSaCard = async function (tabName) {
+          const header = document.querySelector('#saCommandCenterRoot .sec-welcome-header');
+          const kpiStrip = document.getElementById('saUnifiedKpiStrip');
+          const dashView = document.getElementById('saTabDashboardView');
+          const subView = document.getElementById('saSubModuleView');
+          const subKicker = document.getElementById('saSubKicker');
+          const subTitle = document.getElementById('saSubTitle');
+          const subDesc = document.getElementById('saSubDesc');
+          const subBody = document.getElementById('saSubModuleBody');
+          const saasSec = document.getElementById('saasAnalyticsSection');
+
+          document.querySelectorAll('#dynamicSidebarNav .sidebar-link').forEach(function (b) {
+            b.classList.toggle('active', b.getAttribute('data-sa-tab') === (tabName || 'dashboard'));
+          });
+
+          if (!tabName || tabName === 'dashboard') {
+            window.setMcModuleFullscreen(false);
+            if (header) header.style.display = 'flex';
+            if (kpiStrip) kpiStrip.style.display = 'grid';
+            if (dashView) dashView.style.display = 'flex';
+            if (subView) subView.style.display = 'none';
+            return;
+          }
+
+          if (header) header.style.display = 'none';
+          if (kpiStrip) kpiStrip.style.display = 'none';
+          if (dashView) dashView.style.display = 'none';
+          if (saasSec) saasSec.style.display = 'none';
+          if (subView) {
+            subView.style.display = 'block';
+            subView.classList.add('mc-dominant-card');
+          }
+
+          const meta = MODULE_META[tabName] || ['SUPER ADMIN OPERATIONS', tabName, 'Manage module records and settings.'];
+          if (subKicker) subKicker.textContent = meta[0];
+          if (subTitle) subTitle.textContent = meta[1];
+          if (subDesc) subDesc.textContent = meta[2];
+
+          const data = await getBootstrapData(false);
+
+          renderOrganizedBody(tabName, data);
+
+          if (subView) subView.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+
+        // Single authoritative click handler for all [data-sa-tab] & Fullscreen toggle buttons
+        document.addEventListener('click', function (e) {
+          const fsBtn = e.target.closest('#btnSaToggleFullscreen');
+          if (fsBtn) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            const card = document.getElementById('saSubModuleView');
+            window.setMcModuleFullscreen(!(card && card.classList.contains('mc-card-fullscreen')));
+            return;
+          }
+
+          const tabBtn = e.target.closest('[data-sa-tab]');
+          if (tabBtn) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            document.getElementById('mocusmaSidebar')?.classList.remove('open');
+            window.openAuthoritativeSaCard(tabBtn.getAttribute('data-sa-tab'));
+          }
+        }, true);
+
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') window.setMcModuleFullscreen(false);
+        });
+      })();
+    </script>
+
+
+    <script id="mcStrictIsolationAndFreshQueryGuard">
+      (function () {
+        const WORKSPACE_IDS = [
+          'roleMatrixSection',
+          'presidentWorkspace',
+          'vicePresidentWorkspace',
+          'generalSecretaryWorkspace',
+          'treasurerWorkspace',
+          'ministerWorkspace',
+          'welfareWorkspaceSection',
+          'auditDeskWorkspace',
+          'memberWorkspace'
+        ];
+
+        const SUBCARD_IDS = [
+          'leaderPublishHubCard',
+          'saSubModuleView',
+          'presSubmoduleCard',
+          'vpSubmoduleCard',
+          'secActiveSubmoduleCard',
+          'trSubmoduleCard',
+          'minSubmoduleCard',
+          'audSubmoduleCard',
+          'audTxDetailWorkspace',
+          'memSubmoduleCard'
+        ];
+
+        // Purge stale localStorage API snapshots on login/logout so users never see another role's cached data
+        function purgeStaleRoleSnapshots() {
+          try {
+            Object.keys(localStorage).forEach(function (k) {
+              if (
+                k.startsWith('mc_role_swr_') ||
+                k.startsWith('mocusma_instant_') ||
+                k === 'mc_sa_command_cache_v1' ||
+                k === 'mc_active_role_payload_v1'
+              ) {
+                localStorage.removeItem(k);
+              }
+            });
+          } catch (_) {}
+          window.__saCachedCommandData = null;
+          window.__mcRoleBootstrap = null;
+        }
+
+        // Enforce that ONLY the current user's role workspace is visible on screen
+        function enforceSingleActiveWorkspace() {
+          const token = localStorage.getItem('mocusma_token');
+          const role = localStorage.getItem('mocusma_role');
+          if (!token || !role) return;
+
+          const roleToWorkspace = {
+            'Super Admin': 'roleMatrixSection',
+            'System Owner': 'presidentWorkspace',
+            'President': 'presidentWorkspace',
+            'Vice President': 'vicePresidentWorkspace',
+            'General Secretary': 'generalSecretaryWorkspace',
+            'Treasurer': 'treasurerWorkspace',
+            'Minister': 'ministerWorkspace',
+            'Welfare': 'welfareWorkspaceSection',
+            'Audit Committee': 'auditDeskWorkspace',
+            'Member': 'memberWorkspace'
+          };
+
+          const targetId = roleToWorkspace[role] || 'memberWorkspace';
+          WORKSPACE_IDS.forEach(function (id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            if (id === targetId) {
+              if (el.style.display === 'none' || !el.style.display) {
+                el.style.display = (id === 'roleMatrixSection') ? 'block' : 'flex';
+              }
+            } else {
+              el.style.display = 'none';
+            }
+          });
+        }
+
+        // Close any open sub-cards before switching to a new module so views never collide
+        function closeAllSubcardsExcept(keepId) {
+          SUBCARD_IDS.forEach(function (id) {
+            if (id === keepId) return;
+            const el = document.getElementById(id);
+            if (el) el.style.display = 'none';
+          });
+        }
+
+        // Intercept login/logout storage changes to wipe stale cross-role caches immediately
+        const prevSetItem = localStorage.setItem.bind(localStorage);
+        localStorage.setItem = function (k, v) {
+          if (k === 'mocusma_token' || k === 'mocusma_role') {
+            purgeStaleRoleSnapshots();
+          }
+          prevSetItem(k, v);
+          if (k === 'mocusma_token' && v) {
+            closeAllSubcardsExcept(null);
+            setTimeout(enforceSingleActiveWorkspace, 30);
+          }
+        };
+
+        // Ensure clicking any sidebar link cleanly closes unrelated sub-cards first
+        document.addEventListener('click', function (e) {
+          if (e.target.id === 'btnLogout' || e.target.closest('[id$="SidebarLogoutBtn"]')) {
+            purgeStaleRoleSnapshots();
+            closeAllSubcardsExcept(null);
+            return;
+          }
+
+          const sideBtn = e.target.closest('#dynamicSidebarNav .sidebar-link');
+          if (sideBtn) {
+            if (sideBtn.hasAttribute('data-open-leader-publish')) {
+              closeAllSubcardsExcept('leaderPublishHubCard');
+            } else if (sideBtn.hasAttribute('data-sa-tab')) {
+              closeAllSubcardsExcept('saSubModuleView');
+            } else if (sideBtn.hasAttribute('data-pres-view')) {
+              closeAllSubcardsExcept('presSubmoduleCard');
+            } else if (sideBtn.hasAttribute('data-vp-view')) {
+              closeAllSubcardsExcept('vpSubmoduleCard');
+            } else if (sideBtn.hasAttribute('data-sec-view')) {
+              closeAllSubcardsExcept('secActiveSubmoduleCard');
+            } else if (sideBtn.hasAttribute('data-tr-view')) {
+              closeAllSubcardsExcept('trSubmoduleCard');
+            } else if (sideBtn.hasAttribute('data-min-view')) {
+              closeAllSubcardsExcept('minSubmoduleCard');
+            } else if (sideBtn.hasAttribute('data-aud-view')) {
+              closeAllSubcardsExcept('audSubmoduleCard');
+            } else if (sideBtn.hasAttribute('data-mem-view')) {
+              closeAllSubcardsExcept('memSubmoduleCard');
+            }
+            enforceSingleActiveWorkspace();
+          }
+        }, true);
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', enforceSingleActiveWorkspace);
+        } else {
+          enforceSingleActiveWorkspace();
+        }
+        setInterval(enforceSingleActiveWorkspace, 1500);
+      })();
+    </script>
+
+
+    <script id="mcDirectUsersFilterScript">
+      (function () {
+        function filterDirectUsersTable() {
+          const q = (document.getElementById('saDirectUserSearch')?.value || '').trim().toLowerCase();
+          const st = document.getElementById('saDirectUserStatusFilter')?.value || 'All';
+          document.querySelectorAll('#saDirectUsersTable tbody tr').forEach(function (tr) {
+            const hay = tr.getAttribute('data-search') || '';
+            const rowSt = tr.getAttribute('data-status') || '';
+            const matchQ = !q || hay.includes(q);
+            const matchSt = st === 'All' || rowSt === st;
+            tr.style.display = (matchQ && matchSt) ? '' : 'none';
+          });
+        }
+        document.addEventListener('input', function (e) {
+          if (e.target && e.target.id === 'saDirectUserSearch') filterDirectUsersTable();
+        });
+        document.addEventListener('change', function (e) {
+          if (e.target && e.target.id === 'saDirectUserStatusFilter') filterDirectUsersTable();
+        });
+      })();
+    </script>
+
+
+    <script id="mcDirectPublishShortcutHook">
+      (function () {
+        document.addEventListener('click', function (e) {
+          const noticeCard = e.target.closest('[data-target="secretaryNoticeModal"], [data-target="secretaryEventModal"]');
+          if (noticeCard && document.querySelector('[data-open-leader-publish="1"]')) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            document.querySelector('[data-open-leader-publish="1"]').click();
+          }
+        }, true);
+      })();
+    </script>
+
+
+    <script id="mcPasswordAndCacheHygieneGuard">
+      (function () {
+        function hardenPasswordInputs(root) {
+          const scope = root && root.querySelectorAll ? root : document;
+          scope.querySelectorAll('input[type="password"]').forEach(function (inp) {
+            inp.setAttribute('autocomplete', 'new-password');
+            inp.setAttribute('autocapitalize', 'off');
+            inp.setAttribute('autocorrect', 'off');
+            inp.setAttribute('spellcheck', 'false');
+            inp.setAttribute('data-lpignore', 'true');
+          });
+        }
+
+        // Prevent any script from ever writing password fields into localStorage or sessionStorage
+        const rawSetItem = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (key, value) {
+          if (/passw|pwd|secret/i.test(String(key || ''))) return;
+          return rawSetItem.call(this, key, value);
+        };
+
+        // Wipe password input values immediately after form submission & purge browser CacheStorage on logout
+        document.addEventListener('submit', function (e) {
+          const form = e.target;
+          if (!form || !form.querySelectorAll) return;
+          const pwds = form.querySelectorAll('input[type="password"]');
+          if (pwds.length > 0) {
+            setTimeout(function () {
+              pwds.forEach(function (p) { p.value = ''; });
+            }, 350);
+          }
+        });
+
+        document.addEventListener('click', function (e) {
+          if (e.target.id === 'btnLogout' || e.target.closest('[id$="SidebarLogoutBtn"]')) {
+            if ('caches' in window) {
+              caches.keys().then(function (keys) {
+                keys.forEach(function (k) { caches.delete(k); });
+              }).catch(function () {});
+            }
+          }
+        });
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', function () { hardenPasswordInputs(document); });
+        } else {
+          hardenPasswordInputs(document);
         }
       })();
     </script>

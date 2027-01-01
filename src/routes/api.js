@@ -2665,62 +2665,51 @@ router.put('/admin/users/:id/assign-role', authenticateToken, authorizeRoles('Su
 // SINGLE-QUERY ULTRA-FAST SUPER ADMIN BOOTSTRAP (< 20ms, 1 DB CONNECTION)
 // =========================================================================
 router.get('/admin/bootstrap-all', authenticateToken, authorizeRoles('Super Admin'), async (req, res) => {
+    const t0 = Date.now();
+    const os = require('os');
+    const safeRows = async (sql, params = []) => {
+        try {
+            const r = await pool.query(sql, params);
+            return r.rows || [];
+        } catch (err) {
+            console.warn('[bootstrap-all relation fallback]', err.message);
+            return [];
+        }
+    };
+
     try {
-        await pool.query(`
-            CREATE TABLE IF NOT EXISTS system_roles (role_key VARCHAR(80) PRIMARY KEY, display_name VARCHAR(120) NOT NULL, description TEXT NOT NULL, role_status VARCHAR(40) DEFAULT 'Active', term_period VARCHAR(100) DEFAULT '2026/2027 Academic Term', is_leadership BOOLEAN DEFAULT TRUE, sort_order INTEGER DEFAULT 10, updated_by VARCHAR(150) DEFAULT 'System', updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
-            CREATE TABLE IF NOT EXISTS role_permissions (role_name VARCHAR(60) PRIMARY KEY, can_view_members BOOLEAN DEFAULT FALSE, can_manage_events BOOLEAN DEFAULT FALSE, can_manage_finance BOOLEAN DEFAULT FALSE, can_audit_finance BOOLEAN DEFAULT FALSE, can_manage_welfare BOOLEAN DEFAULT FALSE, can_approve_budgets BOOLEAN DEFAULT FALSE, can_delegate_duties BOOLEAN DEFAULT FALSE, updated_by VARCHAR(150) DEFAULT 'System', updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
-            CREATE TABLE IF NOT EXISTS role_action_permissions (id SERIAL PRIMARY KEY, role_name VARCHAR(80) NOT NULL, module_name VARCHAR(80) NOT NULL, scope VARCHAR(50) DEFAULT 'none', can_view BOOLEAN DEFAULT FALSE, can_create BOOLEAN DEFAULT FALSE, can_edit BOOLEAN DEFAULT FALSE, can_delete BOOLEAN DEFAULT FALSE, can_approve BOOLEAN DEFAULT FALSE, can_reject BOOLEAN DEFAULT FALSE, can_export BOOLEAN DEFAULT FALSE, can_manage BOOLEAN DEFAULT FALSE, updated_by VARCHAR(150) DEFAULT 'System', updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, UNIQUE (role_name, module_name));
-            CREATE TABLE IF NOT EXISTS system_backups (id SERIAL PRIMARY KEY, backup_ref VARCHAR(60) UNIQUE NOT NULL, backup_type VARCHAR(60) DEFAULT 'Full PostgreSQL Snapshot', storage_target VARCHAR(120) DEFAULT 'Cloud Managed Volume', backup_size VARCHAR(60) DEFAULT '128 KB', checksum_sha256 VARCHAR(128) DEFAULT '', is_encrypted BOOLEAN DEFAULT TRUE, status VARCHAR(40) DEFAULT 'Successful', recovery_verified BOOLEAN DEFAULT TRUE, verification_status VARCHAR(60) DEFAULT 'Verified (Recovery Tested)', verified_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, initiated_by VARCHAR(150) DEFAULT 'System', notes TEXT DEFAULT '', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
-            CREATE TABLE IF NOT EXISTS recovery_operations (id SERIAL PRIMARY KEY, recovery_ref VARCHAR(60) UNIQUE NOT NULL, backup_ref VARCHAR(60) NOT NULL, problem_identified TEXT NOT NULL, notified_personnel VARCHAR(200) NOT NULL, approved_procedure_ref VARCHAR(120) NOT NULL, db_verified BOOLEAN DEFAULT TRUE, app_verified BOOLEAN DEFAULT TRUE, outcome_status VARCHAR(50) DEFAULT 'Completed & Verified', notes TEXT DEFAULT '', executed_by VARCHAR(150) NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
-            CREATE TABLE IF NOT EXISTS security_incidents (id SERIAL PRIMARY KEY, incident_ref VARCHAR(60) UNIQUE NOT NULL, incident_type VARCHAR(80) NOT NULL, severity VARCHAR(40) DEFAULT 'High', target_user_id INTEGER, target_account VARCHAR(150) DEFAULT '', description TEXT NOT NULL, action_taken TEXT NOT NULL, status VARCHAR(40) DEFAULT 'Active Investigation', reported_by VARCHAR(150) NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
-            CREATE TABLE IF NOT EXISTS leadership_appointments (id SERIAL PRIMARY KEY, appointment_ref VARCHAR(60) UNIQUE NOT NULL, office_role VARCHAR(80) NOT NULL, department VARCHAR(120) DEFAULT 'Executive', user_id INTEGER NOT NULL, leader_name VARCHAR(150) NOT NULL, leader_email VARCHAR(150) NOT NULL, previous_leader_name VARCHAR(150) DEFAULT '', approval_reference VARCHAR(120) NOT NULL, start_date DATE NOT NULL, end_date DATE, status VARCHAR(40) DEFAULT 'Active', notes TEXT DEFAULT '', executed_by VARCHAR(150) NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
-            CREATE TABLE IF NOT EXISTS leadership_handovers (id SERIAL PRIMARY KEY, academic_term VARCHAR(80), office VARCHAR(80), incoming_member VARCHAR(150), executed_by VARCHAR(150), created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
-        `);
-        const t0 = Date.now();
-        const os = require('os');
-        const singleRes = await pool.query(`
-            SELECT json_build_object(
-                'users', COALESCE((
-                    SELECT json_agg(u ORDER BY u.id ASC)
-                    FROM (
-                        SELECT id, membership_number, full_name, email, username, role, status, department,
-                               phone_number, registration_number, gender, program, year_of_study,
-                               approval_reference, COALESCE(token_version, 1) AS token_version,
-                               last_login_at, created_at
-                        FROM users
-                    ) u
-                ), '[]'::json),
-                'roles', COALESCE((SELECT json_agg(r ORDER BY r.sort_order ASC) FROM system_roles r), '[]'::json),
-                'action_permissions', COALESCE((SELECT json_agg(ap ORDER BY ap.role_name ASC, ap.module_name ASC) FROM role_action_permissions ap), '[]'::json),
-                'permissions', COALESCE((SELECT json_agg(rp ORDER BY rp.role_name ASC) FROM role_permissions rp), '[]'::json),
-                'backups', COALESCE((SELECT json_agg(b ORDER BY b.created_at DESC) FROM (SELECT * FROM system_backups ORDER BY created_at DESC LIMIT 20) b), '[]'::json),
-                'recoveries', COALESCE((SELECT json_agg(rc ORDER BY rc.created_at DESC) FROM (SELECT * FROM recovery_operations ORDER BY created_at DESC LIMIT 15) rc), '[]'::json),
-                'incidents', COALESCE((SELECT json_agg(inc ORDER BY inc.created_at DESC) FROM (SELECT * FROM security_incidents ORDER BY created_at DESC LIMIT 20) inc), '[]'::json),
-                'recent_activities', COALESCE((SELECT json_agg(al ORDER BY al.id DESC) FROM (SELECT id, user_id, actor_name, action, module_name, target_record, result_status, ip_address, details, created_at FROM audit_logs ORDER BY id DESC LIMIT 120) al), '[]'::json),
-                'settings_rows', COALESCE((SELECT json_agg(st ORDER BY st.setting_key ASC) FROM system_settings st), '[]'::json),
-                'updates', COALESCE((SELECT json_agg(su ORDER BY su.created_at DESC) FROM (SELECT * FROM system_updates ORDER BY created_at DESC LIMIT 20) su), '[]'::json),
-                'tickets', COALESCE((SELECT json_agg(tk ORDER BY tk.created_at DESC) FROM (SELECT * FROM support_tickets ORDER BY created_at DESC LIMIT 20) tk), '[]'::json),
-                'appointments', COALESCE((SELECT json_agg(la ORDER BY la.created_at DESC) FROM (SELECT * FROM leadership_appointments ORDER BY created_at DESC LIMIT 25) la), '[]'::json),
-                'handovers', COALESCE((SELECT json_agg(lh ORDER BY lh.created_at DESC) FROM (SELECT * FROM leadership_handovers ORDER BY created_at DESC LIMIT 15) lh), '[]'::json),
-                'db_size', pg_size_pretty(pg_database_size(current_database()))
-            ) AS payload
-        `);
+        const [
+            users, roles, action_permissions, permissions,
+            backups, recoveries, incidents, recent_activities,
+            settings_rows, updates, tickets, appointments, handovers, dbSizeRows
+        ] = await Promise.all([
+            safeRows('SELECT id, membership_number, full_name, email, username, role, status, department, phone_number, registration_number, gender, program, year_of_study, approval_reference, last_login_at, created_at FROM users ORDER BY id ASC'),
+            safeRows('SELECT * FROM system_roles ORDER BY role_key ASC'),
+            safeRows('SELECT * FROM role_action_permissions ORDER BY role_name ASC, module_name ASC'),
+            safeRows('SELECT * FROM role_permissions ORDER BY role_name ASC'),
+            safeRows('SELECT * FROM system_backups ORDER BY id DESC LIMIT 25'),
+            safeRows('SELECT * FROM recovery_operations ORDER BY id DESC LIMIT 20'),
+            safeRows('SELECT * FROM security_incidents ORDER BY id DESC LIMIT 25'),
+            safeRows('SELECT * FROM audit_logs ORDER BY id DESC LIMIT 120'),
+            safeRows('SELECT setting_key, setting_value FROM system_settings ORDER BY setting_key ASC'),
+            safeRows('SELECT * FROM system_updates ORDER BY id DESC LIMIT 25'),
+            safeRows('SELECT * FROM support_tickets ORDER BY id DESC LIMIT 25'),
+            safeRows('SELECT * FROM leadership_appointments ORDER BY id DESC LIMIT 25'),
+            safeRows('SELECT * FROM leadership_handovers ORDER BY id DESC LIMIT 20'),
+            safeRows('SELECT pg_size_pretty(pg_database_size(current_database())) AS sz')
+        ]);
 
         const dbLatencyMs = Date.now() - t0;
-        const p = singleRes.rows[0]?.payload || {};
-        const users = p.users || [];
-        const backups = p.backups || [];
-        const logs = p.recent_activities || [];
+        const dbSize = dbSizeRows[0]?.sz || '128 KB';
         const latestBackup = backups[0] || null;
         const verifiedBackup = backups.find(b => b.recovery_verified) || latestBackup;
-
         const settings = {};
-        (p.settings_rows || []).forEach(s => { settings[s.setting_key] = s.setting_value; });
+        settings_rows.forEach(s => { settings[s.setting_key] = s.setting_value; });
 
-        const alerts = logs.filter(l => /failed|denied|suspended|violation/i.test(l.action || '')).slice(0, 15);
-        const failedCount = logs.filter(l => /failed/i.test(l.action || '')).length;
-        const permCount = logs.filter(l => /role|permission/i.test(l.action || '')).length;
-        const errCount = logs.filter(l => /error/i.test(l.result_status || '')).length;
+        const alerts = recent_activities.filter(l => /failed|denied|suspended|violation/i.test(l.action || '')).slice(0, 15);
+        const failedCount = recent_activities.filter(l => /failed/i.test(l.action || '')).length;
+        const permCount = recent_activities.filter(l => /role|permission/i.test(l.action || '')).length;
+        const errCount = recent_activities.filter(l => /error/i.test(l.result_status || '')).length;
         const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https' || req.hostname === 'localhost';
         const memMb = Math.round(process.memoryUsage().rss / (1024 * 1024));
 
@@ -2737,17 +2726,17 @@ router.get('/admin/bootstrap-all', authenticateToken, authorizeRoles('Super Admi
             },
             platform_health: {
                 backend_service: 'Online (Node.js ' + process.version + ')',
-                database_connection: 'Connected (' + dbLatencyMs + ' ms single-query)',
+                database_connection: 'Connected (' + dbLatencyMs + ' ms)',
                 api_availability: '100% Healthy',
                 file_storage: 'Available (Public & Uploads Ready)',
                 error_monitoring: errCount + ' Recorded Errors (Uptime ' + Math.floor(process.uptime() / 60) + 'm)'
             },
             monitoring: {
                 server_availability: 'Online & Healthy (Uptime: ' + Math.floor(process.uptime() / 60) + ' mins, PID ' + process.pid + ')',
-                database_connectivity: 'Connected (Single-Query Latency: ' + dbLatencyMs + ' ms)',
+                database_connectivity: 'Connected (Query Latency: ' + dbLatencyMs + ' ms)',
                 api_response_status: '200 OK ? All REST Endpoints Active',
                 application_errors: errCount + ' Recorded Application Errors',
-                storage_capacity: 'Database: ' + (p.db_size || '128 KB') + ' | Process RSS: ' + memMb + ' MB / Free: ' + Math.round(os.freemem() / (1024 * 1024)) + ' MB',
+                storage_capacity: 'Database: ' + dbSize + ' | Process RSS: ' + memMb + ' MB / Free: ' + Math.round(os.freemem() / (1024 * 1024)) + ' MB',
                 background_processes: 'Schema Sync, Session Guard, Audit Trigger & Backup Scheduler Active',
                 backup_operations: latestBackup ? (latestBackup.backup_ref + ' ? ' + latestBackup.status) : 'Active'
             },
@@ -2770,23 +2759,24 @@ router.get('/admin/bootstrap-all', authenticateToken, authorizeRoles('Super Admi
                 storage_status: latestBackup ? latestBackup.storage_target : 'Offsite Encrypted Cloud Vault',
                 last_verified_recovery: verifiedBackup ? verifiedBackup.verified_at : null
             },
-            current_db_size: p.db_size || '128 KB',
+            current_db_size: dbSize,
             users,
-            roles: p.roles || [],
-            action_permissions: p.action_permissions || [],
-            permissions: p.permissions || [],
+            roles,
+            action_permissions,
+            permissions,
             backups,
-            recoveries: p.recoveries || [],
-            incidents: p.incidents || [],
-            recent_activities: logs,
+            recoveries,
+            incidents,
+            recent_activities,
             settings,
-            updates: p.updates || [],
-            tickets: p.tickets || [],
-            appointments: p.appointments || [],
-            handovers: p.handovers || []
+            updates,
+            tickets,
+            appointments,
+            handovers
         });
     } catch (err) {
-        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
+        console.error('[bootstrap-all fatal]', err.message);
+        res.status(500).json({ error: 'Unable to load administrative data right now.' });
     }
 });
 
@@ -4369,7 +4359,8 @@ router.get('/role-workspace/bootstrap', authenticateToken, async (req, res) => {
         }
 
         if (role === 'Minister') {
-            const dept = req.user.department || 'Ministry of Academic Affairs';
+            const uDeptRes = await safeQ('SELECT department FROM users WHERE id = $1', [userId]);
+            const dept = (uDeptRes[0] && uDeptRes[0].department) || req.user.department || 'Ministry of Academic Affairs';
             const [activities, budgets, reports] = await Promise.all([
                 safeQ('SELECT * FROM ministry_activities WHERE department = $1 ORDER BY id DESC LIMIT 25', [dept]),
                 safeQ('SELECT * FROM departmental_budgets WHERE department = $1 ORDER BY id DESC LIMIT 25', [dept]),
@@ -4528,6 +4519,81 @@ router.delete('/events/:id', authenticateToken, authorizeRoles('System Owner', '
         res.json({ message: 'Event removed.' });
     } catch (err) {
         { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
+    }
+});
+
+
+router.post('/president/decide', authenticateToken, authorizeRoles('President', 'System Owner'), async (req, res) => {
+    try {
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS presidential_decisions (
+                id SERIAL PRIMARY KEY,
+                decision_ref VARCHAR(60) UNIQUE NOT NULL,
+                item_type VARCHAR(60) DEFAULT 'directive',
+                related_ref VARCHAR(60) DEFAULT '',
+                request_title VARCHAR(200) NOT NULL,
+                department VARCHAR(120) DEFAULT 'Executive',
+                decision VARCHAR(80) NOT NULL,
+                approved_amount NUMERIC(14,2) DEFAULT 0,
+                comments TEXT DEFAULT '',
+                decided_by VARCHAR(150) DEFAULT 'President',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        `);
+
+        const { item_type, item_id, related_ref, request_title, department, decision, approved_amount, comments } = req.body;
+        if (!String(request_title || '').trim() || !String(decision || '').trim()) {
+            return res.status(400).json({ error: 'Decision title and authorised decision are required.' });
+        }
+
+        const isApproved = /approve/i.test(decision);
+        const isRejected = /reject|decline/i.test(decision);
+        const nextStatus = isApproved ? 'Approved' : (isRejected ? 'Rejected' : 'Returned for Revision');
+
+        if (item_type === 'budget' && item_id) {
+            await pool.query(
+                'UPDATE departmental_budgets SET status = $1, approved_amount = CASE WHEN $2::numeric > 0 THEN $2::numeric ELSE requested_amount END WHERE id = $3',
+                [nextStatus, Number(approved_amount || 0), item_id]
+            ).catch(() => {});
+        } else if (item_type === 'activity' && item_id) {
+            await pool.query(
+                "UPDATE ministry_activities SET president_decision = $1, status = CASE WHEN $1 = 'Approved' THEN 'Approved' ELSE status END WHERE id = $2",
+                [nextStatus, item_id]
+            ).catch(() => {});
+        }
+
+        const decRef = 'PRES-DEC-' + Date.now().toString().slice(-5);
+        const inserted = await pool.query(
+            `INSERT INTO presidential_decisions
+            (decision_ref, item_type, related_ref, request_title, department, decision, approved_amount, comments, decided_by)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+            [
+                decRef,
+                String(item_type || 'directive').trim(),
+                String(related_ref || 'EXEC-DIR').trim(),
+                String(request_title).trim(),
+                String(department || 'Executive').trim(),
+                String(decision).trim(),
+                Number(approved_amount || 0),
+                String(comments || '').trim(),
+                req.user.full_name || 'President'
+            ]
+        );
+
+        await logAudit(req.user.id, req.user.full_name, `Recorded constitutional decision (${decRef}): ${String(request_title).trim()} [${decision}]`, {
+            module: 'Executive Governance',
+            target: decRef,
+            result: 'Successful'
+        }).catch(() => {});
+
+        res.status(201).json({
+            message: `Official decision recorded (${decRef}).`,
+            decision_ref: decRef,
+            record: inserted.rows[0]
+        });
+    } catch (err) {
+        console.error('[POST /api/president/decide error]', err.message);
+        res.status(500).json({ error: 'Unable to complete your request at this time. Please verify your details and try again.' });
     }
 });
 
