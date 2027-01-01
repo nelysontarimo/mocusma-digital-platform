@@ -166,13 +166,13 @@ async function initCloudDatabase() {
 
             
             
-            DO $
+            DO $do$
             BEGIN
                 ALTER TABLE users ALTER COLUMN role TYPE VARCHAR(80) USING role::text;
                 ALTER TABLE users ALTER COLUMN role SET DEFAULT 'Member';
             EXCEPTION WHEN others THEN
                 NULL;
-            END $;
+            END $do$;
 
             CREATE TABLE IF NOT EXISTS system_roles (
                 role_key VARCHAR(80) PRIMARY KEY,
@@ -313,11 +313,11 @@ async function initCloudDatabase() {
                 ADD COLUMN IF NOT EXISTS details TEXT DEFAULT '';
 
             CREATE OR REPLACE FUNCTION prevent_audit_log_mutation()
-            RETURNS TRIGGER AS $
+            RETURNS TRIGGER AS $fn$
             BEGIN
                 RAISE EXCEPTION 'Security Violation: Protected audit_logs records are immutable and cannot be modified or deleted.';
             END;
-            $ LANGUAGE plpgsql;
+            $fn$ LANGUAGE plpgsql;
 
             DROP TRIGGER IF EXISTS trg_immutable_audit_logs ON audit_logs;
             CREATE TRIGGER trg_immutable_audit_logs
@@ -428,7 +428,7 @@ async function initCloudDatabase() {
                 ADD COLUMN IF NOT EXISTS is_major BOOLEAN DEFAULT FALSE;
 
             
-            DO $
+            DO $do$
             DECLARE
                 c_name text;
             BEGIN
@@ -442,7 +442,7 @@ async function initCloudDatabase() {
                 END LOOP;
             EXCEPTION WHEN others THEN
                 NULL;
-            END $;
+            END $do$;
 
             
             CREATE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(email));
