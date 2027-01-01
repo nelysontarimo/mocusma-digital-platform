@@ -88,7 +88,7 @@ async function ensureAllMocusmaTablesSafe() {
         "CREATE TABLE IF NOT EXISTS vp_reports (id SERIAL PRIMARY KEY, report_ref VARCHAR(60) UNIQUE NOT NULL, delegation_ref VARCHAR(60) DEFAULT '', title VARCHAR(200) NOT NULL, summary TEXT NOT NULL, outcomes TEXT DEFAULT '', recommendations TEXT DEFAULT '', president_review_status VARCHAR(40) DEFAULT 'Submitted', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)",
         "CREATE TABLE IF NOT EXISTS member_feedback (id SERIAL PRIMARY KEY, feedback_ref VARCHAR(60) UNIQUE NOT NULL, user_id INTEGER, category VARCHAR(80) DEFAULT 'General', subject VARCHAR(200) NOT NULL, message TEXT NOT NULL, attachment_url TEXT DEFAULT '', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)",
         "CREATE TABLE IF NOT EXISTS member_correction_requests (id SERIAL PRIMARY KEY, request_ref VARCHAR(60) UNIQUE NOT NULL, user_id INTEGER, field_name VARCHAR(80) NOT NULL, requested_value TEXT NOT NULL, reason TEXT NOT NULL, status VARCHAR(40) DEFAULT 'Pending', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)"
-        "CREATE TABLE IF NOT EXISTS notifications (id SERIAL PRIMARY KEY, user_id INTEGER, message TEXT NOT NULL, is_read BOOLEAN DEFAULT FALSE, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)"
+        ,"CREATE TABLE IF NOT EXISTS notifications (id SERIAL PRIMARY KEY, user_id INTEGER, message TEXT NOT NULL, is_read BOOLEAN DEFAULT FALSE, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)"
     ];
     for (const sql of statements) {
         try { await pool.query(sql); } catch (err) { console.warn("[SCHEMA STEP NOTE]", err.message); }
