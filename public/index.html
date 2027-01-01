@@ -8559,6 +8559,147 @@
       })();
     </script>
 
+
+    <script id="mcCompleteRegistrationFix">
+      (function () {
+        function unlockHiddenRequiredFields() {
+          const form = document.getElementById('registerForm');
+          if (!form) return;
+          form.querySelectorAll('[required]').forEach(function (el) {
+            if (el.offsetParent === null) {
+              el.removeAttribute('required');
+            }
+          });
+        }
+
+        document.addEventListener('click', function (e) {
+          if (e.target.closest('#btnOpenRegister, #heroBtnRegister, [data-target="registerModal"], [data-pub-action="register"]')) {
+            setTimeout(unlockHiddenRequiredFields, 30);
+          }
+        }, true);
+
+        document.addEventListener('submit', async function (e) {
+          if (!e.target || e.target.id !== 'registerForm') return;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+
+          const form = e.target;
+          const msg = document.getElementById('regMsg');
+          const submitBtn = form.querySelector('button[type="submit"]');
+
+          const firstName = (document.getElementById('regFirstName')?.value || '').trim();
+          const middleName = (document.getElementById('regMiddleName')?.value || '').trim();
+          const lastName = (document.getElementById('regLastName')?.value || '').trim();
+          const singleName = (document.getElementById('regName')?.value || '').trim();
+          const fullName = [firstName, middleName, lastName].filter(Boolean).join(' ') || singleName;
+
+          const emailVal = (document.getElementById('regEmail')?.value || '').trim();
+          const passVal = document.getElementById('regPassword')?.value || '';
+          const confirmEl = document.getElementById('regConfirmPassword');
+          const confirmVal = confirmEl ? confirmEl.value : passVal;
+
+          if (!fullName || !emailVal || !passVal) {
+            if (msg) {
+              msg.style.color = '#ef4444';
+              msg.textContent = 'Please fill in Full Name, Email Address, and Password.';
+            }
+            return;
+          }
+
+          if (confirmEl && passVal !== confirmVal) {
+            if (msg) {
+              msg.style.color = '#ef4444';
+              msg.textContent = 'Passwords do not match. Please re-enter and confirm your password.';
+            }
+            return;
+          }
+
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.dataset.origLabel = submitBtn.textContent;
+            submitBtn.textContent = 'Registering Member...';
+          }
+          if (msg) {
+            msg.style.color = '#059669';
+            msg.textContent = 'Processing registration and generating Membership Number...';
+          }
+
+          try {
+            const res = await fetch('/api/register', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                first_name: firstName,
+                middle_name: middleName,
+                last_name: lastName,
+                full_name: fullName,
+                email: emailVal,
+                gender: document.getElementById('regGender')?.value || '',
+                phone_number: (document.getElementById('regPhone')?.value || '').trim(),
+                registration_number: (document.getElementById('regRegNo')?.value || '').trim(),
+                program: (document.getElementById('regProgram')?.value || 'General').trim(),
+                year_of_study: document.getElementById('regYear')?.value || '1',
+                password: passVal
+              })
+            });
+            const data = await res.json();
+
+            if (!res.ok) {
+              if (msg) {
+                msg.style.color = '#ef4444';
+                msg.textContent = data.error || 'Registration could not be completed. Please check your details.';
+              }
+              return;
+            }
+
+            const issuedNo = data.membership_number || (data.user && data.user.membership_number) || 'MC-2026-NEW';
+            const isLeaderLoggedIn = Boolean(localStorage.getItem('mocusma_token'));
+
+            form.reset();
+            if (msg) {
+              msg.style.color = '#10b981';
+              msg.innerHTML = '<strong>Registration Successful!</strong> Member: <strong>' + fullName + '</strong> &bull; Issued Membership Number: <strong style="font-size:1rem; text-decoration:underline;">' + issuedNo + '</strong>';
+            }
+
+            if (isLeaderLoggedIn) {
+              // Refresh leader statistics immediately without logging the leader out
+              if (typeof window.refreshSaLiveData === 'function') window.refreshSaLiveData();
+            } else {
+              setTimeout(function () {
+                const regModal = document.getElementById('registerModal');
+                const loginModal = document.getElementById('loginModal');
+                if (regModal) regModal.style.display = 'none';
+                if (loginModal) loginModal.style.display = 'flex';
+                const loginEmail = document.getElementById('loginEmail');
+                if (loginEmail) loginEmail.value = emailVal;
+                const loginMsg = document.getElementById('loginMsg');
+                if (loginMsg) {
+                  loginMsg.style.color = '#10b981';
+                  loginMsg.textContent = 'Registration complete (' + issuedNo + '). Enter your password to sign in.';
+                }
+              }, 1500);
+            }
+          } catch (_) {
+            if (msg) {
+              msg.style.color = '#ef4444';
+              msg.textContent = 'Unable to reach the server right now. Please check your connection and try again.';
+            }
+          } finally {
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = submitBtn.dataset.origLabel || 'Complete Registration';
+            }
+          }
+        }, true);
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', unlockHiddenRequiredFields);
+        } else {
+          unlockHiddenRequiredFields();
+        }
+      })();
+    </script>
+
 </body>
 </html>
 
