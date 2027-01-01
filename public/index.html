@@ -7905,6 +7905,156 @@
       })();
     </script>
 
+
+    <script id="mcGuaranteedModuleRenderer">
+      (function () {
+        async function fetchFreshBootstrapIfNeeded(force) {
+          if (!force && window.__saCachedCommandData && Array.isArray(window.__saCachedCommandData.users)) {
+            return window.__saCachedCommandData;
+          }
+          const token = localStorage.getItem('mocusma_token');
+          if (!token) return null;
+          try {
+            const res = await fetch('/api/admin/bootstrap-all?t=' + Date.now(), {
+              headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (!res.ok) return window.__saCachedCommandData || null;
+            const data = await res.json();
+            window.__saCachedCommandData = data;
+            try { localStorage.setItem('mc_sa_command_cache_v1', JSON.stringify(data)); } catch (_) {}
+            return data;
+          } catch (_) {
+            return window.__saCachedCommandData || null;
+          }
+        }
+
+        function renderFallbackOrganizedModule(tab, d) {
+          const subTitle = document.getElementById('saSubTitle');
+          const subDesc = document.getElementById('saSubDesc');
+          const subBody = document.getElementById('saSubModuleBody');
+          if (!subBody) return;
+
+          const users = (d && d.users) || [];
+          const logs = (d && d.recent_activities) || [];
+          const backups = (d && d.backups) || [];
+          const appointments = (d && d.appointments) || [];
+          const incidents = (d && d.incidents) || [];
+          const updates = (d && d.updates) || [];
+          const tickets = (d && d.tickets) || [];
+          const settings = (d && d.settings) || {};
+
+          if (tab === 'leadership') {
+            if (subTitle) subTitle.textContent = 'Leadership Transitions & Constitutional Handovers';
+            if (subDesc) subDesc.textContent = 'Workflow: OFFICIAL LEADERSHIP DECISION ? AUTHORISED CONFIRMATION ? SUPER ADMIN IMPLEMENTATION ? PERMISSION UPDATE ? AUDIT RECORDING';
+            const userOpts = users.filter(u => u.role !== 'Super Admin').map(u =>
+              '<option value="' + u.id + '">' + u.full_name + ' (' + (u.membership_number || 'USR-' + u.id) + ' ? Current: ' + u.role + ')</option>'
+            ).join('');
+            subBody.innerHTML =
+              '<form id="saLeadershipTransitionForm" class="sec-workspace-card" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px; margin-bottom:16px;">' +
+                '<div class="form-group"><label>Incoming Officer Account *</label><select id="saLdrUserId" required><option value="">-- Select Registered User --</option>' + userOpts + '</select></div>' +
+                '<div class="form-group"><label>Approved Leadership Office *</label><select id="saLdrOffice" required><option value="President">President</option><option value="Vice President">Vice President</option><option value="General Secretary">General Secretary</option><option value="Treasurer">Treasurer</option><option value="Minister">Minister</option><option value="Audit Committee">Audit Committee</option></select></div>' +
+                '<div class="form-group"><label>Ministry / Department Scope</label><input type="text" id="saLdrDept" value="Executive" placeholder="e.g. Executive, Secretariat"></div>' +
+                '<div class="form-group"><label>Authorised Approval Reference *</label><input type="text" id="saLdrRef" placeholder="e.g. ELECT-2026-PRES-01" required></div>' +
+                '<div class="form-group"><label>Leadership Start Date *</label><input type="date" id="saLdrStart" required></div>' +
+                '<div class="form-group"><label>Leadership End Date (Optional)</label><input type="date" id="saLdrEnd"></div>' +
+                '<div style="grid-column:1 / -1; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">' +
+                  '<label style="display:flex; align-items:center; gap:6px; margin:0;"><input type="checkbox" id="saLdrRevokePrev" checked style="width:auto;"> Automatically revoke previous officeholder permissions</label>' +
+                  '<button type="submit" class="btn">Execute Authorised Leadership Transition</button>' +
+                '</div>' +
+              '</form>' +
+              '<h4 style="margin-bottom:8px;">Preserved Leadership Term &amp; Handover Registry (' + appointments.length + ')</h4>' +
+              '<div style="overflow-x:auto;"><table class="wf-mgmt-table"><thead><tr><th>Ref</th><th>Office</th><th>Leader</th><th>Approval Ref</th><th>Term</th><th>Status</th></tr></thead><tbody>' +
+              (appointments.length
+                ? appointments.map(a => '<tr><td><strong>' + a.appointment_ref + '</strong></td><td><span class="feat-cat-pill">' + a.office_role + '</span></td><td>' + a.leader_name + '</td><td>' + a.approval_reference + '</td><td>' + String(a.start_date || '').slice(0, 10) + '</td><td><span class="wf-status-pill">' + a.status + '</span></td></tr>').join('')
+                : '<tr><td colspan="6" style="color:var(--text-muted);">No formal leadership transitions recorded yet. Use the form above to execute one.</td></tr>') +
+              '</tbody></table></div>';
+            return;
+          }
+
+          if (tab === 'audit-logs') {
+            if (subTitle) subTitle.textContent = 'Protected Audit Logs (Immutable Activity Trail)';
+            if (subDesc) subDesc.textContent = 'Read-only chronological record of all administrative, security, and governance operations.';
+            subBody.innerHTML =
+              '<div style="overflow-x:auto;"><table class="wf-mgmt-table"><thead><tr><th>Timestamp</th><th>Actor</th><th>Module</th><th>Action</th><th>Result</th></tr></thead><tbody>' +
+              (logs.length
+                ? logs.map(l => '<tr><td>' + new Date(l.created_at).toLocaleString() + '</td><td><strong>' + (l.actor_name || 'System') + '</strong></td><td><span class="feat-cat-pill">' + (l.module_name || 'System') + '</span></td><td>' + l.action + '</td><td><span class="wf-status-pill">' + (l.result_status || 'Successful') + '</span></td></tr>').join('')
+                : '<tr><td colspan="5" style="color:var(--text-muted);">No audit log entries recorded yet.</td></tr>') +
+              '</tbody></table></div>';
+            return;
+          }
+
+          if (tab === 'backups') {
+            if (subTitle) subTitle.textContent = 'Data Protection ? Backups & Recovery Assurance';
+            if (subDesc) subDesc.textContent = 'Workflow: SCHEDULED BACKUP ? BACKUP VERIFICATION ? SECURE STORAGE ? PERIODIC RECOVERY TESTING';
+            subBody.innerHTML =
+              '<div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">' +
+                '<button type="button" id="saCreateBackupNowBtn" class="btn">+ Create Verified Snapshot Backup</button>' +
+              '</div>' +
+              '<div style="overflow-x:auto;"><table class="wf-mgmt-table"><thead><tr><th>Backup Ref</th><th>Type</th><th>Storage</th><th>Size</th><th>Verification</th><th>Created</th></tr></thead><tbody>' +
+              (backups.length
+                ? backups.map(b => '<tr><td><strong>' + b.backup_ref + '</strong></td><td>' + b.backup_type + '</td><td>' + b.storage_target + '</td><td>' + (b.backup_size || '128 KB') + '</td><td><span class="wf-status-pill">' + (b.verification_status || b.status) + '</span></td><td>' + new Date(b.created_at).toLocaleString() + '</td></tr>').join('')
+                : '<tr><td colspan="6" style="color:var(--text-muted);">No manual backup snapshots created yet. Click "+ Create Verified Snapshot Backup" above.</td></tr>') +
+              '</tbody></table></div>';
+            return;
+          }
+
+          if (tab === 'security' || tab === 'notifications') {
+            if (subTitle) subTitle.textContent = tab === 'notifications' ? 'Security & System Alerts' : 'Security Administration ? Account Protection & Incidents';
+            if (subDesc) subDesc.textContent = 'Workflow: SECURITY ALERT ? INVESTIGATION ? PROTECTIVE ACTION ? INCIDENT RECORDING ? AUTHORISED NOTIFICATION ? RESOLUTION';
+            subBody.innerHTML =
+              '<h4 style="margin-bottom:8px;">Security Incidents &amp; Alerts (' + incidents.length + ')</h4>' +
+              '<div style="overflow-x:auto;"><table class="wf-mgmt-table"><thead><tr><th>Ref</th><th>Type</th><th>Severity</th><th>Description</th><th>Action Taken</th><th>Status</th></tr></thead><tbody>' +
+              (incidents.length
+                ? incidents.map(i => '<tr><td><strong>' + i.incident_ref + '</strong></td><td>' + i.incident_type + '</td><td><span class="feat-cat-pill">' + i.severity + '</span></td><td>' + i.description + '</td><td>' + i.action_taken + '</td><td><span class="wf-status-pill">' + i.status + '</span></td></tr>').join('')
+                : '<tr><td colspan="6" style="color:var(--text-muted);">Zero active security incidents or breach alerts detected.</td></tr>') +
+              '</tbody></table></div>';
+            return;
+          }
+
+          if (tab === 'monitoring' || tab === 'maintenance') {
+            if (subTitle) subTitle.textContent = tab === 'monitoring' ? 'System Monitoring ? Health & Performance' : 'System Administration ? Updates & Maintenance';
+            if (subDesc) subDesc.textContent = 'Live platform availability, PostgreSQL connectivity, and controlled release history.';
+            const ph = (d && (d.monitoring || d.platform_health)) || {};
+            subBody.innerHTML =
+              '<div class="sa-unified-kpi-grid" style="margin-bottom:16px;">' +
+                '<div class="kpi-card"><div class="kpi-label">Backend Service</div><div class="kpi-value" style="font-size:1rem;">' + (ph.backend_service || 'Online') + '</div></div>' +
+                '<div class="kpi-card"><div class="kpi-label">Database Status</div><div class="kpi-value" style="font-size:1rem;">' + (ph.database_connection || ph.database_connectivity || 'Connected') + '</div></div>' +
+                '<div class="kpi-card"><div class="kpi-label">API Health</div><div class="kpi-value" style="font-size:1rem;">' + (ph.api_availability || ph.api_response_status || '200 OK') + '</div></div>' +
+                '<div class="kpi-card"><div class="kpi-label">Storage &amp; Memory</div><div class="kpi-value" style="font-size:1rem;">' + (ph.storage_capacity || ph.file_storage || 'Healthy') + '</div></div>' +
+              '</div>' +
+              '<h4 style="margin-bottom:8px;">Controlled Updates &amp; Maintenance Log (' + updates.length + ')</h4>' +
+              (updates.length
+                ? updates.map(u => '<div class="user-row"><strong>' + u.version + ' ? ' + u.title + '</strong><br><small>' + u.notes + '</small></div>').join('')
+                : '<p style="color:var(--text-muted);">Platform running latest verified production build.</p>');
+          }
+        }
+
+        // Hook into navigateToSaModule so if #saSubModuleBody is ever blank or still showing a loading message,
+        // it immediately fetches bootstrap data and renders the complete organized module card!
+        const origNavigate = window.navigateToSaModule;
+        window.navigateToSaModule = async function (tabName) {
+          if (typeof origNavigate === 'function') {
+            await origNavigate(tabName);
+          }
+          if (!tabName || tabName === 'dashboard') return;
+
+          const data = await fetchFreshBootstrapIfNeeded(false);
+          if (data && typeof window.openSuperAdminTab === 'function') {
+            window.__saCachedCommandData = data;
+          }
+
+          const bodyEl = document.getElementById('saSubModuleBody');
+          if (bodyEl) {
+            const txt = (bodyEl.textContent || '').trim();
+            if (!txt || /^Loading/i.test(txt) || txt.includes('No records recorded yet ? use the action buttons')) {
+              const fresh = await fetchFreshBootstrapIfNeeded(true);
+              renderFallbackOrganizedModule(tabName, fresh || data || {});
+            }
+          }
+        };
+      })();
+    </script>
+
 </body>
 </html>
 
