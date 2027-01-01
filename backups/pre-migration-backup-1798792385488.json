@@ -1,0 +1,1072 @@
+{
+  "created_at": "2027-01-01T08:33:04.630Z",
+  "tables": {
+    "academic_resources": [],
+    "activity_reports": [],
+    "announcements": [
+      {
+        "id": 1,
+        "title": "Time up",
+        "content": "we need more time",
+        "target_group": "All",
+        "approved_by": 1,
+        "created_at": "2026-12-22T12:46:48.914Z",
+        "media_url": null,
+        "media_type": "none",
+        "category": "General",
+        "is_featured": false,
+        "gallery_urls": "",
+        "view_count": 9
+      }
+    ],
+    "audit_findings": [],
+    "audit_logs": [
+      {
+        "id": 1,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "Logged into platform (Super Admin)",
+        "created_at": "2026-12-22T21:21:37.856Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 2,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "[BLOCKED SECURITY VIOLATION] System Admin attempted self-assignment to role: Minister",
+        "created_at": "2026-12-22T21:48:19.726Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 3,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "[BLOCKED SECURITY VIOLATION] System Admin attempted self-assignment to role: Minister",
+        "created_at": "2026-12-22T21:48:21.432Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 4,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "[BLOCKED SECURITY VIOLATION] System Admin attempted self-assignment to role: Minister",
+        "created_at": "2026-12-22T21:48:22.366Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 5,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "[BLOCKED SECURITY VIOLATION] System Admin attempted self-assignment to role: Minister",
+        "created_at": "2026-12-22T21:48:22.926Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 6,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "[BLOCKED SECURITY VIOLATION] System Admin attempted self-assignment to role: Minister",
+        "created_at": "2026-12-22T21:48:23.432Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 7,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "[BLOCKED SECURITY VIOLATION] System Admin attempted self-assignment to role: Minister",
+        "created_at": "2026-12-22T21:48:23.664Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 8,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "[BLOCKED SECURITY VIOLATION] System Admin attempted self-assignment to role: Minister",
+        "created_at": "2026-12-22T21:48:23.855Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 9,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "[BLOCKED SECURITY VIOLATION] System Admin attempted self-assignment to role: Minister",
+        "created_at": "2026-12-22T21:48:24.255Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 10,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "[BLOCKED SECURITY VIOLATION] System Admin attempted self-assignment to role: Minister",
+        "created_at": "2026-12-22T21:48:24.526Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 11,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "[BLOCKED SECURITY VIOLATION] System Admin attempted self-assignment to role: Minister",
+        "created_at": "2026-12-22T21:48:24.823Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 12,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "[BLOCKED SECURITY VIOLATION] System Admin attempted self-assignment to role: Minister",
+        "created_at": "2026-12-22T21:48:26.783Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 13,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "Logged into platform (Super Admin)",
+        "created_at": "2026-12-22T22:08:26.224Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 14,
+        "user_id": 2,
+        "actor_name": "president",
+        "action": "Registered as Member (MOC-373716)",
+        "created_at": "2026-12-22T22:09:33.889Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 15,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "Logged into platform (Super Admin)",
+        "created_at": "2026-12-22T22:10:01.125Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 16,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "[Permission Audit] Reviewed & updated President permissions | Old: [APPROVE_WELFARE, VIEW_FINANCE, PUBLISH_NOTICES, VIEW_AUDIT_LOGS] -> New: [APPROVE_WELFARE, VIEW_FINANCE, PUBLISH_NOTICES, VIEW_AUDIT_LOGS]",
+        "created_at": "2026-12-22T22:10:29.949Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 17,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "[Role Audit] president: Role (Member -> President), Status (Active -> Active)",
+        "created_at": "2026-12-22T22:11:05.962Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 18,
+        "user_id": 2,
+        "actor_name": "president",
+        "action": "Logged into platform (President)",
+        "created_at": "2026-12-22T22:14:55.934Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 19,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "Logged into platform (Super Admin)",
+        "created_at": "2026-12-23T07:58:43.921Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 20,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "Logged into platform (Super Admin)",
+        "created_at": "2026-12-23T07:58:54.350Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 21,
+        "user_id": 3,
+        "actor_name": "student",
+        "action": "Registered as Member (MOC-194986)",
+        "created_at": "2026-12-23T09:29:55.084Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 22,
+        "user_id": 3,
+        "actor_name": "student",
+        "action": "Logged into platform (Member)",
+        "created_at": "2026-12-23T09:30:35.082Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 23,
+        "user_id": 3,
+        "actor_name": "student",
+        "action": "Submitted welfare WLF-688155",
+        "created_at": "2026-12-23T09:31:54.929Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 24,
+        "user_id": 3,
+        "actor_name": "student",
+        "action": "Submitted confidential welfare request MW-2026-000126 (Academic)",
+        "created_at": "2026-12-23T09:42:32.505Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 25,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "Logged into platform (Super Admin)",
+        "created_at": "2026-12-23T09:44:00.089Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 26,
+        "user_id": 2,
+        "actor_name": "president",
+        "action": "Logged into platform (President)",
+        "created_at": "2026-12-23T09:50:20.256Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 27,
+        "user_id": 2,
+        "actor_name": "president",
+        "action": "Updated welfare request MW-2026-000126 to Under Review",
+        "created_at": "2026-12-23T09:50:55.721Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 28,
+        "user_id": 2,
+        "actor_name": "president",
+        "action": "Updated welfare request WLF-688155 to Under Review",
+        "created_at": "2026-12-23T09:51:02.033Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 29,
+        "user_id": 2,
+        "actor_name": "president",
+        "action": "Updated welfare request MW-2026-000126 to Resolved",
+        "created_at": "2026-12-23T10:00:16.532Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 30,
+        "user_id": 3,
+        "actor_name": "student",
+        "action": "Logged into platform (Member)",
+        "created_at": "2026-12-23T10:01:05.595Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 31,
+        "user_id": null,
+        "actor_name": "student",
+        "action": "Submitted public contact inquiry: \"gender discrimination\"",
+        "created_at": "2026-12-23T10:04:21.892Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 32,
+        "user_id": 4,
+        "actor_name": "secretary",
+        "action": "Registered as Member (MOC-314536)",
+        "created_at": "2026-12-23T10:05:14.602Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 33,
+        "user_id": 4,
+        "actor_name": "secretary",
+        "action": "Logged into platform (Member)",
+        "created_at": "2026-12-23T10:06:57.434Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 34,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "Logged into platform (Super Admin)",
+        "created_at": "2026-12-23T10:08:12.940Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 35,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "[Role Audit] secretary: Role (Member -> General Secretary), Status (Active -> Active)",
+        "created_at": "2026-12-23T10:09:07.963Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 36,
+        "user_id": 4,
+        "actor_name": "secretary",
+        "action": "Logged into platform (General Secretary)",
+        "created_at": "2026-12-23T10:16:06.073Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 37,
+        "user_id": 3,
+        "actor_name": "student",
+        "action": "Logged into platform (Member)",
+        "created_at": "2026-12-23T10:18:32.764Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 38,
+        "user_id": 5,
+        "actor_name": "minister",
+        "action": "Registered as Member (MOC-391045)",
+        "created_at": "2026-12-23T10:39:51.089Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 39,
+        "user_id": 5,
+        "actor_name": "minister",
+        "action": "Logged into platform (Member)",
+        "created_at": "2026-12-23T10:41:16.522Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 40,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "Logged into platform (Super Admin)",
+        "created_at": "2026-12-23T10:42:57.459Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 41,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "[Security Policy] MinPass=8, PublicReg=true, Maintenance=true",
+        "created_at": "2026-12-23T10:43:53.935Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 42,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "[Role Audit] minister: Role (Member -> Minister), Status (Active -> Active)",
+        "created_at": "2026-12-23T10:45:47.002Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 43,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "Generated full database backup",
+        "created_at": "2026-12-23T10:46:00.449Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 44,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "Logged into platform (Super Admin)",
+        "created_at": "2026-12-23T10:56:22.301Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 45,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "Logged into platform (Super Admin)",
+        "created_at": "2026-12-23T19:34:39.621Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 46,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "Logged into platform (Super Admin)",
+        "created_at": "2026-12-23T19:35:21.440Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 47,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "[Security Policy] MinPass=8, PublicReg=true, Maintenance=false",
+        "created_at": "2026-12-23T19:35:58.314Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 48,
+        "user_id": 4,
+        "actor_name": "secretary",
+        "action": "Logged into platform (General Secretary)",
+        "created_at": "2026-12-23T19:36:44.307Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 49,
+        "user_id": 4,
+        "actor_name": "secretary",
+        "action": "Logged into platform (General Secretary)",
+        "created_at": "2026-12-23T19:55:19.950Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 50,
+        "user_id": 4,
+        "actor_name": "secretary",
+        "action": "Logged into platform (General Secretary)",
+        "created_at": "2026-12-23T20:16:17.307Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 51,
+        "user_id": 4,
+        "actor_name": "secretary",
+        "action": "Logged into platform (General Secretary)",
+        "created_at": "2026-12-23T20:17:57.462Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 52,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "Logged into platform (Super Admin)",
+        "created_at": "2026-12-23T21:02:46.110Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 53,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "Logged into platform (Super Admin)",
+        "created_at": "2026-12-23T21:05:16.705Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 54,
+        "user_id": 6,
+        "actor_name": "treasurer",
+        "action": "Registered as Member (MOC-071590)",
+        "created_at": "2026-12-23T21:07:51.822Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 55,
+        "user_id": 6,
+        "actor_name": "treasurer",
+        "action": "Logged into platform (Member)",
+        "created_at": "2026-12-23T21:09:03.191Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 56,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "Logged into platform (Super Admin)",
+        "created_at": "2026-12-23T21:10:19.449Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 57,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "[Role Audit] treasurer: Role (Member -> Treasurer), Status (Active -> Active)",
+        "created_at": "2026-12-23T21:10:47.176Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 58,
+        "user_id": 6,
+        "actor_name": "treasurer",
+        "action": "Logged into platform (Treasurer)",
+        "created_at": "2026-12-23T21:11:32.565Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 59,
+        "user_id": 6,
+        "actor_name": "treasurer",
+        "action": "Logged into platform (Treasurer)",
+        "created_at": "2026-12-23T21:25:28.364Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 60,
+        "user_id": 6,
+        "actor_name": "treasurer",
+        "action": "Logged into platform (Treasurer)",
+        "created_at": "2026-12-23T21:29:01.997Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 61,
+        "user_id": 5,
+        "actor_name": "minister",
+        "action": "Logged into platform (Minister)",
+        "created_at": "2026-12-23T21:36:31.372Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 62,
+        "user_id": 6,
+        "actor_name": "treasurer",
+        "action": "Logged into platform (Treasurer)",
+        "created_at": "2026-12-23T21:45:26.211Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 63,
+        "user_id": 6,
+        "actor_name": "treasurer",
+        "action": "Logged into platform (Treasurer)",
+        "created_at": "2026-12-23T21:46:56.155Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 64,
+        "user_id": 5,
+        "actor_name": "minister",
+        "action": "Logged into platform (Minister)",
+        "created_at": "2026-12-23T21:56:25.639Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 65,
+        "user_id": 5,
+        "actor_name": "minister",
+        "action": "Logged into platform (Minister)",
+        "created_at": "2026-12-23T21:57:17.449Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 66,
+        "user_id": 5,
+        "actor_name": "minister",
+        "action": "Logged into platform (Minister)",
+        "created_at": "2026-12-23T21:59:15.673Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 67,
+        "user_id": 5,
+        "actor_name": "minister",
+        "action": "Logged into platform (Minister)",
+        "created_at": "2026-12-23T22:11:35.222Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 68,
+        "user_id": 5,
+        "actor_name": "minister",
+        "action": "Logged into platform (Minister)",
+        "created_at": "2026-12-23T22:12:03.915Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 69,
+        "user_id": 7,
+        "actor_name": "audit",
+        "action": "Registered as Member (MOC-823524)",
+        "created_at": "2026-12-23T22:27:03.777Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 70,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "Logged into platform (Super Admin)",
+        "created_at": "2026-12-23T22:28:59.440Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 71,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "[Role Audit] audit: Role (Member -> Audit Committee), Status (Active -> Active)",
+        "created_at": "2026-12-23T22:29:49.210Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 72,
+        "user_id": 7,
+        "actor_name": "audit",
+        "action": "Logged into platform (Audit Committee)",
+        "created_at": "2026-12-23T22:30:16.186Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 73,
+        "user_id": 7,
+        "actor_name": "audit",
+        "action": "Logged into platform (Audit Committee)",
+        "created_at": "2026-12-23T22:40:09.435Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 74,
+        "user_id": 2,
+        "actor_name": "president",
+        "action": "Logged into platform (President)",
+        "created_at": "2026-12-24T07:32:35.783Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 75,
+        "user_id": 2,
+        "actor_name": "president",
+        "action": "Logged into platform (President)",
+        "created_at": "2026-12-24T07:33:05.992Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 76,
+        "user_id": 2,
+        "actor_name": "president",
+        "action": "Logged into platform (President)",
+        "created_at": "2026-12-24T07:48:45.917Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 77,
+        "user_id": 2,
+        "actor_name": "president",
+        "action": "Logged into platform (President)",
+        "created_at": "2026-12-24T07:49:20.873Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 78,
+        "user_id": 3,
+        "actor_name": "student",
+        "action": "Logged into platform (Member)",
+        "created_at": "2026-12-24T08:17:32.296Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 79,
+        "user_id": 3,
+        "actor_name": "student",
+        "action": "Logged into platform (Member)",
+        "created_at": "2026-12-24T08:17:56.310Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 80,
+        "user_id": 3,
+        "actor_name": "student",
+        "action": "Logged into platform (Member)",
+        "created_at": "2026-12-24T08:19:29.600Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 81,
+        "user_id": 3,
+        "actor_name": "student",
+        "action": "Logged into platform (Member)",
+        "created_at": "2026-12-24T08:31:19.668Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 82,
+        "user_id": 3,
+        "actor_name": "student",
+        "action": "Logged into platform (Member)",
+        "created_at": "2026-12-24T08:33:46.876Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 83,
+        "user_id": 5,
+        "actor_name": "minister",
+        "action": "Logged into platform (Minister)",
+        "created_at": "2026-12-24T08:48:57.028Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 84,
+        "user_id": 5,
+        "actor_name": "minister",
+        "action": "Logged into platform (Minister)",
+        "created_at": "2026-12-24T08:54:26.557Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 85,
+        "user_id": 2,
+        "actor_name": "president",
+        "action": "Logged into platform (President)",
+        "created_at": "2026-12-24T09:19:21.925Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 86,
+        "user_id": 2,
+        "actor_name": "president",
+        "action": "Logged into platform (President)",
+        "created_at": "2026-12-24T09:20:07.846Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 87,
+        "user_id": 2,
+        "actor_name": "president",
+        "action": "Logged into platform (President)",
+        "created_at": "2026-12-24T09:27:53.405Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 88,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "Logged into platform (Super Admin)",
+        "created_at": "2026-12-24T09:29:18.352Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 89,
+        "user_id": 7,
+        "actor_name": "audit",
+        "action": "Logged into platform (Audit Committee)",
+        "created_at": "2026-12-24T09:30:26.516Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 90,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "Logged into platform (Super Admin)",
+        "created_at": "2026-12-25T17:44:50.249Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 91,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "Logged into platform (Super Admin)",
+        "created_at": "2026-12-26T09:37:22.909Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 92,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "Logged into platform (Super Admin)",
+        "created_at": "2026-12-26T09:37:46.015Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 93,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "Logged into platform (Super Admin)",
+        "created_at": "2026-12-28T16:53:24.862Z",
+        "security_acknowledged": false
+      },
+      {
+        "id": 94,
+        "user_id": 1,
+        "actor_name": "TARIMO-ADMIN-2026",
+        "action": "Logged into platform (Super Admin)",
+        "created_at": "2026-12-28T16:54:20.640Z",
+        "security_acknowledged": false
+      }
+    ],
+    "audit_recommendations": [],
+    "budget_requests": [],
+    "contact_messages": [
+      {
+        "id": 1,
+        "full_name": "student",
+        "email": "stude@gmail.com",
+        "phone": "0712345678",
+        "subject": "gender discrimination",
+        "message": "we need intesuve care abut gender roles",
+        "status": "Unread",
+        "created_at": "2026-12-23T10:04:21.666Z"
+      }
+    ],
+    "department_activities": [],
+    "event_rsvps": [],
+    "events": [],
+    "financial_documents": [],
+    "financial_records": [],
+    "leadership_handovers": [],
+    "member_feedback": [],
+    "portal_gallery": [
+      {
+        "id": 1,
+        "title": "MoCUSMA Digital Community",
+        "caption": "Empowering Students in Management & Accounting at MoCU",
+        "image_url": "/images/mocusma-logo.png",
+        "uploaded_by": "System",
+        "created_at": "2026-12-23T06:54:27.347Z"
+      }
+    ],
+    "profile_correction_requests": [],
+    "role_permissions": [
+      {
+        "id": 3,
+        "role_name": "General Secretary",
+        "permissions": "PUBLISH_NOTICES, MANAGE_EVENTS, VIEW_MEMBERS",
+        "updated_at": "2026-12-22T13:18:47.235Z",
+        "review_status": "Verified",
+        "reviewed_by": "System Setup"
+      },
+      {
+        "id": 4,
+        "role_name": "Treasurer",
+        "permissions": "RECORD_FINANCE, VIEW_FINANCE, EXPORT_LEDGER",
+        "updated_at": "2026-12-22T13:18:47.235Z",
+        "review_status": "Verified",
+        "reviewed_by": "System Setup"
+      },
+      {
+        "id": 5,
+        "role_name": "Minister",
+        "permissions": "MANAGE_WELFARE, UPLOAD_ACADEMICS, MANAGE_EVENTS",
+        "updated_at": "2026-12-22T13:18:47.235Z",
+        "review_status": "Verified",
+        "reviewed_by": "System Setup"
+      },
+      {
+        "id": 6,
+        "role_name": "Audit Committee",
+        "permissions": "VIEW_FINANCE, VIEW_AUDIT_LOGS, EXPORT_REPORTS",
+        "updated_at": "2026-12-22T13:18:47.235Z",
+        "review_status": "Verified",
+        "reviewed_by": "System Setup"
+      },
+      {
+        "id": 7,
+        "role_name": "Member",
+        "permissions": "VIEW_NOTICES, VIEW_ACADEMICS, SUBMIT_WELFARE, SUBMIT_SUPPORT",
+        "updated_at": "2026-12-22T13:18:47.235Z",
+        "review_status": "Verified",
+        "reviewed_by": "System Setup"
+      },
+      {
+        "id": 1,
+        "role_name": "Super Admin",
+        "permissions": "TECHNICAL_ADMIN_ONLY, MANAGE_USERS, MANAGE_ROLES, BACKUPS, SECURITY, AUDIT_LOGS, TECH_SUPPORT (NO_FINANCE_WRITE, NO_EXEC_APPROVALS)",
+        "updated_at": "2026-12-22T13:18:47.235Z",
+        "review_status": "Verified",
+        "reviewed_by": "System Setup"
+      },
+      {
+        "id": 2,
+        "role_name": "President",
+        "permissions": "APPROVE_WELFARE, VIEW_FINANCE, PUBLISH_NOTICES, VIEW_AUDIT_LOGS",
+        "updated_at": "2026-12-22T22:10:29.897Z",
+        "review_status": "Verified",
+        "reviewed_by": "TARIMO-ADMIN-2026"
+      }
+    ],
+    "secretariat_actions": [],
+    "secretariat_attendance": [],
+    "secretariat_correspondence": [],
+    "secretariat_meetings": [],
+    "secretariat_records": [],
+    "support_tickets": [],
+    "system_settings": [
+      {
+        "setting_key": "current_version",
+        "setting_value": "v2.0.0 - MoCUSMA Enterprise",
+        "updated_at": "2026-12-22T13:18:47.235Z"
+      },
+      {
+        "setting_key": "min_password_length",
+        "setting_value": "8",
+        "updated_at": "2026-12-23T19:35:57.692Z"
+      },
+      {
+        "setting_key": "allow_public_registration",
+        "setting_value": "true",
+        "updated_at": "2026-12-23T19:35:58.304Z"
+      },
+      {
+        "setting_key": "maintenance_mode",
+        "setting_value": "false",
+        "updated_at": "2026-12-23T19:35:58.312Z"
+      }
+    ],
+    "system_updates": [],
+    "users": [
+      {
+        "id": 1,
+        "membership_number": "MOC-137754",
+        "full_name": "TARIMO-ADMIN-2026",
+        "email": "nelysontarimo@gmail.com",
+        "program": "science",
+        "year_of_study": 1,
+        "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$TB39ESUiI8PHFCj0Kkbxdw$dBHplUGY8/wyoyQT87LeLrpEYubdPy1ySG9WZ/8ocUw",
+        "role": "Super Admin",
+        "status": "Active",
+        "created_at": "2026-12-22T12:22:17.817Z",
+        "department": "Ministry of Academic Affairs",
+        "gender": "",
+        "academic_unit": "Department of Health Systems Management",
+        "programme": "Health Records and Information Technology",
+        "academic_institution": "MoCU",
+        "phone_number": "",
+        "registration_number": "",
+        "avatar_url": "",
+        "verification_status": "Verified"
+      },
+      {
+        "id": 2,
+        "membership_number": "MOC-373716",
+        "full_name": "president",
+        "email": "president@gmail.com",
+        "program": "science",
+        "year_of_study": 1,
+        "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$GQzViz89LM/I7nS3cCgoPQ$pi65sQaZWqKCo7dZ+f4SPDY7wWa6l9rA3t7DPXqMp/Q",
+        "role": "President",
+        "status": "Active",
+        "created_at": "2026-12-22T22:09:33.754Z",
+        "department": "Ministry of Academic Affairs",
+        "gender": "",
+        "academic_unit": "Department of Health Systems Management",
+        "programme": "Health Records and Information Technology",
+        "academic_institution": "MoCU",
+        "phone_number": "",
+        "registration_number": "",
+        "avatar_url": "",
+        "verification_status": "Verified"
+      },
+      {
+        "id": 3,
+        "membership_number": "MOC-194986",
+        "full_name": "student",
+        "email": "student@gmail.com",
+        "program": "science",
+        "year_of_study": 1,
+        "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$QwpSuPb5b8qCLnZN564UdQ$FnH/zC0Vfs2h3BS1rIBjHvTinJMUaxmZ0ofd3L4kebc",
+        "role": "Member",
+        "status": "Active",
+        "created_at": "2026-12-23T09:29:55.022Z",
+        "department": "Ministry of Academic Affairs",
+        "gender": "",
+        "academic_unit": "Department of Health Systems Management",
+        "programme": "Health Records and Information Technology",
+        "academic_institution": "MoCU",
+        "phone_number": "",
+        "registration_number": "",
+        "avatar_url": "",
+        "verification_status": "Verified"
+      },
+      {
+        "id": 4,
+        "membership_number": "MOC-314536",
+        "full_name": "secretary",
+        "email": "secretary@gmail.com",
+        "program": "science",
+        "year_of_study": 1,
+        "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$WltieKK9cAioLGqM+qBmvA$xk8xUdannAkcu/nWMb2OxnYRv5qFw/BvNya6DJoKaKk",
+        "role": "General Secretary",
+        "status": "Active",
+        "created_at": "2026-12-23T10:05:14.598Z",
+        "department": "Ministry of Academic Affairs",
+        "gender": "",
+        "academic_unit": "Department of Health Systems Management",
+        "programme": "Health Records and Information Technology",
+        "academic_institution": "MoCU",
+        "phone_number": "",
+        "registration_number": "",
+        "avatar_url": "",
+        "verification_status": "Verified"
+      },
+      {
+        "id": 5,
+        "membership_number": "MOC-391045",
+        "full_name": "minister",
+        "email": "minister@gmail.com",
+        "program": "science",
+        "year_of_study": 1,
+        "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$y++wUCapw0LsRgDhy3QtKw$DKTX9G7fHTpLZVJs1po4Th+XAQAMCK71x+oyqdr6bxo",
+        "role": "Minister",
+        "status": "Active",
+        "created_at": "2026-12-23T10:39:51.046Z",
+        "department": "Ministry of Academic Affairs",
+        "gender": "",
+        "academic_unit": "Department of Health Systems Management",
+        "programme": "Health Records and Information Technology",
+        "academic_institution": "MoCU",
+        "phone_number": "",
+        "registration_number": "",
+        "avatar_url": "",
+        "verification_status": "Verified"
+      },
+      {
+        "id": 6,
+        "membership_number": "MOC-071590",
+        "full_name": "treasurer",
+        "email": "treasurer@gmail.com",
+        "program": "science",
+        "year_of_study": 1,
+        "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$L78WRE0nPmYi4sYB00kTWg$jLH8pQzVQYEawH+CgUQZi4uvaYLIfZmGz2WSZ+6VlzI",
+        "role": "Treasurer",
+        "status": "Active",
+        "created_at": "2026-12-23T21:07:51.607Z",
+        "department": "Ministry of Academic Affairs",
+        "gender": "",
+        "academic_unit": "Department of Health Systems Management",
+        "programme": "Health Records and Information Technology",
+        "academic_institution": "MoCU",
+        "phone_number": "",
+        "registration_number": "",
+        "avatar_url": "",
+        "verification_status": "Verified"
+      },
+      {
+        "id": 7,
+        "membership_number": "MOC-823524",
+        "full_name": "audit",
+        "email": "audit@gmail.com",
+        "program": "science",
+        "year_of_study": 1,
+        "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$oIczoiJ8BwuAme5sLGGLxw$xGVvNp6Q7q2FePNU7/MJlauDmZFr+4UcWqIqYTJE7xw",
+        "role": "Audit Committee",
+        "status": "Active",
+        "created_at": "2026-12-23T22:27:03.630Z",
+        "department": "Ministry of Academic Affairs",
+        "gender": "",
+        "academic_unit": "Department of Health Systems Management",
+        "programme": "Health Records and Information Technology",
+        "academic_institution": "MoCU",
+        "phone_number": "",
+        "registration_number": "",
+        "avatar_url": "",
+        "verification_status": "Verified"
+      }
+    ],
+    "welfare_requests": [
+      {
+        "id": 1,
+        "tracking_code": "WLF-688155",
+        "user_id": 3,
+        "category": "Academic Hardship",
+        "description": "no resources",
+        "status": "Under Review",
+        "created_at": "2026-12-23T09:31:54.864Z",
+        "subject": "Student Welfare Inquiry",
+        "supporting_info": "",
+        "progress_notes": "Authorized welfare leadership is currently reviewing your submission."
+      },
+      {
+        "id": 2,
+        "tracking_code": "MW-2026-000126",
+        "user_id": 3,
+        "category": "Academic",
+        "description": "too late exaination",
+        "status": "Resolved",
+        "created_at": "2026-12-23T09:42:32.472Z",
+        "subject": "exam",
+        "supporting_info": "",
+        "progress_notes": "Authorized welfare leadership is currently resolve your submission."
+      }
+    ]
+  }
+}
