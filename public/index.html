@@ -4008,7 +4008,7 @@
               localStorage.setItem('mocusma_token', data.token);
               localStorage.setItem('mocusma_role', data.user?.role || data.role || 'Member');
               localStorage.setItem('mocusma_name', data.user?.full_name || data.full_name || 'Member');
-              { const _el = document.getElementById('loginModal'); if (_el) _el.style.display = 'none'; }
+              document.getElementById('loginModal').style.display = 'none';
               if (typeof syncAuthShell === 'function') syncAuthShell();
               window.location.reload();
             } catch (err) {
@@ -4894,15 +4894,15 @@
             try { localStorage.setItem('mc_sa_command_cache_v1', JSON.stringify(saData)); } catch (_) {}
 
             const s = saData.summary;
-            { const _el = document.getElementById('saCardTotalUsers'); if (_el) _el.textContent = s.total_users; }
-            { const _el = document.getElementById('saCardActiveUsers'); if (_el) _el.textContent = s.active_accounts; }
-            { const _el = document.getElementById('saCardPendingUsers'); if (_el) _el.textContent = s.pending_accounts; }
-            { const _el = document.getElementById('saCardSuspendedUsers'); if (_el) _el.textContent = s.suspended_accounts; }
-            { const _el = document.getElementById('saCardLeadership'); if (_el) _el.textContent = s.active_leadership_roles; }
-            { const _el = document.getElementById('saCardSecurityAlerts'); if (_el) _el.textContent = s.security_alerts; }
-            { const _el = document.getElementById('saCardSystemStatus'); if (_el) _el.textContent = s.system_status; }
-            { const _el = document.getElementById('saCardBackupStatus'); if (_el) _el.textContent = s.backup_status; }
-            { const _el = document.getElementById('saHdrNotifBadge'); if (_el) _el.textContent = s.security_alerts; }
+            document.getElementById('saCardTotalUsers').textContent = s.total_users;
+            document.getElementById('saCardActiveUsers').textContent = s.active_accounts;
+            document.getElementById('saCardPendingUsers').textContent = s.pending_accounts;
+            document.getElementById('saCardSuspendedUsers').textContent = s.suspended_accounts;
+            document.getElementById('saCardLeadership').textContent = s.active_leadership_roles;
+            document.getElementById('saCardSecurityAlerts').textContent = s.security_alerts;
+            document.getElementById('saCardSystemStatus').textContent = s.system_status;
+            document.getElementById('saCardBackupStatus').textContent = s.backup_status;
+            document.getElementById('saHdrNotifBadge').textContent = s.security_alerts;
             if (window.applyLiveKpiSummaryImmediately) window.applyLiveKpiSummaryImmediately(s);
 
             const h = saData.platform_health;
@@ -4927,7 +4927,7 @@
               '<div><strong>Storage Status:</strong> ' + b.storage_status + '</div>' +
               '<div><strong>Last Verified Recovery Test:</strong> ' + (b.last_verified_recovery ? new Date(b.last_verified_recovery).toLocaleString() : 'Pending') + '</div>';
 
-            { const _el = document.getElementById('saRecentAdminActivitiesTable'); if (_el) _el.innerHTML = renderAdminActivitiesTable(saData.recent_activities.slice(0, 10)); }
+            document.getElementById('saRecentAdminActivitiesTable').innerHTML = renderAdminActivitiesTable(saData.recent_activities.slice(0, 10));
           } catch (err) {
             console.error('Super Admin Command Center load error:', err);
           }
@@ -7483,7 +7483,7 @@
         document.addEventListener('click', async function (e) {
           // Close modals
           if (e.target.id === 'mcCloseUniversalRegistryBtn' || e.target.id === 'mcUniversalRegistryModal') {
-            { const _el = document.getElementById('mcUniversalRegistryModal'); if (_el) _el.style.display = 'none'; }
+            document.getElementById('mcUniversalRegistryModal').style.display = 'none';
             return;
           }
           if (e.target.id === 'saCloseUserModalBtn' || e.target.id === 'saUserDetailModal') {
