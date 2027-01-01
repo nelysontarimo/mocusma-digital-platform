@@ -1029,10 +1029,17 @@ router.get('/public/overview', async (req, res) => {
 // Portal Dynamic Hero Gallery Endpoints
 router.get('/gallery', async (req, res) => {
     try {
-        const result = await pool.query('SELECT * FROM portal_gallery ORDER BY created_at DESC LIMIT 10');
-        res.json(result.rows);
+        const result = await pool.query('SELECT * FROM media_gallery ORDER BY id DESC LIMIT 30');
+        const rows = (result.rows || []).map(item => ({
+            ...item,
+            media_url: item.media_url || item.image_url || '',
+            image_url: item.image_url || item.media_url || '',
+            caption: item.caption || item.description || ''
+        }));
+        res.json(rows);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.warn('[GET /api/gallery fallback]', err.message);
+        res.status(200).json([]);
     }
 });
 
