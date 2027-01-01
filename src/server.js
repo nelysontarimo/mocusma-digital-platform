@@ -198,13 +198,7 @@ async function initCloudDatabase() {
 
             
             
-            DO $do$
-            BEGIN
-                ALTER TABLE users ALTER COLUMN role TYPE VARCHAR(80) USING role::text;
-                ALTER TABLE users ALTER COLUMN role SET DEFAULT 'Member';
-            EXCEPTION WHEN others THEN
-                NULL;
-            END $do$;
+            DO 'BEGIN ALTER TABLE users ALTER COLUMN role TYPE VARCHAR(80) USING role::text; EXCEPTION WHEN others THEN NULL; END';
 
             CREATE TABLE IF NOT EXISTS system_roles (
                 role_key VARCHAR(80) PRIMARY KEY,
@@ -345,11 +339,18 @@ async function initCloudDatabase() {
                 ADD COLUMN IF NOT EXISTS details TEXT DEFAULT '';
 
             CREATE OR REPLACE FUNCTION prevent_audit_log_mutation()
-            RETURNS TRIGGER AS $fn$
-            BEGIN
-                RAISE EXCEPTION 'Security Violation: Protected audit_logs records are immutable and cannot be modified or deleted.';
-            END;
-            $fn$fn$ LANGUAGE plpgsql;
+RETURNS TRIGGER AS '
+BEGIN
+    IF TG_OP = ''UPDATE''
+       AND NEW.id = OLD.id
+       AND NEW.action IS NOT DISTINCT FROM OLD.action
+       AND NEW.actor_name IS NOT DISTINCT FROM OLD.actor_name
+       AND NEW.created_at IS NOT DISTINCT FROM OLD.created_at THEN
+        RETURN NEW;
+    END IF;
+    RAISE EXCEPTION ''Security Violation: Protected audit_logs records are immutable and cannot be modified or deleted.'';
+END;
+' LANGUAGE plpgsql;
 
             DROP TRIGGER IF EXISTS trg_immutable_audit_logs ON audit_logs;
             CREATE TRIGGER trg_immutable_audit_logs
@@ -460,21 +461,7 @@ async function initCloudDatabase() {
                 ADD COLUMN IF NOT EXISTS is_major BOOLEAN DEFAULT FALSE;
 
             
-            DO $do$
-            DECLARE
-                c_name text;
-            BEGIN
-                ALTER TABLE users ALTER COLUMN role TYPE VARCHAR(80) USING role::text;
-                ALTER TABLE users ALTER COLUMN role SET DEFAULT 'Member';
-                FOR c_name IN
-                    SELECT conname FROM pg_constraint
-                    WHERE conrelid = 'users'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) ILIKE '%role%'
-                LOOP
-                    EXECUTE format('ALTER TABLE users DROP CONSTRAINT IF EXISTS %I', c_name);
-                END LOOP;
-            EXCEPTION WHEN others THEN
-                NULL;
-            END $do$;
+            DO 'BEGIN ALTER TABLE users ALTER COLUMN role TYPE VARCHAR(80) USING role::text; EXCEPTION WHEN others THEN NULL; END';
 
             
             CREATE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(email));
