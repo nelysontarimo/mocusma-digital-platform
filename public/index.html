@@ -8088,6 +8088,38 @@
       })();
     </script>
 
+
+    <script id="mcInstantZeroWaitModuleFix">
+      (function () {
+        // Hydrate saData immediately from localStorage cache on boot so first click is 0ms
+        try {
+          const cachedRaw = localStorage.getItem('mc_sa_command_cache_v1');
+          if (cachedRaw && !window.__saCachedCommandData) {
+            window.__saCachedCommandData = JSON.parse(cachedRaw);
+          }
+        } catch (_) {}
+
+        // Ensure clicking any module opens immediately without waiting on slow network
+        const prevNav = window.navigateToSaModule;
+        window.navigateToSaModule = function (tabName) {
+          if (!tabName) return;
+          if (typeof window.openSuperAdminTab === 'function') {
+            window.openSuperAdminTab(tabName);
+          } else if (typeof prevNav === 'function') {
+            prevNav(tabName);
+          }
+          // Silently refresh live data in the background without blocking UI
+          if (tabName !== 'dashboard' && typeof window.refreshSaLiveData === 'function') {
+            window.refreshSaLiveData().then(function () {
+              if (typeof window.openSuperAdminTab === 'function') {
+                window.openSuperAdminTab(tabName);
+              }
+            }).catch(function () {});
+          }
+        };
+      })();
+    </script>
+
 </body>
 </html>
 
