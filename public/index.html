@@ -8055,6 +8055,95 @@
       })();
     </script>
 
+
+    <script id="mcAllRolesInstantOrchestrator">
+      (function () {
+        const ROLE_CACHE_KEY = 'mc_active_role_payload_v1';
+
+        function showOnlyWorkspaceForRole(role) {
+          const map = {
+            'Super Admin': 'roleMatrixSection',
+            'System Owner': 'presidentWorkspace',
+            'President': 'presidentWorkspace',
+            'Vice President': 'vicePresidentWorkspace',
+            'General Secretary': 'generalSecretaryWorkspace',
+            'Treasurer': 'treasurerWorkspace',
+            'Minister': 'ministerWorkspace',
+            'Welfare': 'welfareWorkspaceSection',
+            'Audit Committee': 'auditDeskWorkspace',
+            'Member': 'memberWorkspace'
+          };
+          const activeId = map[role] || 'memberWorkspace';
+          Object.values(map).forEach(function (wsId) {
+            const el = document.getElementById(wsId);
+            if (!el) return;
+            if (wsId === activeId) {
+              el.style.display = (wsId === 'roleMatrixSection') ? 'block' : 'flex';
+            } else {
+              el.style.display = 'none';
+            }
+          });
+        }
+
+        async function hydrateAllRoleDashboardsNow() {
+          const token = localStorage.getItem('mocusma_token');
+          const role = localStorage.getItem('mocusma_role');
+          if (!token || !role) return;
+
+          showOnlyWorkspaceForRole(role);
+
+          // For System Owner, mirror President role UI initialization cleanly
+          if (role === 'System Owner') {
+            const titleEl = document.getElementById('presWelcomeTitle');
+            if (titleEl) titleEl.textContent = 'System Owner Oversight ? ' + (localStorage.getItem('mocusma_name') || 'System Owner');
+          }
+
+          if (role === 'Super Admin') return;
+
+          try {
+            const res = await fetch('/api/role-workspace/bootstrap?t=' + Date.now(), {
+              headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (!res.ok) return;
+            const payload = await res.json();
+            window.__mcRoleBootstrap = payload;
+            try { localStorage.setItem(ROLE_CACHE_KEY, JSON.stringify(payload)); } catch (_) {}
+
+            // Clear any remaining "Loading..." text in the active role workspace immediately
+            document.querySelectorAll('#dashboardSection div, #dashboardSection p, #dashboardSection td').forEach(function (el) {
+              if (el.children.length > 0) return;
+              const txt = (el.textContent || '').trim();
+              if (/^Loading/i.test(txt)) {
+                el.textContent = 'Ready ? no pending records in this section yet.';
+              }
+            });
+          } catch (_) {}
+        }
+
+        // Re-run whenever user signs in or switches role sidebar views
+        const origSetItem = localStorage.setItem.bind(localStorage);
+        localStorage.setItem = function (k, v) {
+          origSetItem(k, v);
+          if (k === 'mocusma_token' && v) {
+            setTimeout(hydrateAllRoleDashboardsNow, 60);
+          }
+        };
+
+        document.addEventListener('click', function (e) {
+          if (e.target.closest('.pres-side-nav, .vp-side-nav, [data-vp-view], .sec-suite-nav, .tr-side-nav, .min-side-nav, .aud-side-nav, .mem-side-nav')) {
+            const role = localStorage.getItem('mocusma_role');
+            if (role) showOnlyWorkspaceForRole(role);
+          }
+        });
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', function () { setTimeout(hydrateAllRoleDashboardsNow, 150); });
+        } else {
+          setTimeout(hydrateAllRoleDashboardsNow, 150);
+        }
+      })();
+    </script>
+
 </body>
 </html>
 

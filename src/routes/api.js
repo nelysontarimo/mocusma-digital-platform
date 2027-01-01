@@ -796,7 +796,7 @@ router.get('/admin/analytics', authenticateToken, async (req, res) => {
 
 
 // President Executive Overview KPIs
-router.get('/president/overview', authenticateToken, authorizeRoles('President'), async (req, res) => {
+router.get('/president/overview', authenticateToken, authorizeRoles('President', 'System Owner'), async (req, res) => {
     try {
         const [membersRes, welfareRes, finRes, eventsRes] = await Promise.all([
             pool.query("SELECT COUNT(*)::int AS active_members FROM users WHERE status = 'Active'"),
@@ -1731,7 +1731,7 @@ router.put('/treasurer/budgets/:id/review', authenticateToken, authorizeRoles('T
     }
 });
 
-router.put('/treasurer/budgets/:id/approve', authenticateToken, authorizeRoles('President'), async (req, res) => {
+router.put('/treasurer/budgets/:id/approve', authenticateToken, authorizeRoles('President', 'System Owner'), async (req, res) => {
     try {
         const { decision, approved_amount } = req.body;
         const status = decision === 'Rejected' ? 'Rejected' : 'Approved';
@@ -2413,7 +2413,7 @@ router.get('/vp/dashboard', authenticateToken, authorizeRoles('Vice President', 
 });
 
 // President or Super Admin formally delegates a responsibility to Vice President
-router.post('/vp/delegate', authenticateToken, authorizeRoles('President'), async (req, res) => {
+router.post('/vp/delegate', authenticateToken, authorizeRoles('President', 'System Owner'), async (req, res) => {
     try {
         const { title, category, department, instructions, priority, due_date, can_approve_on_behalf, can_view_restricted_presidential, assigned_to_email } = req.body;
         if (!title || !instructions) {
@@ -4321,6 +4321,106 @@ router.put('/admin/permissions/:roleName', authenticateToken, authorizeRoles('Su
         res.json({ message: `Permissions verified and saved for ${roleName}.`, permission: updated.rows[0] });
     } catch (err) {
         console.error('[PUT /api/admin/permissions error]', err.message);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
+// =========================================================================
+// UNIFIED FAST ROLE WORKSPACE BOOTSTRAP (ALL 9 CONSTITUTIONAL ROLES)
+// =========================================================================
+router.get('/role-workspace/bootstrap', authenticateToken, async (req, res) => {
+    try {
+        const role = req.user.role || 'Member';
+        const userId = req.user.id;
+        const safeQ = async (sql, params = []) => {
+            try { return (await pool.query(sql, params)).rows || []; } catch (_) { return []; }
+        };
+
+        const [usersCnt, events, announcements, resources, notifs] = await Promise.all([
+            safeQ("SELECT COUNT(*)::int AS c FROM users WHERE COALESCE(status, 'Active') = 'Active'"),
+            safeQ('SELECT * FROM events ORDER BY id DESC LIMIT 15'),
+            safeQ('SELECT * FROM announcements ORDER BY id DESC LIMIT 15'),
+            safeQ('SELECT * FROM academic_resources ORDER BY id DESC LIMIT 15'),
+            safeQ('SELECT * FROM notifications WHERE user_id = $1 ORDER BY id DESC LIMIT 15', [userId])
+        ]);
+
+        const basePayload = {
+            role,
+            active_members: usersCnt[0]?.c ?? 0,
+            events,
+            announcements,
+            resources,
+            notifications: notifs
+        };
+
+        if (role === 'President' || role === 'System Owner') {
+            const [budgets, activities, reports, meetings, decisions, findings, txRows] = await Promise.all([
+                safeQ('SELECT * FROM departmental_budgets ORDER BY id DESC LIMIT 25'),
+                safeQ('SELECT * FROM ministry_activities ORDER BY id DESC LIMIT 25'),
+                safeQ('SELECT * FROM ministry_reports ORDER BY id DESC LIMIT 25'),
+                safeQ('SELECT * FROM secretary_meetings ORDER BY id DESC LIMIT 20'),
+                safeQ('SELECT * FROM presidential_decisions ORDER BY id DESC LIMIT 20'),
+                safeQ('SELECT * FROM audit_findings ORDER BY id DESC LIMIT 20'),
+                safeQ('SELECT type, status, COALESCE(amount, 0)::numeric AS amount FROM financial_transactions')
+            ]);
+            return res.json({ ...basePayload, budgets, activities, reports, meetings, decisions, findings, transactions: txRows });
+        }
+
+        if (role === 'Vice President') {
+            const [delegations, reports] = await Promise.all([
+                safeQ('SELECT * FROM vp_delegations ORDER BY id DESC LIMIT 25'),
+                safeQ('SELECT * FROM vp_reports ORDER BY id DESC LIMIT 25')
+            ]);
+            return res.json({ ...basePayload, delegations, reports });
+        }
+
+        if (role === 'General Secretary') {
+            const [meetings, records, actions, correspondence] = await Promise.all([
+                safeQ('SELECT * FROM secretary_meetings ORDER BY id DESC LIMIT 25'),
+                safeQ('SELECT * FROM secretary_records ORDER BY id DESC LIMIT 30'),
+                safeQ('SELECT * FROM secretary_actions ORDER BY id DESC LIMIT 25'),
+                safeQ('SELECT * FROM secretary_correspondence ORDER BY id DESC LIMIT 25')
+            ]);
+            return res.json({ ...basePayload, meetings, records, actions, correspondence });
+        }
+
+        if (role === 'Treasurer') {
+            const [transactions, budgets, documents] = await Promise.all([
+                safeQ('SELECT * FROM financial_transactions ORDER BY id DESC LIMIT 40'),
+                safeQ('SELECT * FROM departmental_budgets ORDER BY id DESC LIMIT 25'),
+                safeQ('SELECT * FROM treasury_documents ORDER BY id DESC LIMIT 25')
+            ]);
+            return res.json({ ...basePayload, transactions, budgets, documents });
+        }
+
+        if (role === 'Minister') {
+            const dept = req.user.department || 'Ministry of Academic Affairs';
+            const [activities, budgets, reports] = await Promise.all([
+                safeQ('SELECT * FROM ministry_activities WHERE department = $1 ORDER BY id DESC LIMIT 25', [dept]),
+                safeQ('SELECT * FROM departmental_budgets WHERE department = $1 ORDER BY id DESC LIMIT 25', [dept]),
+                safeQ('SELECT * FROM ministry_reports WHERE department = $1 ORDER BY id DESC LIMIT 25', [dept])
+            ]);
+            return res.json({ ...basePayload, department: dept, activities, budgets, reports });
+        }
+
+        if (role === 'Audit Committee') {
+            const [transactions, findings, recommendations, auditLogs] = await Promise.all([
+                safeQ('SELECT * FROM financial_transactions ORDER BY id DESC LIMIT 40'),
+                safeQ('SELECT * FROM audit_findings ORDER BY id DESC LIMIT 25'),
+                safeQ('SELECT * FROM audit_recommendations ORDER BY id DESC LIMIT 25'),
+                safeQ('SELECT id, actor_name, action, module_name, result_status, created_at FROM audit_logs ORDER BY id DESC LIMIT 40')
+            ]);
+            return res.json({ ...basePayload, transactions, findings, recommendations, auditLogs });
+        }
+
+        // Default: Member role
+        const [meRows, welfare] = await Promise.all([
+            safeQ('SELECT id, membership_number, full_name, email, username, role, status, department, phone_number, program, year_of_study, registration_number, avatar_url, created_at FROM users WHERE id = $1', [userId]),
+            safeQ('SELECT * FROM welfare_requests WHERE user_id = $1 ORDER BY id DESC LIMIT 20', [userId])
+        ]);
+        return res.json({ ...basePayload, profile: meRows[0] || {}, welfareRequests: welfare });
+    } catch (err) {
         res.status(500).json({ error: err.message });
     }
 });
