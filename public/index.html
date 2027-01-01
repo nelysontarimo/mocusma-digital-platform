@@ -8514,6 +8514,51 @@
       })();
     </script>
 
+
+    <script id="mcUniversalSafeNotificationGuard">
+      (function () {
+        const UNIVERSAL_ERR = 'Action could not be completed right now. Please verify your details and try again.';
+        const SENSITIVE_PATTERN = /(?:syntax error|relation "|column "|postgres|sql|coalesce|violates|unexpected token|failed to fetch|networkerror|network error|internal server error|http 500|status 500|referenceerror|typeerror|at object.|stack)/i;
+
+        function sanitizeText(raw) {
+          const txt = String(raw || '').trim();
+          if (!txt) return txt;
+          if (SENSITIVE_PATTERN.test(txt)) return UNIVERSAL_ERR;
+          return txt;
+        }
+
+        function cleanAlertNodes(root) {
+          const scope = root && root.querySelectorAll ? root : document;
+          scope.querySelectorAll('.alert-msg, #saSubActionMsg, #mcSafetyErr').forEach(function (el) {
+            const cur = (el.textContent || '').trim();
+            if (cur && SENSITIVE_PATTERN.test(cur)) {
+              el.style.color = '#ef4444';
+              el.textContent = UNIVERSAL_ERR;
+            }
+          });
+        }
+
+        const obs = new MutationObserver(function (mutations) {
+          mutations.forEach(function (m) {
+            const target = m.target && m.target.nodeType === 3 ? m.target.parentElement : m.target;
+            if (target) cleanAlertNodes(target.parentElement || target);
+          });
+        });
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', function () {
+            cleanAlertNodes(document);
+            obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+          });
+        } else {
+          cleanAlertNodes(document);
+          obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+        }
+
+        window.mcSafeNotice = sanitizeText;
+      })();
+    </script>
+
 </body>
 </html>
 

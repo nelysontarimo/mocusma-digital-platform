@@ -837,6 +837,27 @@ app.use(function mcGzipCompressionMiddleware(req, res, next) {
     next();
 });
 
+
+// Security Hardening: Strip sensitive DB/SQL/stack internals from all client error responses
+app.use(function mcSecureErrorSanitizer(req, res, next) {
+    const origJson = res.json.bind(res);
+    res.json = function (payload) {
+        if (res.statusCode >= 400 && payload && typeof payload === 'object') {
+            const rawMsg = String(payload.error || payload.message || '');
+            const isSensitive = res.statusCode >= 500 ||
+                /(?:sql|postgres|relation|column|syntax error|constraint|coalesce|violates|duplicate key|invalid input syntax|econn|timeout|stack|at Object.|jwt|token_version)/i.test(rawMsg);
+            if (isSensitive) {
+                console.error('[MASKED SERVER ERROR]', req.method, req.originalUrl, '->', rawMsg);
+                const cleanPayload = { error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' };
+                if (payload.message) cleanPayload.message = 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.';
+                return origJson(cleanPayload);
+            }
+        }
+        return origJson(payload);
+    };
+    next();
+});
+
 app.use('/api', apiRoutes);
 
 app.use('/api', (req, res) => {
@@ -845,7 +866,7 @@ app.use('/api', (req, res) => {
 
 app.use((err, req, res, next) => {
     console.error('[SERVER ERROR]', err.message);
-    res.status(err.status || 500).json({ error: err.message || 'Internal Server Error' });
+    res.status(err.status || 500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' });
 });
 
 app.use(express.static(path.join(__dirname, '../public'), {

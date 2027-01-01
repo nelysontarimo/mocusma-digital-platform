@@ -102,7 +102,7 @@ router.get('/live-stats', authenticateToken, authorizeRoles('System Owner', 'Sup
             latest_user: latestRes.rows[0] || null
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -168,7 +168,7 @@ function requirePermission(moduleName, actionKey) {
             req.rbacScope = permRes.rows[0].scope;
             next();
         } catch (err) {
-            res.status(500).json({ error: err.message });
+            { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
         }
     };
 }
@@ -267,7 +267,7 @@ router.post(['/register', '/auth/register'], async (req, res) => {
             return res.status(409).json({ error: 'An account with this email already exists.' });
         }
         console.error('[REGISTER ERROR]', err);
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -323,7 +323,7 @@ router.post(['/login', '/auth/login'], async (req, res) => {
         await logAudit(user.id, user.full_name, `Logged into platform (${user.role})`);
         res.json({ token, role: user.role, name: user.full_name, membership_number: user.membership_number });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -336,7 +336,7 @@ router.get('/me', authenticateToken, async (req, res) => {
         );
         res.json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -352,7 +352,7 @@ router.put('/me/password', authenticateToken, async (req, res) => {
         await logAudit(req.user.id, req.user.name, 'Updated personal password');
         res.json({ message: 'Password updated successfully!' });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -407,7 +407,7 @@ router.get('/events', async (req, res) => {
         `, [currentUserId]);
         res.json(result.rows);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -444,7 +444,7 @@ router.get('/events/:id/attendees', authenticateToken, authorizeRoles('President
         `, [req.params.id]);
         res.json(result.rows);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -469,7 +469,7 @@ router.post('/welfare', authenticateToken, async (req, res) => {
         await logAudit(req.user.id, req.user.name, `Submitted confidential welfare request ${trackingCode} (${category})`);
         res.status(201).json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -488,7 +488,7 @@ router.get('/admin/welfare', authenticateToken, authorizeRoles('President', 'Min
         `);
         res.json(result.rows);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -514,7 +514,7 @@ router.put('/admin/welfare/:id', authenticateToken, authorizeRoles('President', 
         await logAudit(req.user.id, req.user.name, `Updated welfare request ${result.rows[0].tracking_code} to ${nextStatus}`);
         res.json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -616,7 +616,7 @@ router.get('/admin/backup', authenticateToken, authorizeRoles('Super Admin'), as
             database: 'mocusma_db',
             tables: { users: users.rows, announcements: announcements.rows, welfare_requests: welfare.rows, financial_records: finance.rows, academic_resources: academics.rows, events: events.rows, event_rsvps: rsvps.rows, role_permissions: permissions.rows, leadership_handovers: handovers.rows, audit_logs: audit.rows }
         });
-    } catch (err) { res.status(500).json({ error: err.message }); }
+    } catch (err) { { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); } }
 });
 
 router.get('/admin/updates', async (req, res) => {
@@ -658,7 +658,7 @@ router.get('/admin/handover', authenticateToken, authorizeRoles('Super Admin', '
         const result = await pool.query('SELECT * FROM leadership_handovers ORDER BY created_at DESC LIMIT 50');
         res.json(result.rows);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -745,7 +745,7 @@ router.get('/admin/stats', authenticateToken, authorizeRoles('Super Admin'), asy
             backupStatus: lastBackup
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -764,7 +764,7 @@ router.get('/admin/analytics', authenticateToken, async (req, res) => {
             financeTotals: financeRes.rows
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -791,7 +791,7 @@ router.get('/president/overview', authenticateToken, authorizeRoles('President',
             totalEvents: eventsRes.rows[0].total_events
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -906,7 +906,7 @@ router.get('/workspace/metrics', async (req, res) => {
             ]
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1016,7 +1016,7 @@ router.delete('/gallery/:id', authenticateToken, authorizeRoles('Super Admin', '
         await logAudit(req.user.id, req.user.name, `Removed Hero Showcase photo #${req.params.id}`);
         res.json({ message: 'Photo deleted' });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1031,7 +1031,7 @@ router.post('/announcements/:id/view', async (req, res) => {
         if (result.rows.length === 0) return res.status(404).json({ error: 'Not found' });
         res.json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1044,7 +1044,7 @@ router.post('/events/:id/view', async (req, res) => {
         if (result.rows.length === 0) return res.status(404).json({ error: 'Not found' });
         res.json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1063,7 +1063,7 @@ router.post('/contact', async (req, res) => {
         await logAudit(null, full_name.trim(), `Submitted public contact inquiry: "${subject.trim()}"`);
         res.status(201).json({ message: 'Thank you! Your message has been received by the MoCUSMA Secretariat.', id: result.rows[0].id });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1072,7 +1072,7 @@ router.get('/admin/contacts', authenticateToken, authorizeRoles('Super Admin', '
         const result = await pool.query('SELECT * FROM contact_messages ORDER BY created_at DESC LIMIT 100');
         res.json(result.rows);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1168,7 +1168,7 @@ router.post('/admin/restore', authenticateToken, authorizeRoles('Super Admin'), 
         res.json({ message: 'Database restore completed successfully!', summary });
     } catch (err) {
         await client.query('ROLLBACK');
-        res.status(500).json({ error: 'Restore failed and was safely rolled back: ' + err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     } finally {
         client.release();
     }
@@ -1188,7 +1188,7 @@ router.get('/admin/security-alerts', authenticateToken, authorizeRoles('Super Ad
         `);
         res.json(result.rows);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1209,7 +1209,7 @@ router.post('/admin/security-alerts/acknowledge', authenticateToken, authorizeRo
         }
         res.json({ message: 'Security alerts updated.' });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1230,7 +1230,7 @@ router.get('/secretary/summary', authenticateToken, authorizeRoles('General Secr
         `);
         res.json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1247,7 +1247,7 @@ router.get('/secretary/items', authenticateToken, authorizeRoles('General Secret
         const result = await pool.query('SELECT * FROM secretariat_records ORDER BY created_at DESC');
         res.json(result.rows);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1288,7 +1288,7 @@ router.post('/secretary/items', authenticateToken, authorizeRoles('General Secre
         await logAudit(req.user.id, req.user.name, `[Secretariat] Created ${module_type.toUpperCase()} ${refNumber}: "${title.trim()}"`);
         res.status(201).json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1308,7 +1308,7 @@ router.put('/secretary/items/:id', authenticateToken, authorizeRoles('General Se
         await logAudit(req.user.id, req.user.name, `[Secretariat] Updated ${result.rows[0].ref_number}: "${title}"`);
         res.json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1367,7 +1367,7 @@ router.get('/secretary/full-dashboard', authenticateToken, authorizeRoles('Gener
             notifications
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1389,7 +1389,7 @@ router.post('/secretary/meetings', authenticateToken, authorizeRoles('General Se
         await logAudit(req.user.id, req.user.name, `[Secretariat] Scheduled meeting ${meetingRef}: "${title.trim()}" on ${meeting_date}`);
         res.status(201).json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1409,7 +1409,7 @@ router.get('/secretary/attendance/:meetingId', authenticateToken, authorizeRoles
             summary: { present, absent, apologies, totalActive, quorumRequired, quorumMet: present >= quorumRequired }
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1426,7 +1426,7 @@ router.post('/secretary/attendance', authenticateToken, authorizeRoles('General 
         await logAudit(req.user.id, req.user.name, `[Secretariat] Recorded attendance (${attendance_status}) for ${member_name.trim()} on Meeting #${meeting_id}`);
         res.status(201).json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1448,7 +1448,7 @@ router.post('/secretary/actions', authenticateToken, authorizeRoles('General Sec
         await logAudit(req.user.id, req.user.name, `[Secretariat] Logged follow-up action ${actionRef} for ${resolution_ref}`);
         res.status(201).json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1463,7 +1463,7 @@ router.put('/secretary/actions/:id', authenticateToken, authorizeRoles('General 
         await logAudit(req.user.id, req.user.name, `[Secretariat] Updated action ${result.rows[0].action_ref} to ${status}`);
         res.json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1486,7 +1486,7 @@ router.post('/secretary/correspondence', authenticateToken, authorizeRoles('Gene
         await logAudit(req.user.id, req.user.name, `[Secretariat] Registered ${direction} correspondence ${corrRef}: "${subject.trim()}"`);
         res.status(201).json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1504,7 +1504,7 @@ router.put('/secretary/items/:id/approve', authenticateToken, authorizeRoles('Ge
         await logAudit(req.user.id, req.user.name, `[Secretariat Governance] Set ${result.rows[0].ref_number} status to ${nextStatus} (v${result.rows[0].version_num})`);
         res.json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1563,7 +1563,7 @@ router.get('/treasurer/dashboard', authenticateToken, authorizeRoles('Treasurer'
             documents
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1604,7 +1604,7 @@ router.post('/treasurer/transactions', authenticateToken, authorizeRoles('Treasu
         await logAudit(req.user.id, req.user.name, `[Treasury] Recorded ${type} ${txRef} (TZS ${amount}) — Status: ${initialStatus}`);
         res.status(201).json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1657,7 +1657,7 @@ router.put('/treasurer/transactions/:id/status', authenticateToken, authorizeRol
         await logAudit(req.user.id, req.user.name, `[Financial Workflow] ${tx.tx_ref} transitioned to ${status}`);
         res.json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1679,7 +1679,7 @@ router.post('/treasurer/budgets', authenticateToken, authorizeRoles('Minister', 
         await logAudit(req.user.id, req.user.name, `[Budget] Submitted budget request ${budgetRef} for ${department} (TZS ${requested_amount})`);
         res.status(201).json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1701,7 +1701,7 @@ router.put('/treasurer/budgets/:id/review', authenticateToken, authorizeRoles('T
         await logAudit(req.user.id, req.user.name, `[Treasury Review] ${decision} on ${result.rows[0].budget_ref}`);
         res.json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1719,7 +1719,7 @@ router.put('/treasurer/budgets/:id/approve', authenticateToken, authorizeRoles('
         await logAudit(req.user.id, req.user.name, `[Presidential Approval] ${status} budget ${result.rows[0].budget_ref}`);
         res.json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1741,7 +1741,7 @@ router.post('/treasurer/documents', authenticateToken, authorizeRoles('Treasurer
         await logAudit(req.user.id, req.user.name, `[Treasury Archive] Archived ${doc_type} ${docRef}: "${title.trim()}"`);
         res.status(201).json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1765,7 +1765,7 @@ router.put('/audit/verify-transaction/:id', authenticateToken, authorizeRoles('A
         await logAudit(req.user.id, req.user.name, `[Audit Committee] Marked ${tx.tx_ref} as ${nextAudit}`);
         res.json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1796,7 +1796,7 @@ router.get('/member/financial-summary', authenticateToken, async (req, res) => {
             }))
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1875,7 +1875,7 @@ router.get('/minister/dashboard', authenticateToken, authorizeRoles('Minister', 
             reports
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1887,7 +1887,7 @@ router.put('/minister/department', authenticateToken, authorizeRoles('Minister')
         await logAudit(req.user.id, req.user.name, `[Minister] Set assigned department to "${department.trim()}"`);
         res.json({ message: 'Department updated.', department: department.trim() });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1917,7 +1917,7 @@ router.post('/minister/activities', authenticateToken, authorizeRoles('Minister'
         await logAudit(req.user.id, req.user.name, `[${info.department}] Created activity plan ${activityRef}: "${title.trim()}"`);
         res.status(201).json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1938,7 +1938,7 @@ router.put('/minister/activities/:id/progress', authenticateToken, authorizeRole
         await logAudit(req.user.id, req.user.name, `[${info.department}] Updated ${result.rows[0].activity_ref} status to ${status}`);
         res.json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1964,7 +1964,7 @@ router.post('/minister/budgets', authenticateToken, authorizeRoles('Minister'), 
         await logAudit(req.user.id, req.user.name, `[${info.department}] ${status === 'Draft' ? 'Saved draft' : 'Submitted'} budget request ${budgetRef} (TZS ${requested_amount})`);
         res.status(201).json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -1995,7 +1995,7 @@ router.post('/minister/reports', authenticateToken, authorizeRoles('Minister'), 
         await logAudit(req.user.id, req.user.name, `[${info.department}] ${repStatus} implementation report ${reportRef} for "${activity_title.trim()}"`);
         res.status(201).json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -2093,7 +2093,7 @@ router.get('/audit/desk-dashboard', authenticateToken, authorizeRoles('Audit Com
             auditLogs: logsRes.rows
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -2112,7 +2112,7 @@ router.put('/audit/verify-document/:txId', authenticateToken, authorizeRoles('Au
         await logAudit(req.user.id, req.user.name, '[Audit Doc Verification] Marked ' + result.rows[0].tx_ref + ' documents as "' + doc_verify_status + '"');
         res.json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -2136,7 +2136,7 @@ router.post('/audit/findings', authenticateToken, authorizeRoles('Audit Committe
         await logAudit(req.user.id, req.user.name, '[Audit Finding] Recorded ' + findingRef + ' (' + (risk_level || 'Medium') + ' Risk)');
         res.status(201).json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -2148,7 +2148,7 @@ router.put('/audit/findings/:id/status', authenticateToken, authorizeRoles('Audi
         await logAudit(req.user.id, req.user.name, '[Audit Finding] Updated ' + result.rows[0].finding_ref + ' status to ' + status);
         res.json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -2170,7 +2170,7 @@ router.post('/audit/recommendations', authenticateToken, authorizeRoles('Audit C
         await logAudit(req.user.id, req.user.name, '[Audit Recommendation] Issued ' + recRef + ' to ' + responsible_office.trim());
         res.status(201).json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -2185,7 +2185,7 @@ router.put('/audit/recommendations/:id/status', authenticateToken, authorizeRole
         await logAudit(req.user.id, req.user.name, '[Audit Recommendation] Updated ' + result.rows[0].rec_ref + ' status to ' + status);
         res.json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -2208,7 +2208,7 @@ router.post('/member/correction-request', authenticateToken, async (req, res) =>
         await logAudit(req.user.id, req.user.name, '[Member Record Correction] Submitted ' + requestRef + ' for field "' + field_name + '"');
         res.status(201).json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -2218,7 +2218,7 @@ router.put('/member/notifications/:id/read', authenticateToken, async (req, res)
         await pool.query('UPDATE notifications SET is_read = TRUE WHERE id = $1 AND (user_id = $2 OR user_id IS NULL)', [req.params.id, req.user.id]);
         res.json({ message: 'Notification marked as read.' });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -2275,7 +2275,7 @@ router.get('/member/dashboard', authenticateToken, async (req, res) => {
             }
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -2298,7 +2298,7 @@ router.put('/member/profile', authenticateToken, async (req, res) => {
         await logAudit(req.user.id, req.user.name, '[Member Self-Service] Updated permitted personal profile details');
         res.json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -2316,7 +2316,7 @@ router.post('/member/correction-request', authenticateToken, async (req, res) =>
         await logAudit(req.user.id, req.user.name, '[Member Record Correction] Submitted ' + requestRef);
         res.status(201).json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -2334,7 +2334,7 @@ router.post('/member/feedback', authenticateToken, async (req, res) => {
         await logAudit(req.user.id, req.user.name, '[Member Feedback] Submitted ' + feedbackRef);
         res.status(201).json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -2343,7 +2343,7 @@ router.put('/member/notifications/:id/read', authenticateToken, async (req, res)
         await pool.query('UPDATE notifications SET is_read = TRUE WHERE id = $1 AND (user_id = $2 OR user_id IS NULL)', [req.params.id, req.user.id]);
         res.json({ message: 'Notification marked as read.' });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -2382,7 +2382,7 @@ router.get('/vp/dashboard', authenticateToken, authorizeRoles('Vice President', 
             authorized_presidential_records: authorizedPresidentialRecords
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -2415,7 +2415,7 @@ router.post('/vp/delegate', authenticateToken, authorizeRoles('President', 'Syst
         await logAudit(req.user.id, req.user.full_name, `Delegated responsibility ${ref} (${title.trim()}) to Vice President`);
         res.status(201).json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -2447,7 +2447,7 @@ router.patch('/vp/delegations/:id', authenticateToken, authorizeRoles('Vice Pres
         await logAudit(req.user.id, req.user.full_name, `VP updated delegated duty ${item.delegation_ref} to status: ${nextStatus}`);
         res.json(updated.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -2475,7 +2475,7 @@ router.post('/vp/reports', authenticateToken, authorizeRoles('Vice President', '
         await logAudit(req.user.id, req.user.full_name, `Submitted Vice President progress report ${ref}: ${title.trim()}`);
         res.status(201).json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -2498,7 +2498,7 @@ router.get('/public-stats', async (req, res) => {
             feedback_count: feedbackRes.rows[0]?.count ?? 0
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -2515,7 +2515,7 @@ router.get('/account/settings', authenticateToken, async (req, res) => {
         if (result.rows.length === 0) return res.status(404).json({ error: 'User account not found.' });
         res.json(result.rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -2547,7 +2547,7 @@ router.put('/account/username', authenticateToken, async (req, res) => {
         await logAudit(req.user.id, updated.rows[0].full_name, `Updated account username to @${rawUsername}`);
         res.json({ message: 'Username updated successfully! You can now sign in with "' + rawUsername + '" or your email.', user: updated.rows[0] });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -2593,7 +2593,7 @@ router.get('/admin/roles-summary', authenticateToken, authorizeRoles('Super Admi
             recent_audit_logs: logsRes.rows
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -2652,7 +2652,7 @@ router.put('/admin/users/:id/assign-role', authenticateToken, authorizeRoles('Su
         }
         res.json({ message: `Updated ${prevUser.full_name} to ${role} (${nextStatus}).`, user: updated.rows[0], summary });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -2786,7 +2786,7 @@ router.get('/admin/bootstrap-all', authenticateToken, authorizeRoles('Super Admi
             handovers: p.handovers || []
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -2878,7 +2878,7 @@ router.get('/admin/command-center', authenticateToken, authorizeRoles('Super Adm
             handovers: handoversRes.rows
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -2901,7 +2901,7 @@ router.post('/admin/users/create', authenticateToken, authorizeRoles('Super Admi
         res.status(201).json({ message: 'User account created successfully.', user: created.rows[0] });
     } catch (err) {
         if (err.code === '23505') return res.status(409).json({ error: 'Email or username already exists.' });
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -2920,7 +2920,7 @@ router.post('/admin/backups/run', authenticateToken, authorizeRoles('Super Admin
         await logAudit(req.user.id, req.user.full_name, `Executed database backup operation (${ref})`);
         res.status(201).json({ message: `Backup ${ref} completed and recovery-verified.`, backup: created.rows[0] });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -2936,7 +2936,7 @@ router.post('/admin/system-updates', authenticateToken, authorizeRoles('Super Ad
         await logAudit(req.user.id, req.user.full_name, `Published system maintenance update: ${title.trim()}`);
         res.status(201).json({ message: 'System update recorded.', update: created.rows[0] });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -2982,7 +2982,7 @@ router.put('/admin/users/:id/status', authenticateToken, authorizeRoles('Super A
         broadcastLiveStatsEvent('user_updated', { action: 'status_changed' });
         res.json({ message: `Account status updated to ${status} for ${user.full_name}.`, user: updated.rows[0] });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -3005,7 +3005,7 @@ router.post('/admin/users/:id/reset-password', authenticateToken, authorizeRoles
         await logAudit(req.user.id, req.user.full_name, `Initiated technical password reset for ${user.full_name} (${user.email})`);
         res.json({ message: `Technical password reset completed for ${user.full_name}. Share the temporary password securely.` });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -3025,7 +3025,7 @@ router.get('/admin/users/:id/activity', authenticateToken, authorizeRoles('Super
 
         res.json({ user: u, activities: logsRes.rows });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -3044,7 +3044,7 @@ router.get('/admin/system-roles', authenticateToken, authorizeRoles('Super Admin
             users: usersRes.rows
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -3066,7 +3066,7 @@ router.put('/admin/system-roles/:roleKey', authenticateToken, authorizeRoles('Su
         await logAudit(req.user.id, req.user.full_name, `Updated role configuration for ${req.params.roleKey} [Status: ${updated.rows[0].role_status}, Term: ${updated.rows[0].term_period}]`);
         res.json({ message: `Role configuration updated for ${updated.rows[0].display_name}.`, role: updated.rows[0] });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -3101,7 +3101,7 @@ router.put('/admin/rbac-matrix/:roleName', authenticateToken, authorizeRoles('Su
         await logAudit(req.user.id, req.user.full_name, `Updated permission matrix for system role: ${req.params.roleName}`);
         res.json({ message: `RBAC permissions saved for ${req.params.roleName}.`, permission: updated.rows[0] });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -3114,7 +3114,7 @@ router.get('/admin/action-permissions', authenticateToken, authorizeRoles('Super
         const result = await pool.query('SELECT * FROM role_action_permissions ORDER BY role_name ASC, module_name ASC');
         res.json(result.rows);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -3143,7 +3143,7 @@ router.put('/admin/action-permissions/:id', authenticateToken, authorizeRoles('S
         await logAudit(req.user.id, req.user.full_name, `Updated RBAC action/scope permissions for ${rule.role_name} on ${rule.module_name} [scope: ${safeScope}]`);
         res.json({ message: `Saved action & scope permissions for ${rule.role_name} -> ${rule.module_name}.`, rule });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -3156,7 +3156,7 @@ router.get('/admin/leadership-appointments', authenticateToken, authorizeRoles('
         ]);
         res.json({ appointments: apptsRes.rows, users: usersRes.rows });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -3251,7 +3251,7 @@ router.post('/admin/leadership-appointments', authenticateToken, authorizeRoles(
             summary
         });
     } catch (err) {
-        res.status(500).json({ error: 'Leadership Transition Error: ' + err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -3278,7 +3278,7 @@ router.put('/admin/leadership-appointments/:id/revoke', authenticateToken, autho
 
         res.json({ message: `Revoked ${appt.office_role} permissions for ${appt.leader_name}. Historical record preserved.`, appointment: updated.rows[0] });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -3317,7 +3317,7 @@ router.get('/admin/security-overview', authenticateToken, authorizeRoles('Super 
             users: usersRes.rows
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -3383,7 +3383,7 @@ router.post('/admin/security/emergency-lock', authenticateToken, authorizeRoles(
             incident: incRes.rows[0]
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -3422,7 +3422,7 @@ router.put('/admin/security/policies', authenticateToken, authorizeRoles('Super 
 
         res.json({ message: 'Security & password policies updated and logged.' });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -3434,7 +3434,7 @@ router.get('/admin/audit-logs-directory', authenticateToken, authorizeRoles('Sup
         );
         res.json(result.rows);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -3469,7 +3469,7 @@ router.get('/admin/backups/overview', authenticateToken, authorizeRoles('Super A
             recoveries: recoveriesRes.rows
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -3525,7 +3525,7 @@ router.post('/admin/backups/create-snapshot', authenticateToken, authorizeRoles(
             backup: created.rows[0]
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -3565,7 +3565,7 @@ router.post('/admin/backups/:id/verify-recovery', authenticateToken, authorizeRo
             backup: updated.rows[0]
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -3604,7 +3604,7 @@ router.get('/admin/backups/:id/export', authenticateToken, authorizeRoles('Super
             }
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -3630,7 +3630,7 @@ router.put('/admin/backups/schedule', authenticateToken, authorizeRoles('Super A
         });
         res.json({ message: 'Scheduled backup policy, encryption, and secure storage settings saved.' });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -3682,7 +3682,7 @@ router.post('/admin/recoveries/execute', authenticateToken, authorizeRoles('Supe
             recovery: inserted.rows[0]
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -3724,7 +3724,7 @@ router.get('/admin/monitoring-maintenance', authenticateToken, authorizeRoles('S
             settings
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -3784,7 +3784,7 @@ router.post('/admin/maintenance/execute', authenticateToken, authorizeRoles('Sup
             update: inserted.rows[0]
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -3805,7 +3805,7 @@ router.get('/admin/troubleshooting', authenticateToken, authorizeRoles('Super Ad
             active_tables: tablesRes.rows.map(r => r.table_name)
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -3824,7 +3824,7 @@ router.put('/admin/troubleshooting/tickets/:id', authenticateToken, authorizeRol
         });
         res.json({ message: 'Technical ticket updated and logged.', ticket: updated.rows[0] });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -3867,7 +3867,7 @@ router.put('/member/profile-update', authenticateToken, async (req, res) => {
 
         res.json({ message: 'Permitted profile information & picture updated successfully!', user: updated.rows[0] });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -3933,7 +3933,7 @@ router.put('/admin/configuration/update', authenticateToken, authorizeRoles('Sup
 
         res.json({ message: `Configuration "${setting_key}" validated, saved, and recorded in change history.` });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -3977,7 +3977,7 @@ router.post('/auth/refresh-role', async (req, res) => {
         );
         res.json({ token: freshToken, user });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -4022,7 +4022,7 @@ router.get('/account/full-registry', authenticateToken, async (req, res) => {
         if (uRes.rows.length === 0) return res.status(404).json({ error: 'Account not found.' });
         res.json({ user: uRes.rows[0], requests: reqRes.rows });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -4142,7 +4142,7 @@ router.post('/account/registry-update', authenticateToken, async (req, res) => {
             request: createdRequest
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -4153,7 +4153,7 @@ router.get('/admin/registry-requests', authenticateToken, authorizeRoles('Super 
         const result = await pool.query('SELECT * FROM profile_change_requests ORDER BY created_at DESC LIMIT 50');
         res.json(result.rows);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -4211,7 +4211,7 @@ router.put('/admin/registry-requests/:id', authenticateToken, authorizeRoles('Su
 
         res.json({ message: `Registry change request ${item.request_ref} ${decision.toLowerCase()}.`, request: updated.rows[0] });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -4261,7 +4261,7 @@ router.get('/admin/permissions', authenticateToken, authorizeRoles('Super Admin'
         res.json(result.rows);
     } catch (err) {
         console.error('[GET /api/admin/permissions error]', err.message);
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -4295,7 +4295,7 @@ router.put('/admin/permissions/:roleName', authenticateToken, authorizeRoles('Su
         res.json({ message: `Permissions verified and saved for ${roleName}.`, permission: updated.rows[0] });
     } catch (err) {
         console.error('[PUT /api/admin/permissions error]', err.message);
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -4395,7 +4395,7 @@ router.get('/role-workspace/bootstrap', authenticateToken, async (req, res) => {
         ]);
         return res.json({ ...basePayload, profile: meRows[0] || {}, welfareRequests: welfare });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -4445,7 +4445,7 @@ router.post('/announcements', authenticateToken, authorizeRoles('System Owner', 
 
         res.status(201).json({ message: 'Announcement published successfully!', announcement: inserted.rows[0] });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -4459,7 +4459,7 @@ router.delete('/announcements/:id', authenticateToken, authorizeRoles('System Ow
         }).catch(() => {});
         res.json({ message: 'Announcement removed.' });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -4513,7 +4513,7 @@ router.post('/events', authenticateToken, authorizeRoles('System Owner', 'Super 
 
         res.status(201).json({ message: 'Event published successfully!', event: inserted.rows[0] });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
@@ -4527,7 +4527,7 @@ router.delete('/events/:id', authenticateToken, authorizeRoles('System Owner', '
         }).catch(() => {});
         res.json({ message: 'Event removed.' });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        { console.error('[API INTERNAL ERROR]', err.message); return res.status(500).json({ error: 'Unable to complete your request at this time. Please try again or contact MoCUSMA Support.' }); }
     }
 });
 
