@@ -7,22 +7,8 @@
         caches.keys().then(keys => keys.forEach(k => caches.delete(k))).catch(() => {});
     }
 
-    // 2. If this is a newly opened tab/browser session, wipe any leftover localStorage session & API caches
+    // 2. Keep valid authenticated session across tabs & refreshes; clear only stale transient caches
     if (!sessionStorage.getItem('mocusma_active_session')) {
-        const keysToWipe = [];
-        for (let i = 0; i < localStorage.length; i++) {
-            const k = localStorage.key(i);
-            if (k && (
-                k.startsWith('mocusma_token') ||
-                k.startsWith('mocusma_name') ||
-                k.startsWith('mocusma_role') ||
-                k.startsWith('mocusma_mem') ||
-                k.startsWith('mocusma_instant_')
-            )) {
-                keysToWipe.push(k);
-            }
-        }
-        keysToWipe.forEach(k => localStorage.removeItem(k));
         sessionStorage.setItem('mocusma_active_session', '1');
     }
 

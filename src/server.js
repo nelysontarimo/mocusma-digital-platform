@@ -11,6 +11,20 @@ const pool = require('./config/db');
 const apiRoutes = require('./routes/api');
 
 const app = express();
+// mcExplicitStaticAssets
+// Explicit static asset routes with strict MIME types (prevents text/html fallback on /js/app.js)
+app.use('/js', express.static(path.join(__dirname, '..', 'public', 'js'), {
+    maxAge: '1h',
+    setHeaders: (res, filePath) => {
+        if (filePath.endsWith('.js')) res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+    }
+}));
+app.use('/images', express.static(path.join(__dirname, '..', 'public', 'images'), { maxAge: '1h' }));
+app.get('/sw.js', (req, res) => {
+    res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+    res.sendFile(path.join(__dirname, '..', 'public', 'sw.js'));
+});
+
 
 // Trust Railway reverse proxy so rateLimit & IPs never throw ValidationError
 app.set('trust proxy', 1);
