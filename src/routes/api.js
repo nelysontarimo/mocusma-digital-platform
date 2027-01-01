@@ -995,12 +995,16 @@ router.get('/public/overview', async (req, res) => {
             active_members: activeMembers,
             events_conducted: eventsConducted,
             announcements,
+            latestNotices: announcements,
             events,
+            upcomingEvents: events,
             leaders,
             leadership: leaders,
             media,
             media_gallery: media,
+            latestMedia: media,
             resources,
+            latestResources: resources,
             academic_resources: resources
         });
     } catch (err) {
