@@ -743,7 +743,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    document.getElementById('securitySettingsForm').addEventListener('submit', async (e) => {
+    document.getElementById('securitySettingsForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const msg = document.getElementById('secSaveMsg');
         const res = await fetch('/api/admin/security', {
@@ -759,7 +759,7 @@ document.addEventListener('DOMContentLoaded', () => {
         msg.innerText = res.ok ? data.message : data.error;
     });
 
-    document.getElementById('systemUpdateForm').addEventListener('submit', async (e) => {
+    document.getElementById('systemUpdateForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const msg = document.getElementById('updMsg');
         const ver = document.getElementById('updVersion').value;
@@ -776,7 +776,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    document.getElementById('userSupportForm').addEventListener('submit', async (e) => {
+    document.getElementById('userSupportForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const msg = document.getElementById('supMsg');
         const res = await fetch('/api/support', {
@@ -789,7 +789,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (res.ok) document.getElementById('userSupportForm').reset();
     });
 
-    document.getElementById('changePasswordForm').addEventListener('submit', async (e) => {
+    document.getElementById('changePasswordForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const msg = document.getElementById('passChangeMsg');
         const res = await fetch('/api/me/password', {
@@ -803,7 +803,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (res.ok) document.getElementById('changePasswordForm').reset();
     });
 
-    document.getElementById('ownerRegisterForm').addEventListener('submit', async (e) => {
+    document.getElementById('ownerRegisterForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const msg = document.getElementById('ownerRegMsg');
         const res = await fetch('/api/register-owner', {
@@ -819,7 +819,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (res.ok) document.getElementById('ownerRegisterForm').reset();
     });
 
-    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+    document.getElementById('registerForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const msg = document.getElementById('regMsg');
         const emailVal = document.getElementById('regEmail').value.trim();
@@ -875,7 +875,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    document.getElementById('loginForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const msg = document.getElementById('loginMsg');
         const res = await fetch('/api/login', {
@@ -898,7 +898,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    document.getElementById('welfareForm').addEventListener('submit', async (e) => {
+    document.getElementById('welfareForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const msg = document.getElementById('welfareMsg');
         const res = await fetch('/api/welfare', {
@@ -912,7 +912,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (res.ok) document.getElementById('welfareForm').reset();
     });
 
-    document.getElementById('adminNoticeForm').addEventListener('submit', async (e) => {
+    document.getElementById('adminNoticeForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const res = await fetch('/api/announcements', {
             method: 'POST',
@@ -922,7 +922,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (res.ok) { document.getElementById('adminNoticeForm').reset(); loadAdminToolData('adminContentModal'); }
     });
 
-    document.getElementById('adminAcademicsForm').addEventListener('submit', async (e) => {
+    document.getElementById('adminAcademicsForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const res = await fetch('/api/academics', {
             method: 'POST',
@@ -932,7 +932,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (res.ok) { document.getElementById('adminAcademicsForm').reset(); loadAdminToolData('adminContentModal'); }
     });
 
-    document.getElementById('adminEventsForm').addEventListener('submit', async (e) => {
+    document.getElementById('adminEventsForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const res = await fetch('/api/events', {
             method: 'POST',
@@ -942,7 +942,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (res.ok) { document.getElementById('adminEventsForm').reset(); loadAdminToolData('adminContentModal'); }
     });
 
-    document.getElementById('adminFinanceForm').addEventListener('submit', async (e) => {
+    document.getElementById('adminFinanceForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const res = await fetch('/api/finance', {
             method: 'POST',
