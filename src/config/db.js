@@ -8,7 +8,7 @@ if (!process.env.DATABASE_URL && process.env.NODE_ENV === 'production') {
 const pool = process.env.DATABASE_URL
   ? new Pool({
       connectionString: process.env.DATABASE_URL,
-      ssl: { rejectUnauthorized: false },
+      ssl: (process.env.DATABASE_URL && !/localhost|127\.0\.0\.1|\.railway\.internal/i.test(process.env.DATABASE_URL)) ? { rejectUnauthorized: false } : false,
       connectionTimeoutMillis: 6000,
       query_timeout: 8000,
       statement_timeout: 8000,
