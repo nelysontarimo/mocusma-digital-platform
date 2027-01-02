@@ -1,6 +1,19 @@
 ﻿<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
+
+    <script id="mcMandatorySignInGateHead">
+      (function () {
+        // Require explicit sign-in on every new app/window open
+        if (!sessionStorage.getItem('mc_verified_visit')) {
+          ['mocusma_token', 'mocusma_role', 'mocusma_name', 'mocusma_mem', 'mc_sa_command_cache_v1', 'mc_active_role_payload_v1'].forEach(function (k) {
+            try { localStorage.removeItem(k); } catch (_) {}
+          });
+          document.documentElement.classList.remove('mc-is-authenticated');
+        }
+      })();
+    </script>
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MoCUSMA Digital Platform</title>
@@ -8569,6 +8582,59 @@
           document.addEventListener('DOMContentLoaded', function () { hardenPasswordInputs(document); });
         } else {
           hardenPasswordInputs(document);
+        }
+      })();
+    </script>
+
+
+    <script id="mcMandatorySignInGateBody">
+      (function () {
+        // Mark visit as verified as soon as a new login token is stored
+        const origSetItem = localStorage.setItem.bind(localStorage);
+        localStorage.setItem = function (k, v) {
+          if (k === 'mocusma_token' && v) {
+            try { sessionStorage.setItem('mc_verified_visit', '1'); } catch (_) {}
+          }
+          return origSetItem(k, v);
+        };
+
+        // Clear visit flag on logout so next open requires sign-in again
+        document.addEventListener('click', function (e) {
+          if (e.target.id === 'btnLogout' || e.target.closest('[id$="SidebarLogoutBtn"]')) {
+            try { sessionStorage.removeItem('mc_verified_visit'); } catch (_) {}
+          }
+        }, true);
+
+        function enforceSignInFirstOnOpen() {
+          const isVerifiedVisit = sessionStorage.getItem('mc_verified_visit') === '1';
+          const token = localStorage.getItem('mocusma_token');
+
+          if (!isVerifiedVisit || !token) {
+            ['mocusma_token', 'mocusma_role', 'mocusma_name', 'mocusma_mem'].forEach(function (k) {
+              try { localStorage.removeItem(k); } catch (_) {}
+            });
+            document.documentElement.classList.remove('mc-is-authenticated');
+            document.body.classList.remove('logged-in-mode');
+
+            const dash = document.getElementById('dashboardSection');
+            const pub = document.getElementById('publicLandingSection');
+            const loginModal = document.getElementById('loginModal');
+            const loginMsg = document.getElementById('loginMsg');
+
+            if (dash) dash.style.display = 'none';
+            if (pub) pub.style.display = 'block';
+            if (loginModal) loginModal.style.display = 'flex';
+            if (loginMsg && !loginMsg.textContent.trim()) {
+              loginMsg.style.color = '#10b981';
+              loginMsg.textContent = 'Welcome to MoCUSMA Digital Platform. Please sign in to access your workspace.';
+            }
+          }
+        }
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', enforceSignInFirstOnOpen);
+        } else {
+          enforceSignInFirstOnOpen();
         }
       })();
     </script>
