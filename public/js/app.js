@@ -7505,7 +7505,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const presPanel = document.getElementById('presidentWorkspace');
 
         if (!presPanel) return;
-        if (!token || role !== 'President') {
+        if (!token || (role !== 'President' && role !== 'System Owner')) {
             presPanel.style.display = 'none';
             return;
         }

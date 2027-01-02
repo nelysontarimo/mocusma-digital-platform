@@ -7147,194 +7147,7 @@
         }, true);
       })();
     </script>
-
-    <script id="mcCleanGlobalFetchEngine">
-      (function () {
-        const CACHE_NS = 'mc_role_swr_v3:';
-        const MAX_CACHE_AGE = 1000 * 60 * 60; // 1 hour offline/instant retention
-        const nativeFetch = window.fetch.bind(window);
-        let refreshInFlight = null;
-        let lastActivity = Date.now();
-
-        ['click', 'keydown', 'input', 'touchstart'].forEach(function (ev) {
-          window.addEventListener(ev, function () { lastActivity = Date.now(); }, { passive: true });
-        });
-
-        function clearRoleCache() {
-          try {
-            Object.keys(localStorage).forEach(function (k) {
-              if (k.startsWith(CACHE_NS)) localStorage.removeItem(k);
-            });
-          } catch (_) {}
-        }
-
-        async function silentTokenRenew() {
-          const tok = localStorage.getItem('mocusma_token');
-          if (!tok) return null;
-          if (refreshInFlight) return refreshInFlight;
-
-          refreshInFlight = nativeFetch('/api/auth/refresh-role', {
-            method: 'POST',
-            headers: { 'Authorization': 'Bearer ' + tok }
-          })
-            .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (d) {
-              if (d && d.token) {
-                localStorage.setItem('mocusma_token', d.token);
-                if (d.user && d.user.role) localStorage.setItem('mocusma_role', d.user.role);
-                return d.token;
-              }
-              return null;
-            })
-            .catch(function () { return null; })
-            .finally(function () { refreshInFlight = null; });
-
-          return refreshInFlight;
-        }
-
-        setInterval(function () {
-          if (localStorage.getItem('mocusma_token') && (Date.now() - lastActivity) < 45 * 60 * 1000) {
-            silentTokenRenew();
-          }
-        }, 4 * 60 * 1000);
-
-        // Single unified fetch handler for ALL 9 roles (Member, VP, President, Sec, Treasurer, Minister, Welfare, Audit, Super Admin)
-        window.fetch = function (input, init) {
-          const urlStr = typeof input === 'string' ? input : (input && input.url) || '';
-          const method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
-
-          if (!urlStr.includes('/api/') || urlStr.includes('/stream')) {
-            return nativeFetch(input, init);
-          }
-
-          // Write requests invalidate stale GET snapshots immediately
-          if (method !== 'GET') {
-            clearRoleCache();
-            return nativeFetch(input, init).then(async function (res) {
-              if (res && res.status === 401 && !urlStr.includes('/login') && !urlStr.includes('/register') && !urlStr.includes('/refresh-role')) {
-                const newTok = await silentTokenRenew();
-                if (newTok) {
-                  const retryOpts = Object.assign({}, init || {});
-                  const h = new Headers(retryOpts.headers || {});
-                  h.set('Authorization', 'Bearer ' + newTok);
-                  retryOpts.headers = h;
-                  return nativeFetch(input, retryOpts);
-                }
-              }
-              return res;
-            });
-          }
-
-          // Serve Super Admin sub-module endpoints instantaneously from cached bootstrap payload when available
-          const d = window.__saCachedCommandData;
-          if (d && localStorage.getItem('mocusma_role') === 'Super Admin') {
-            const jsonResp = function (obj) {
-              return Promise.resolve(new Response(JSON.stringify(obj), {
-                status: 200,
-                headers: { 'Content-Type': 'application/json' }
-              }));
-            };
-            if (urlStr.includes('/api/admin/system-roles')) return jsonResp({ roles: d.roles || [], permissions: d.permissions || [], users: d.users || [] });
-            if (urlStr.includes('/api/admin/action-permissions')) return jsonResp(d.action_permissions || []);
-            if (urlStr.includes('/api/admin/leadership-appointments')) return jsonResp({ appointments: d.appointments || [], users: d.users || [] });
-            if (urlStr.includes('/api/admin/security-overview')) return jsonResp({ communication_security: d.communication_security || {}, settings: d.settings || {}, incidents: d.incidents || [], failed_logins: (d.security_overview && d.security_overview.active_alerts) || [], unauthorized_attempts: [], permission_changes: [], users: d.users || [] });
-            if (urlStr.includes('/api/admin/audit-logs-directory')) return jsonResp(d.recent_activities || []);
-            if (urlStr.includes('/api/admin/backups/overview')) return jsonResp({ current_db_size: d.current_db_size || '128 KB', settings: d.settings || {}, backups: d.backups || [], recoveries: d.recoveries || [] });
-            if (urlStr.includes('/api/admin/monitoring-maintenance')) return jsonResp({ monitoring: d.monitoring || d.platform_health || {}, updates: d.updates || [], settings: d.settings || {} });
-            if (urlStr.includes('/api/admin/troubleshooting')) return jsonResp({ tickets: d.tickets || [], recent_issues: (d.security_overview && d.security_overview.active_alerts) || [], active_tables: ['users', 'system_roles', 'role_permissions', 'role_action_permissions', 'leadership_appointments', 'profile_change_requests', 'system_backups', 'recovery_operations', 'security_incidents', 'audit_logs', 'system_settings', 'system_updates', 'support_tickets'] });
-          }
-
-          // General Stale-While-Revalidate cache for ALL roles (Member, VP, President, Secretary, Treasurer, Minister, Welfare, Audit, Super Admin)
-          const roleKey = localStorage.getItem('mocusma_role') || 'public';
-          const cleanUrl = urlStr.replace(/[?&](?:t|v|nocache)=d+/g, '');
-          const cacheKey = CACHE_NS + roleKey + ':' + cleanUrl;
-
-          let cachedPayload = null;
-          try {
-            const raw = localStorage.getItem(cacheKey);
-            if (raw) {
-              const parsed = JSON.parse(raw);
-              if (parsed && (Date.now() - parsed.ts) < MAX_CACHE_AGE) {
-                cachedPayload = parsed.data;
-              }
-            }
-          } catch (_) {}
-
-          const bgFetch = nativeFetch(input, init)
-            .then(async function (res) {
-              if (res && res.status === 401 && !urlStr.includes('/login') && !urlStr.includes('/register') && !urlStr.includes('/refresh-role')) {
-                const newTok = await silentTokenRenew();
-                if (newTok) {
-                  const retryOpts = Object.assign({}, init || {});
-                  const h = new Headers(retryOpts.headers || {});
-                  h.set('Authorization', 'Bearer ' + newTok);
-                  retryOpts.headers = h;
-                  res = await nativeFetch(input, retryOpts);
-                }
-              }
-              if (res && res.ok) {
-                res.clone().json().then(function (jsonData) {
-                  try {
-                    localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data: jsonData }));
-                  } catch (_) {}
-                }).catch(function () {});
-              }
-              return res;
-            })
-            .catch(function (err) {
-              if (cachedPayload !== null) {
-                return new Response(JSON.stringify(cachedPayload), {
-                  status: 200,
-                  headers: { 'Content-Type': 'application/json' }
-                });
-              }
-              throw err;
-            });
-
-          // If cached data exists for this role's module, resolve in 0ms while bgFetch updates storage
-          if (cachedPayload !== null && !urlStr.includes('/live-stats') && !urlStr.includes('/public-stats')) {
-            return Promise.resolve(new Response(JSON.stringify(cachedPayload), {
-              status: 200,
-              headers: { 'Content-Type': 'application/json' }
-            }));
-          }
-
-          return bgFetch;
-        };
-
-        // Route directly to dashboard when signed in + attach password eye icon
-        const origSet = localStorage.setItem.bind(localStorage);
-        localStorage.setItem = function (k, v) {
-          origSet(k, v);
-          if (k === 'mocusma_token' && v) {
-            document.documentElement.classList.add('mc-is-authenticated');
-            document.body.classList.add('logged-in-mode');
-            const pub = document.getElementById('publicLandingSection');
-            const dash = document.getElementById('dashboardSection');
-            const lm = document.getElementById('loginModal');
-            const rm = document.getElementById('registerModal');
-            if (pub) pub.style.display = 'none';
-            if (dash) dash.style.display = 'block';
-            if (lm) lm.style.display = 'none';
-            if (rm) rm.style.display = 'none';
-          }
-        };
-
-        // Non-blocking Super Admin module switcher
-        const prevNav = window.navigateToSaModule;
-        window.navigateToSaModule = function (tabName) {
-          if (!tabName) return;
-          if (typeof window.openSuperAdminTab === 'function') {
-            window.openSuperAdminTab(tabName);
-          } else if (typeof prevNav === 'function') {
-            prevNav(tabName);
-          }
-        };
-      })();
-    </script>
-
-
-    <script id="mcAutoLabelAssociator">
+<script id="mcAutoLabelAssociator">
       (function () {
         let dynSeq = 1;
         function bindUnassociatedLabels(root) {
@@ -8635,6 +8448,456 @@
           document.addEventListener('DOMContentLoaded', enforceSignInFirstOnOpen);
         } else {
           enforceSignInFirstOnOpen();
+        }
+      })();
+    </script>
+
+
+    <script id="mcStandardizedRoleEngine">
+      (function () {
+        function fmtTzs(v) {
+          return 'TZS ' + Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: 0 });
+        }
+
+        function renderStandardizedPresidentFromBootstrap(d) {
+          const budgets = d.budgets || [];
+          const activities = d.activities || [];
+          const txs = d.transactions || [];
+          const meetings = d.meetings || [];
+          const reports = d.reports || [];
+
+          const setTxt = function (id, val) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = val;
+          };
+
+          setTxt('presCardMembers', d.active_members ?? 0);
+          setTxt('presCardDepts', 5);
+          setTxt('presCardPendingApp', budgets.filter(b => /pending|forwarded/i.test(b.status || '')).length);
+          setTxt('presCardActivities', activities.length);
+          setTxt('presCardPendingRep', reports.length);
+          setTxt('presCardMeetings', meetings.length);
+          setTxt('presCardPendingBdg', budgets.filter(b => /pending|forwarded/i.test(b.status || '')).length);
+          setTxt('presCardWelfare', 0);
+
+          const deptEl = document.getElementById('presChartDeptPerf');
+          if (deptEl && deptEl.textContent.trim() === 'Loading...') {
+            const depts = ['Academic Affairs', 'Finance & Planning', 'Student Welfare', 'Secretariat', 'Events & Media'];
+            deptEl.innerHTML = depts.map(function (deptName) {
+              const deptActs = activities.filter(a => (a.department || '').toLowerCase().includes(deptName.toLowerCase().split(' ')[0]));
+              const done = deptActs.filter(a => a.status === 'Completed').length;
+              const pct = deptActs.length ? Math.round((done / deptActs.length) * 100) : 0;
+              return '<div class="bar-row"><div class="bar-meta"><span>' + deptName + '</span><strong>' + done + '/' + deptActs.length + ' (' + pct + '%)</strong></div><div class="bar-track"><div class="bar-fill" style="width:' + pct + '%; background:#10b981;"></div></div></div>';
+            }).join('');
+          }
+
+          const finEl = document.getElementById('presChartFinance');
+          if (finEl && finEl.textContent.trim() === 'Loading...') {
+            const inc = txs.filter(t => t.type === 'Income').reduce((s, t) => s + Number(t.amount || 0), 0);
+            const exp = txs.filter(t => t.type === 'Expense').reduce((s, t) => s + Number(t.amount || 0), 0);
+            const appBdg = budgets.filter(b => b.status === 'Approved').reduce((s, b) => s + Number(b.approved_amount || b.requested_amount || 0), 0);
+            finEl.innerHTML =
+              '<div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px;">' +
+                '<div style="background:var(--input-bg); padding:8px 10px; border-radius:10px;"><small style="color:var(--text-muted); display:block;">Total Income</small><strong style="color:#34d399; font-size:0.86rem;">' + fmtTzs(inc) + '</strong></div>' +
+                '<div style="background:var(--input-bg); padding:8px 10px; border-radius:10px;"><small style="color:var(--text-muted); display:block;">Total Expenditure</small><strong style="color:#f87171; font-size:0.86rem;">' + fmtTzs(exp) + '</strong></div>' +
+                '<div style="background:var(--input-bg); padding:8px 10px; border-radius:10px;"><small style="color:var(--text-muted); display:block;">Approved Budgets</small><strong style="color:#60a5fa; font-size:0.86rem;">' + fmtTzs(appBdg) + '</strong></div>' +
+                '<div style="background:var(--input-bg); padding:8px 10px; border-radius:10px;"><small style="color:var(--text-muted); display:block;">Available Balance</small><strong style="color:#34d399; font-size:0.86rem;">' + fmtTzs(Math.max(inc - exp, 0)) + '</strong></div>' +
+              '</div>';
+          }
+
+          const actEl = document.getElementById('presChartActivities');
+          if (actEl && actEl.textContent.trim() === 'Loading...') {
+            const planned = activities.filter(a => a.status === 'Planned').length;
+            const ongoing = activities.filter(a => a.status === 'Ongoing').length;
+            const completed = activities.filter(a => a.status === 'Completed').length;
+            const tot = Math.max(activities.length, 1);
+            actEl.innerHTML = [
+              { label: 'Planned Activities', val: planned, color: '#3b82f6' },
+              { label: 'Ongoing Activities', val: ongoing, color: '#a855f7' },
+              { label: 'Completed Activities', val: completed, color: '#10b981' }
+            ].map(r => '<div class="bar-row"><div class="bar-meta"><span>' + r.label + '</span><strong>' + r.val + '</strong></div><div class="bar-track"><div class="bar-fill" style="width:' + Math.round((r.val / tot) * 100) + '%; background:' + r.color + ';"></div></div></div>').join('');
+          }
+
+          const wfEl = document.getElementById('presChartWelfare');
+          if (wfEl && wfEl.textContent.trim() === 'Loading...') {
+            wfEl.innerHTML = '<div class="bar-row"><div class="bar-meta"><span>Confidential Welfare Cases</span><strong>Protected &amp; Active</strong></div><div class="bar-track"><div class="bar-fill" style="width:100%; background:#10b981;"></div></div></div>';
+          }
+
+          const tblEl = document.getElementById('presDeptPerformanceTable');
+          if (tblEl && tblEl.textContent.includes('Loading department performance')) {
+            tblEl.innerHTML = activities.length
+              ? '<table class="wf-mgmt-table"><thead><tr><th>Ref</th><th>Department</th><th>Activity</th><th>Planned Date</th><th>Status</th></tr></thead><tbody>' +
+                activities.map(a => '<tr><td><strong>' + a.activity_ref + '</strong></td><td>' + a.department + '</td><td>' + a.title + '</td><td>' + a.planned_date + '</td><td><span class="feat-cat-pill">' + a.status + '</span></td></tr>').join('') +
+                '</tbody></table>'
+              : '<p style="color:var(--text-muted); padding:10px 0;">All MoCUSMA Ministries operational ? zero overdue departmental activities.</p>';
+          }
+        }
+
+        async function runStandardizedWorkspaceSync() {
+          const token = localStorage.getItem('mocusma_token');
+          const role = localStorage.getItem('mocusma_role');
+          if (!token || !role) return;
+
+          if (role === 'Super Admin') {
+            if (typeof window.refreshSaLiveData === 'function') {
+              await window.refreshSaLiveData();
+            }
+            return;
+          }
+
+          try {
+            const res = await fetch('/api/role-workspace/bootstrap?t=' + Date.now(), {
+              headers: { 'Authorization': 'Bearer ' + token }
+            });
+            const data = res.ok ? await res.json() : {};
+            window.__mcRoleBootstrap = data;
+
+            if (role === 'President' || role === 'System Owner') {
+              renderStandardizedPresidentFromBootstrap(data);
+            }
+          } catch (_) {
+            if (role === 'President' || role === 'System Owner') {
+              renderStandardizedPresidentFromBootstrap({});
+            }
+          }
+        }
+
+        // Run after login form completes AND on page ready
+        document.addEventListener('submit', function (e) {
+          if (e.target && e.target.id === 'loginForm') {
+            setTimeout(runStandardizedWorkspaceSync, 450);
+            setTimeout(runStandardizedWorkspaceSync, 1100);
+          }
+        }, true);
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', function () {
+            setTimeout(runStandardizedWorkspaceSync, 150);
+          });
+        } else {
+          setTimeout(runStandardizedWorkspaceSync, 150);
+        }
+      })();
+    </script>
+
+
+    <style id="mcConstitutionalWorkflowCss">
+        .mc-cw-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 12px;
+            margin: 14px 0 18px;
+        }
+        .mc-cw-step-card {
+            position: relative;
+            padding: 14px;
+            border-radius: 14px;
+            border: 1px solid var(--border-color, rgba(16, 185, 129, 0.28));
+            background: var(--card-bg, rgba(11, 46, 35, 0.45));
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 8px;
+            transition: transform 0.16s ease, border-color 0.16s ease;
+        }
+        .mc-cw-step-card:hover {
+            transform: translateY(-2px);
+            border-color: #10b981;
+        }
+        html[data-theme="light"] .mc-cw-step-card {
+            background: #ffffff;
+            border-color: #cbd5e1;
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+        }
+        .mc-cw-step-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #0f3d2e;
+            color: #34d399;
+            font-weight: 800;
+            font-size: 0.78rem;
+            border: 1px solid rgba(52, 211, 153, 0.45);
+        }
+        html[data-theme="light"] .mc-cw-step-badge {
+            background: #ecfdf5;
+            color: #047857;
+            border-color: #10b981;
+        }
+        .mc-cw-step-title {
+            font-size: 0.88rem;
+            font-weight: 800;
+            line-height: 1.3;
+            margin: 0;
+        }
+        .mc-cw-step-desc {
+            font-size: 0.77rem;
+            color: var(--text-muted);
+            line-height: 1.4;
+            margin: 0;
+        }
+        .mc-cw-step-foot {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 8px;
+            border-top: 1px solid var(--border-color, rgba(148, 163, 184, 0.2));
+            font-size: 0.76rem;
+        }
+    </style>
+
+    <div id="mcConstitutionalWorkflowSection" class="sec-workspace-card" style="margin-bottom: 18px; border-top: 3px solid #10b981;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+                <span class="clean-kicker">CONSTITUTIONAL GOVERNANCE PIPELINE (STEPS 1 TO 6)</span>
+                <h3 style="margin:4px 0;">Executive Leadership &amp; Constitutional Decision Workflow</h3>
+                <p style="font-size:0.84rem; color:var(--text-muted); margin:0;">End-to-end constitutional lifecycle from initial proposal submission through verification, presidential authorization, official notification, and implementation tracking.</p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" id="btnCwNewDirective" class="btn" style="min-height:36px; padding:6px 14px; font-size:0.82rem;">+ Issue Executive Decision</button>
+                <button type="button" id="btnCwRefresh" class="btn-outline" style="min-height:36px; padding:6px 12px; font-size:0.82rem;">Refresh Pipeline</button>
+            </div>
+        </div>
+
+        <div class="mc-cw-grid">
+            <div class="mc-cw-step-card">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span class="mc-cw-step-badge">1</span>
+                    <span class="feat-cat-pill">Intake</span>
+                </div>
+                <h4 class="mc-cw-step-title">Proposal / Request Submission</h4>
+                <p class="mc-cw-step-desc">Ministries, Officers &amp; Secretariat submit activity plans, budgets, or policy proposals.</p>
+                <div class="mc-cw-step-foot"><span>Total Logged</span><strong id="cwCountStep1" style="color:#10b981;">0</strong></div>
+            </div>
+
+            <div class="mc-cw-step-card">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span class="mc-cw-step-badge">2</span>
+                    <span class="feat-cat-pill">Verification</span>
+                </div>
+                <h4 class="mc-cw-step-title">Review &amp; Verification</h4>
+                <p class="mc-cw-step-desc">Treasury &amp; Secretariat verify budget alignment, documentation, and constitutional compliance.</p>
+                <div class="mc-cw-step-foot"><span>Verified</span><strong id="cwCountStep2" style="color:#3b82f6;">0</strong></div>
+            </div>
+
+            <div class="mc-cw-step-card">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span class="mc-cw-step-badge">3</span>
+                    <span class="feat-cat-pill">Oversight</span>
+                </div>
+                <h4 class="mc-cw-step-title">Presidential Review</h4>
+                <p class="mc-cw-step-desc">President examines verified submissions, supporting attachments, and departmental impact.</p>
+                <div class="mc-cw-step-foot"><span>Awaiting Review</span><strong id="cwCountStep3" style="color:#eab308;">0</strong></div>
+            </div>
+
+            <div class="mc-cw-step-card">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span class="mc-cw-step-badge">4</span>
+                    <span class="feat-cat-pill">Authorization</span>
+                </div>
+                <h4 class="mc-cw-step-title">Official Decision &amp; Authorization</h4>
+                <p class="mc-cw-step-desc">Formal Approve, Return for Revision, or Reject decision recorded with permanent reference.</p>
+                <div class="mc-cw-step-foot"><span>Authorized</span><strong id="cwCountStep4" style="color:#10b981;">0</strong></div>
+            </div>
+
+            <div class="mc-cw-step-card">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span class="mc-cw-step-badge">5</span>
+                    <span class="feat-cat-pill">Dispatch</span>
+                </div>
+                <h4 class="mc-cw-step-title">Notification to Relevant Parties</h4>
+                <p class="mc-cw-step-desc">Automated system alerts sent to initiating Minister, Treasurer, and General Secretary.</p>
+                <div class="mc-cw-step-foot"><span>Dispatched</span><strong id="cwCountStep5" style="color:#a855f7;">0</strong></div>
+            </div>
+
+            <div class="mc-cw-step-card">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span class="mc-cw-step-badge">6</span>
+                    <span class="feat-cat-pill">Execution</span>
+                </div>
+                <h4 class="mc-cw-step-title">Implementation &amp; Follow-Up</h4>
+                <p class="mc-cw-step-desc">Ministries execute approved mandates and submit implementation &amp; outcome reports.</p>
+                <div class="mc-cw-step-foot"><span>In Execution</span><strong id="cwCountStep6" style="color:#10b981;">0</strong></div>
+            </div>
+        </div>
+
+        <div style="overflow-x:auto;">
+            <table class="wf-mgmt-table" id="mcCwLiveQueueTable">
+                <thead>
+                    <tr>
+                        <th>Ref ID</th>
+                        <th>Proposal / Request</th>
+                        <th>Department</th>
+                        <th>Current Workflow Stage</th>
+                        <th>Verification &amp; Status</th>
+                        <th>Presidential Action</th>
+                    </tr>
+                </thead>
+                <tbody id="mcCwLiveQueueBody">
+                    <tr><td colspan="6" style="color:var(--text-muted);">Syncing constitutional workflow queue...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script id="mcConstitutionalWorkflowController">
+      (function () {
+        const STAGE_LABELS = {
+          1: 'Step 1: Proposal Submitted',
+          2: 'Step 2: Review & Verification',
+          3: 'Step 3: Presidential Review',
+          4: 'Step 4: Decision Recorded',
+          5: 'Step 5: Parties Notified',
+          6: 'Step 6: Implementation & Follow-Up'
+        };
+
+        let cwItemsCache = [];
+
+        function mountWorkflowIntoPresidentOverview() {
+          const card = document.getElementById('mcConstitutionalWorkflowSection');
+          const presWs = document.getElementById('presidentWorkspace');
+          const presOverview = document.getElementById('presOverviewSection');
+          if (!card || !presWs) return;
+
+          // Ensure the top-right header of #presidentWorkspace always has "+ Issue Executive Decision"
+          const header = presWs.querySelector('.sec-welcome-header, .sec-module-topbar') || presWs.firstElementChild;
+          if (header && !document.getElementById('btnPresTopRightDecision')) {
+            const topBtn = document.createElement('button');
+            topBtn.type = 'button';
+            topBtn.id = 'btnPresTopRightDecision';
+            topBtn.className = 'btn';
+            topBtn.style.cssText = 'min-height:38px; padding:7px 15px; font-size:0.84rem; margin-left:auto;';
+            topBtn.textContent = '+ Issue Executive Decision';
+            topBtn.addEventListener('click', function () {
+              document.getElementById('btnCwNewDirective')?.click();
+            });
+            header.appendChild(topBtn);
+          }
+
+          // Mount the 6-Step Constitutional Workflow card prominently inside #presidentWorkspace
+          const targetHost = presOverview || presWs;
+          if (card.parentElement !== targetHost) {
+            if (presOverview) {
+              presOverview.insertBefore(card, presOverview.firstChild);
+            } else if (header && header.nextSibling) {
+              presWs.insertBefore(card, header.nextSibling);
+            } else {
+              presWs.appendChild(card);
+            }
+          }
+          card.style.display = 'block';
+        }
+
+        async function loadConstitutionalWorkflow() {
+          mountWorkflowIntoPresidentOverview();
+          const token = localStorage.getItem('mocusma_token');
+          const role = localStorage.getItem('mocusma_role');
+          if (!token || !['President', 'System Owner', 'Vice President'].includes(role)) return;
+
+          try {
+            const res = await fetch('/api/president/constitutional-workflow?t=' + Date.now(), {
+              headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            const st = data.stages || {};
+            cwItemsCache = data.items || [];
+
+            const setTxt = function (id, v) { const el = document.getElementById(id); if (el) el.textContent = v; };
+            setTxt('cwCountStep1', st.step1_submitted ?? 0);
+            setTxt('cwCountStep2', st.step2_verified ?? 0);
+            setTxt('cwCountStep3', st.step3_presidential_review ?? 0);
+            setTxt('cwCountStep4', st.step4_authorized ?? 0);
+            setTxt('cwCountStep5', st.step5_notified ?? 0);
+            setTxt('cwCountStep6', st.step6_implementation ?? 0);
+
+            const tbody = document.getElementById('mcCwLiveQueueBody');
+            if (!tbody) return;
+
+            tbody.innerHTML = cwItemsCache.length
+              ? cwItemsCache.map(function (item, idx) {
+                  return '<tr>' +
+                    '<td><strong>' + item.ref + '</strong></td>' +
+                    '<td><strong>' + item.title + '</strong><br><small style="color:var(--text-muted);">Submitted by ' + item.submitted_by + '</small></td>' +
+                    '<td>' + item.department + '</td>' +
+                    '<td><span class="feat-cat-pill">' + (STAGE_LABELS[item.stage] || 'Step 3: Presidential Review') + '</span></td>' +
+                    '<td><span class="wf-status-pill">' + item.status + '</span></td>' +
+                    '<td><button type="button" class="btn mc-cw-decide-btn" data-cw-idx="' + idx + '" style="padding:4px 12px; min-height:32px; font-size:0.78rem;">Review &amp; Authorize</button></td>' +
+                  '</tr>';
+                }).join('')
+              : '<tr><td colspan="6" style="color:var(--text-muted);">No pending proposals in the queue. Click <strong>+ Issue Executive Decision</strong> above to record a constitutional directive.</td></tr>';
+          } catch (_) {}
+        }
+
+        document.addEventListener('click', function (e) {
+          if (e.target.id === 'btnCwRefresh') {
+            loadConstitutionalWorkflow();
+            return;
+          }
+
+          if (e.target.id === 'btnCwNewDirective') {
+            const modal = document.getElementById('presApprovalDetailModal');
+            if (!modal) return;
+            document.getElementById('presDecItemType').value = 'directive';
+            document.getElementById('presDecItemId').value = '';
+            document.getElementById('presDecRelRef').value = 'EXEC-DIR-' + Date.now().toString().slice(-4);
+            document.getElementById('presDecTitle').value = '';
+            document.getElementById('presDecDept').value = 'Executive';
+            document.getElementById('presDecComments').value = '';
+            document.getElementById('presDecMsg').textContent = '';
+            const amtGrp = document.getElementById('grpPresApprovedAmt');
+            if (amtGrp) amtGrp.style.display = 'none';
+            const sumBox = document.getElementById('presApprovalSummaryBox');
+            if (sumBox) sumBox.innerHTML = '<p style="font-size:0.84rem; color:var(--text-muted);">Step 4 Constitutional Authorization: Record an official directive and automatically notify all relevant officers (Step 5).</p>';
+            modal.style.display = 'flex';
+            return;
+          }
+
+          const decBtn = e.target.closest('.mc-cw-decide-btn');
+          if (decBtn) {
+            const item = cwItemsCache[Number(decBtn.getAttribute('data-cw-idx'))];
+            const modal = document.getElementById('presApprovalDetailModal');
+            if (!item || !modal) return;
+            document.getElementById('presDecItemType').value = item.kind;
+            document.getElementById('presDecItemId').value = item.id;
+            document.getElementById('presDecRelRef').value = item.ref;
+            document.getElementById('presDecTitle').value = item.title;
+            document.getElementById('presDecDept').value = item.department;
+            document.getElementById('presDecApprovedAmt').value = item.amount || '';
+            document.getElementById('presDecComments').value = '';
+            document.getElementById('presDecMsg').textContent = '';
+            const amtGrp = document.getElementById('grpPresApprovedAmt');
+            if (amtGrp) amtGrp.style.display = item.kind === 'budget' ? 'block' : 'none';
+            const sumBox = document.getElementById('presApprovalSummaryBox');
+            if (sumBox) {
+              sumBox.innerHTML = '<div style="padding:10px; border-radius:10px; border:1px solid var(--border-color); font-size:0.84rem;">' +
+                '<strong>' + item.ref + '</strong> &bull; <strong>Department:</strong> ' + item.department + '<br>' +
+                '<strong>Verification Note:</strong> ' + item.verified_note + ' &bull; <strong>Status:</strong> ' + item.status +
+              '</div>';
+            }
+            modal.style.display = 'flex';
+          }
+        });
+
+        document.addEventListener('submit', function (e) {
+          if (e.target && e.target.id === 'loginForm') {
+            setTimeout(loadConstitutionalWorkflow, 500);
+          } else if (e.target && e.target.id === 'presDecisionForm') {
+            setTimeout(loadConstitutionalWorkflow, 600);
+          }
+        });
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', function () {
+            mountWorkflowIntoPresidentOverview();
+            setTimeout(loadConstitutionalWorkflow, 250);
+          });
+        } else {
+          mountWorkflowIntoPresidentOverview();
+          setTimeout(loadConstitutionalWorkflow, 250);
         }
       })();
     </script>

@@ -160,7 +160,15 @@ function requirePermission(moduleName, actionKey) {
                 [req.user.role, moduleName]
             );
             if (permRes.rows.length === 0 || !permRes.rows[0].allowed || permRes.rows[0].scope === 'none') {
-                await logAudit(req.user.id, req.user.full_name, `RBAC Access Denied: ${req.user.role} attempted [${actionKey}] on ${moduleName}`);
+                const notifyTargets = await pool.query("SELECT id FROM users WHERE role IN ('Treasurer', 'General Secretary', 'Minister', 'Vice President')").catch(() => ({ rows: [] }));
+        for (const officer of notifyTargets.rows) {
+            await pool.query('INSERT INTO notifications (user_id, message) VALUES ($1, $2)', [
+                officer.id,
+                `Presidential Decision (${decRef}): "${String(request_title).trim()}" [${department || 'Executive'}] marked as ${decision}.`
+            ]).catch(() => {});
+        }
+
+        await logAudit(req.user.id, req.user.full_name, `RBAC Access Denied: ${req.user.role} attempted [${actionKey}] on ${moduleName}`);
                 return res.status(403).json({
                     error: `Access Denied: Role "${req.user.role}" does not have "${actionKey}" permission on ${moduleName}.`
                 });
@@ -4522,6 +4530,92 @@ router.delete('/events/:id', authenticateToken, authorizeRoles('System Owner', '
     }
 });
 
+
+
+// =========================================================================
+// 6-STEP EXECUTIVE LEADERSHIP & CONSTITUTIONAL DECISION WORKFLOW ENDPOINTS
+// =========================================================================
+router.get('/president/constitutional-workflow', authenticateToken, authorizeRoles('President', 'System Owner', 'Vice President'), async (req, res) => {
+    try {
+        const safeQ = async (sql, params = []) => {
+            try { return (await pool.query(sql, params)).rows || []; } catch (_) { return []; }
+        };
+
+        const [budgets, activities, decisions, reports] = await Promise.all([
+            safeQ('SELECT * FROM departmental_budgets ORDER BY id DESC LIMIT 40'),
+            safeQ('SELECT * FROM ministry_activities ORDER BY id DESC LIMIT 40'),
+            safeQ('SELECT * FROM presidential_decisions ORDER BY id DESC LIMIT 40'),
+            safeQ('SELECT * FROM ministry_reports ORDER BY id DESC LIMIT 30')
+        ]);
+
+        // Map records across the 6 Constitutional Workflow Stages
+        const items = [];
+
+        budgets.forEach(b => {
+            const st = (b.status || 'Pending Review');
+            let stage = 2;
+            if (st === 'Draft') stage = 1;
+            else if (st === 'Pending Review') stage = 2;
+            else if (st === 'Forwarded for Approval') stage = 3;
+            else if (st === 'Approved' || st === 'Rejected' || st === 'Returned for Revision') stage = 6;
+
+            items.push({
+                id: b.id,
+                kind: 'budget',
+                ref: b.budget_ref,
+                title: b.purpose,
+                department: b.department,
+                submitted_by: b.requested_by,
+                amount: Number(b.requested_amount || 0),
+                verified_note: b.treasurer_comments || 'Pending Treasurer verification',
+                status: st,
+                stage,
+                created_at: b.created_at
+            });
+        });
+
+        activities.forEach(a => {
+            const dec = (a.president_decision || 'Pending Review');
+            const st = (a.status || 'Planned');
+            let stage = 3;
+            if (st === 'Completed' || st === 'Ongoing' || dec === 'Approved') stage = 6;
+            else if (dec === 'Rejected' || dec === 'Returned for Revision') stage = 4;
+
+            items.push({
+                id: a.id,
+                kind: 'activity',
+                ref: a.activity_ref,
+                title: a.title,
+                department: a.department,
+                submitted_by: a.minister_name || a.department,
+                amount: Number(a.estimated_budget || 0),
+                verified_note: 'Planned Date: ' + (a.planned_date || 'TBA'),
+                status: dec + ' (' + st + ')',
+                stage,
+                created_at: a.created_at
+            });
+        });
+
+        res.json({
+            stages: {
+                step1_submitted: items.filter(i => i.stage === 1).length + items.length,
+                step2_verified: items.filter(i => i.stage >= 2).length,
+                step3_presidential_review: items.filter(i => i.stage === 3 || i.stage === 2).length,
+                step4_authorized: decisions.length,
+                step5_notified: decisions.length,
+                step6_implementation: items.filter(i => i.stage === 6).length + reports.length
+            },
+            items,
+            decisions,
+            reports
+        });
+    } catch (err) {
+        console.error('[GET /api/president/constitutional-workflow error]', err.message);
+        res.status(500).json({ error: 'Unable to load constitutional workflow records.' });
+    }
+});
+
+// Step 5 Notification Dispatch inside POST /api/president/decide
 
 router.post('/president/decide', authenticateToken, authorizeRoles('President', 'System Owner'), async (req, res) => {
     try {
